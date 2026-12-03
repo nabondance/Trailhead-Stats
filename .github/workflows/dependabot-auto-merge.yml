@@ -1,25 +1,46 @@
 ---
 name: Dependabot auto-merge
 
-# Needs the PAT on Dependabot PRs. It never checks out or runs PR code.
+# Arms auto-merge on Dependabot patch and minor updates only. Major updates
+# stay open for a manual review. The merge still waits for the required checks
+# of the branch protection on main.
+#
+# pull_request_target runs this file from main, never from the PR. It never
+# checks out or runs PR code, so the write token cannot reach untrusted code.
 # yamllint disable-line rule:truthy
 on: pull_request_target # zizmor: ignore[dangerous-triggers]
 
-permissions:
-  pull-requests: write
-  contents: write
+permissions: {}
 
 jobs:
   dependabot:
     runs-on: ubuntu-latest
-    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
+    if: |-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.actor == 'dependabot[bot]'
+    # GITHUB_TOKEN can arm auto-merge. A merge made with it does not trigger
+    # other workflows, which is fine: nothing needs to run after the merge.
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - name: Fetch metadata
+        id: metadata
         uses: dependabot/fetch-metadata@d7267f607e9d3fb96fc2fbe83e0af444713e90b7 # v2.3.0
 
-      # Enable the automerge using a PAT so the merge commits trigger workflows
-      - name: Auto-merge
+      - name: Auto-merge patch and minor updates
+        if: |-
+          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-minor'
         run: gh pr merge --auto --merge "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
-          GITHUB_TOKEN: ${{ secrets.GH_PAT }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Leave other updates for manual review
+        if: |-
+          steps.metadata.outputs.update-type != 'version-update:semver-patch' &&
+          steps.metadata.outputs.update-type != 'version-update:semver-minor'
+        run: echo "::notice::Not auto-merged (${UPDATE_TYPE:-unknown})."
+        env:
+          UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
