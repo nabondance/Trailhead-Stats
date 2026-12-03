@@ -1,0 +1,16 @@
+---
+# v8r (MegaLinter JSON_V8R and YAML_V8R) settings.
+# Schema Store matches .github/labeler.yml to both the labeler v4 and v5
+# schemas. The workflow runs actions/labeler v7, which uses the v5 syntax.
+customCatalog:
+  schemas:
+    - name: actions/labeler v5+ configuration
+      description: Pull request labeler config, v5 syntax (used by v7)
+      fileMatch:
+        - '.github/labeler.yml'
+      location: https://www.schemastore.org/pull-request-labeler-5.json
+    - name: GitHub Workflow (docs example)
+      description: The example workflow kept outside .github/workflows
+      fileMatch:
+        - 'docs/example-workflow.yml'
+      location: https://www.schemastore.org/github-workflow.json

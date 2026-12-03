@@ -1,4 +1,7 @@
 ---
+# Example workflow for users of the action. Copy it to .github/workflows/ in
+# your own repository and set your Trailhead username. It lives in docs/ so it
+# never runs here. Keep it in sync with "Example Workflow" in README.md.
 name: Update Trailhead Stats
 
 on: # yamllint disable-line
@@ -12,11 +15,8 @@ jobs:
       contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: true
-      # Disabled sample for users to copy, so it keeps a readable version.
-      - uses: nabondance/trailhead-stats@v1 # zizmor: ignore[unpinned-uses]
+        uses: actions/checkout@v4
+      - uses: nabondance/trailhead-stats@v2
         with:
           trailhead-username: 'your_trailhead_username'
           display-type: 'card'

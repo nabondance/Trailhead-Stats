@@ -1,0 +1,7 @@
+# Files Schema Store has no schema for, so v8r cannot validate them
+.github/codeql/codeql-config.yml
+.github/linters/.checkov.yml
+.github/linters/.markdown-lint.yml
+.github/linters/.yaml-lint.yml
+.grype.yaml
+pnpm-lock.yaml
