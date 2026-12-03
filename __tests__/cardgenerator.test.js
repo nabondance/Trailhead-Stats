@@ -288,6 +288,50 @@ describe('cardGenerator Tests', () => {
 
   // Integration tests
   describe('Integration testing', () => {
-    // Your integration testing logic
+    it('should give the card CSS a # for custom skill colors set without it', () => {
+      const core = require('@actions/core')
+      const { ActionInputs } = require('../src/actionInputs')
+      const actionInputs = {
+        'trailhead-username': 'username',
+        'display-file': 'README.md',
+        'display-type': 'card',
+        'file-format': 'md',
+        'card-path': 'images',
+        'show-skill-number': '5',
+        'show-skill-theme': 'default',
+        'show-skill-custom-color-high': 'FF0000',
+        'show-skill-custom-color-medium': '00FF00',
+        'show-skill-custom-color-low': '#0000FF',
+        'output-only': 'true',
+        'no-commit': 'true',
+        'dark-style': 'dimmed',
+        'show-skill': 'visible',
+        'show-certification': 'detail',
+        'show-certification-latest': 'visible',
+        'show-badge': 'number',
+        'show-badge-latest': 'visible',
+        'show-superbadge': 'icon',
+        'show-superbadge-latest': 'visible',
+        'show-event-badge': 'detail',
+        'show-event-badge-latest': 'visible',
+        'show-stamp': 'table',
+        'show-stamp-latest': 'visible'
+      }
+      core.getInput.mockImplementation(name => actionInputs[name] ?? '')
+
+      const inputs = new ActionInputs()
+      const html = generateHtmlContent(mockData, inputs, 'light')
+
+      const skillColors = [
+        ...html.matchAll(
+          /class="skill-bar" style="[^"]*background-color: ([^;]+);/g
+        )
+      ].map(match => match[1])
+      expect(skillColors.length).toBeGreaterThan(0)
+      for (const color of skillColors) {
+        expect(['#FF0000', '#00FF00', '#0000FF']).toContain(color)
+      }
+      expect(html).not.toMatch(/background-color: (FF0000|00FF00);/)
+    })
   })
 })
