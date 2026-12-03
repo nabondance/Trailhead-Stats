@@ -1,0 +1,31 @@
+---
+name: Spike gh attach
+# yamllint disable-line rule:truthy
+on: pull_request
+permissions: {}
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: gh version
+        run: gh --version
+      - name: Comment with attachment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          printf '%s\n' '<!-- spike-attach -->' 'Spike: inline image via `gh pr comment --attach`' '' '![Light card](./images/examples/default-L.png)' > body.md
+          gh pr comment "$PR" --body-file body.md --attach './images/examples/default-L.png#Light card'
+      - name: Edit last with attachment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          printf '%s\n' '<!-- spike-attach -->' 'Spike edited: dark card' '' '![Dark card](./images/examples/default-D.png)' > body.md
+          gh pr comment "$PR" --edit-last --body-file body.md --attach './images/examples/default-D.png#Dark card'
