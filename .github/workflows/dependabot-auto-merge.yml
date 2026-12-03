@@ -15,9 +15,8 @@ permissions: {}
 jobs:
   dependabot:
     runs-on: ubuntu-latest
-    if: |-
-      github.event.pull_request.user.login == 'dependabot[bot]' &&
-      github.actor == 'dependabot[bot]'
+    # The PR author check is the one zizmor accepts: github.actor is spoofable.
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
     # GITHUB_TOKEN can arm auto-merge. A merge made with it does not trigger
     # other workflows, which is fine: nothing needs to run after the merge.
     permissions:
