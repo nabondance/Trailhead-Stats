@@ -161,6 +161,57 @@ describe('run', () => {
     expectNothingWritten()
   })
 
+  it('starts every fetch before any of them resolves', async () => {
+    setInputs()
+    const profile = fullProfile()
+    const pending = FETCHERS.map((name, i) => {
+      let resolve
+      getStats[name].mockReturnValue(
+        new Promise(r => {
+          resolve = () => r(profile[i])
+        })
+      )
+      return () => resolve()
+    })
+
+    const running = main.run()
+    await new Promise(setImmediate)
+
+    // All seven calls are in flight while none has resolved yet.
+    for (const name of FETCHERS) {
+      expect(getStats[name]).toHaveBeenCalledWith('thUsername')
+    }
+    expect(updateFile.updateStatsOnFile).not.toHaveBeenCalled()
+
+    pending.forEach(resolve => resolve())
+    await running
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    expect(updateFile.pushUpdatedFile).toHaveBeenCalled()
+  })
+
+  it.each(FETCHERS)(
+    'fails without waiting for the others when %s rejects',
+    async name => {
+      setInputs()
+      // Every other fetch stays pending: the run must not wait for them or
+      // render whatever it already has.
+      FETCHERS.forEach(other =>
+        getStats[other].mockReturnValue(new Promise(() => {}))
+      )
+      getStats[name].mockRejectedValue(
+        new Error('Could not fetch Trailhead data: boom')
+      )
+
+      await main.run()
+
+      expect(core.setFailed).toHaveBeenCalledWith(
+        'Could not fetch Trailhead data: boom'
+      )
+      expectNothingWritten()
+    }
+  )
+
   it('writes nothing when the rank stats are null', async () => {
     setInputs()
     getStats.fetchTrailblazerRankInfo.mockResolvedValue({
