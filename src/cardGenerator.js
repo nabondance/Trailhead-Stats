@@ -118,10 +118,18 @@ async function createCardAsPng(htmlContent, outputPath) {
     await page.setJavaScriptEnabled(false)
     await restrictRequests(page)
 
-    // Set your HTML content
-    await page.setContent(htmlContent, {
-      waitUntil: 'networkidle0' // Wait for all resources to be loaded
-    })
+    // Load the card and wait until every image request has settled, so the
+    // screenshot never misses an icon. Big profiles fetch hundreds of icons
+    // from the Trailhead CDNs, which can exceed puppeteer's 30 s default on a
+    // shared runner, so allow longer and retry a timeout once on the same page.
+    const contentOptions = { waitUntil: 'networkidle0', timeout: 90000 }
+    try {
+      await page.setContent(htmlContent, contentOptions)
+    } catch (error) {
+      if (error?.name !== 'TimeoutError') throw error
+      core.warning(`Card render timed out, retrying once: ${error.message}`)
+      await page.setContent(htmlContent, contentOptions)
+    }
 
     // Set viewport size if needed
     await page.setViewport({ width: 1000, height: 10000 })

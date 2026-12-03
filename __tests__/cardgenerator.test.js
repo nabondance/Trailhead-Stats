@@ -31,6 +31,30 @@ jest.mock('puppeteer-core', () => ({
 // Mocking @actions/core
 jest.mock('@actions/core')
 
+// Shaped like puppeteer's TimeoutError, which the mock does not export
+function timeoutError(message) {
+  const error = new Error(message)
+  error.name = 'TimeoutError'
+  return error
+}
+
+function mockBrowser(setContent) {
+  const close = jest.fn().mockResolvedValue(null)
+  const screenshot = jest.fn().mockResolvedValue('image')
+  puppeteer.launch.mockResolvedValueOnce({
+    newPage: jest.fn().mockResolvedValue({
+      setJavaScriptEnabled: jest.fn().mockResolvedValue(null),
+      setRequestInterception: jest.fn().mockResolvedValue(null),
+      on: jest.fn(),
+      setViewport: jest.fn().mockResolvedValue(null),
+      setContent,
+      $: jest.fn().mockResolvedValue({ screenshot })
+    }),
+    close
+  })
+  return { close, screenshot }
+}
+
 describe('cardGenerator Tests', () => {
   // Mocks
   const mockData = {
@@ -162,7 +186,7 @@ describe('cardGenerator Tests', () => {
           on: jest.fn(),
           setViewport: jest.fn().mockResolvedValue(null),
           setContent: failure.setContent
-            ? jest.fn().mockRejectedValue(new Error(failure.setContent))
+            ? jest.fn().mockRejectedValue(timeoutError(failure.setContent))
             : jest.fn().mockResolvedValue(null),
           $: jest.fn().mockResolvedValue(failure.card)
         }),
@@ -272,6 +296,47 @@ describe('cardGenerator Tests', () => {
       expect(core.warning).toHaveBeenCalledWith(
         expect.stringContaining('retrying once')
       )
+    })
+
+    it('retries a timed-out card render once on the same page', async () => {
+      core.warning.mockClear()
+      const setContent = jest
+        .fn()
+        .mockRejectedValueOnce(
+          timeoutError('Navigation timeout of 90000 ms exceeded')
+        )
+        .mockResolvedValueOnce(null)
+      const { close, screenshot } = mockBrowser(setContent)
+
+      const result = await generateCard(mockData, mockInputs, 'light')
+
+      expect(result).toBe('path/to/TScard-light.png')
+      expect(setContent).toHaveBeenCalledTimes(2)
+      expect(setContent).toHaveBeenLastCalledWith(expect.any(String), {
+        waitUntil: 'networkidle0',
+        timeout: 90000
+      })
+      expect(screenshot).toHaveBeenCalledTimes(1)
+      expect(close).toHaveBeenCalledTimes(1)
+      expect(core.warning).toHaveBeenCalledWith(
+        'Card render timed out, retrying once: Navigation timeout of 90000 ms exceeded'
+      )
+    })
+
+    it('does not retry a card render that fails for another reason', async () => {
+      core.warning.mockClear()
+      const setContent = jest
+        .fn()
+        .mockRejectedValue(new Error('net::ERR_ABORTED'))
+      const { close, screenshot } = mockBrowser(setContent)
+
+      await expect(generateCard(mockData, mockInputs, 'light')).rejects.toThrow(
+        'net::ERR_ABORTED'
+      )
+      expect(setContent).toHaveBeenCalledTimes(1)
+      expect(screenshot).not.toHaveBeenCalled()
+      expect(close).toHaveBeenCalledTimes(1)
+      expect(core.warning).not.toHaveBeenCalled()
     })
   })
 
