@@ -12,6 +12,15 @@ on: # yamllint disable-line
 permissions:
   contents: read
 
+# A new push to a PR cancels its stale run. Each push to main gets its own
+# group (keyed on the commit), so every merged commit is tested and reported.
+concurrency:
+  group: >-
+    ${{ github.workflow }}-${{
+      github.event_name == 'pull_request' && github.ref || github.sha
+    }}
+  cancel-in-progress: true
+
 jobs:
   test-javascript:
     name: JavaScript Tests

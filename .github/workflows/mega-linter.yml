@@ -3,13 +3,11 @@
 ---
 name: MegaLinter
 
-# Trigger mega-linter at every push. Action will also be visible from
-# Pull Requests to main
+# Lint only the diff on pull requests, and the whole codebase on push to main
 on: # yamllint disable-line
-  # Comment this line to trigger action only on pull-requests
-  # (not recommended if you don't pay for GH Actions)
-  # push:
-
+  push:
+    branches:
+      - main
   pull_request:
     branches:
       - main
@@ -30,8 +28,13 @@ env:
   # or posted in a PR (pull_request)
   APPLY_FIXES_MODE: commit
 
+# A new push to a PR cancels its stale run. Each push to main gets its own
+# group (keyed on the commit), so every full-codebase run completes.
 concurrency:
-  group: ${{ github.ref }}-${{ github.workflow }}
+  group: >-
+    ${{ github.workflow }}-${{
+      github.event_name == 'pull_request' && github.ref || github.sha
+    }}
   cancel-in-progress: true
 
 jobs:
@@ -51,6 +54,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Diff mode compares with main, so it needs the git history
+          fetch-depth: 0
 
       - name: Install pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -83,19 +88,13 @@ jobs:
         # All available variables are described in documentation
         # https://megalinter.io/latest/config-file/
         env:
-          # Validates all source when push on main, else just the git diff with
-          # main. Override with true if you always want to lint all sources
-          #
-          # To validate the entire codebase, set to:
-          # VALIDATE_ALL_CODEBASE: true
-          #
-          # To validate only diff with main, set to:
-          # VALIDATE_ALL_CODEBASE: >-
-          #   ${{
-          #     github.event_name == 'push' &&
-          #     github.ref == 'refs/heads/main'
-          #   }}
-          VALIDATE_ALL_CODEBASE: true
+          # Validates all source on push to main, else only the git diff with
+          # main
+          VALIDATE_ALL_CODEBASE: >-
+            ${{
+              github.event_name == 'push' &&
+              github.ref == 'refs/heads/main'
+            }}
 
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -114,9 +113,6 @@ jobs:
             ${{ secrets.API_REPORTER_METRICS_BASIC_AUTH_USERNAME }}
           API_REPORTER_METRICS_BASIC_AUTH_PASSWORD:
             ${{ secrets.API_REPORTER_METRICS_BASIC_AUTH_PASSWORD }}
-          API_REPORTER_DEBUG: true
-          ENABLE_LOGS: true
-          LOG_LEVEL: DEBUG
 
       # Upload MegaLinter artifacts
       - name: Archive production artifacts
