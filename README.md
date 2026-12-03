@@ -201,17 +201,21 @@ There are countless permutations possible.
 
 ## Versions
 
-Consider using a
-[released version](https://github.com/nabondance/Trailhead-Stats/releases). You
-can specify only a major version in order to automatically get all the new
-released features. Thanks to semantic versioning, breaking changes will be in a
-new major version.
+Pin a
+[released version](https://github.com/nabondance/Trailhead-Stats/releases). The
+major version tag gets all new features and fixes of that major. Breaking
+changes only come in a new major version.
 
 `uses: nabondance/trailhead-stats@v2`
 
 If you want a specific version, you can specify it:
 
-`uses: nabondance/trailhead-stats@v1.2.3`
+`uses: nabondance/trailhead-stats@v2.0.0`
+
+`@main` is not supported. It can change at any time, and its build is only
+updated at release time, so it may not match the code or this README.
+
+v3 is coming. It will ship with a migration guide from v2.
 
 ## How it Works
 
