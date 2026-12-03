@@ -1,0 +1,50 @@
+# Early warning for Trailhead API breakage. The GraphQL API is undocumented,
+# so Salesforce can change it at any time. This runs the read-only smoke check
+# daily against a live profile: it fails on GraphQL errors, null stats, or
+# undefined/null/NaN in the rendered text and card HTML. It never writes, so
+# nothing is committed or pushed. A failed scheduled run emails the repo owner.
+---
+name: Trailhead API canary
+
+on: # yamllint disable-line
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Live smoke check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: 'pnpm-lock.yaml'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Smoke check against the live Trailhead API
+        run: bash scripts/agent/smoke.sh
