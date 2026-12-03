@@ -26,11 +26,11 @@ welcome your pull requests:
 1. Make sure your code lints.
 1. Issue that pull request!
 
-## Any contributions you make will be under the [BSD 3-Clause License](LICENSE)
+## Any contributions you make will be under the [MIT License](LICENSE)
 
 In short, when you submit code changes, your submissions are understood to be
-under the same [BSD 3-Clause License](LICENSE) that covers the project. Feel
-free to contact the maintainers if that's a concern.
+under the same [MIT License](LICENSE) that covers the project. Feel free to
+contact the maintainers if that's a concern.
 
 ## Report bugs using GitHub's [issues](https://github.com/nabondance/Trailhead-Stats/issues)
 
@@ -94,4 +94,4 @@ Common scope: `core, deps, ui, config, release, util, auth`
 ## License
 
 By contributing, you agree that your contributions will be licensed under its
-[BSD 3-Clause License](LICENSE).
+[MIT License](LICENSE).
