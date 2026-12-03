@@ -1,0 +1,193 @@
+/**
+ * Unit tests for the CI card preview scenarios (scripts/ci/scenarios.js).
+ * No browser: rendering itself runs in the card-previews workflow.
+ */
+jest.mock('puppeteer-core', () => ({ launch: jest.fn() }))
+
+const {
+  PROFILES,
+  SCENARIOS,
+  scenarioInputs,
+  scenarioSettings,
+  pngName,
+  buildManifest,
+  buildSummary,
+  escapeCell,
+  formatSettings
+} = require('../scripts/ci/scenarios')
+const { findBrowser } = require('../scripts/agent/lib/card-render')
+const { displayStats } = require('../src/displayStats')
+const { generateHtmlContent } = require('../src/cardGenerator')
+const { findRenderIssues } = require('../scripts/agent/lib/render-issues')
+
+const savedEnv = { ...process.env }
+afterEach(() => {
+  for (const name of Object.keys(process.env)) {
+    if (!(name in savedEnv)) delete process.env[name]
+  }
+  Object.assign(process.env, savedEnv)
+})
+
+const byId = id => SCENARIOS.find(scenario => scenario.id === id)
+
+describe('scenarios', () => {
+  it('have unique ids that are safe file names', () => {
+    const ids = SCENARIOS.map(scenario => scenario.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const id of ids) expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/)
+    for (const scenario of SCENARIOS) {
+      expect(pngName(scenario)).toMatch(/^[a-z0-9-]+\.png$/)
+    }
+  })
+
+  it('use a known profile and theme, and have a title', () => {
+    for (const scenario of SCENARIOS) {
+      expect(Object.keys(PROFILES)).toContain(scenario.profile)
+      expect(['light', 'dark']).toContain(scenario.theme)
+      expect(scenario.title).toEqual(expect.any(String))
+    }
+  })
+
+  it('cover every dark style and the empty and hostile profiles', () => {
+    const darkStyles = SCENARIOS.filter(s => s.theme === 'dark').map(
+      s => s.inputs['dark-style']
+    )
+    expect(darkStyles.sort()).toEqual(['dark', 'dimmed', 'high-contrast'])
+    const profiles = new Set(SCENARIOS.map(s => s.profile))
+    expect([...profiles].sort()).toEqual(['empty', 'full', 'hostile'])
+  })
+
+  it.each(SCENARIOS.map(scenario => [scenario.id, scenario]))(
+    '%s passes the real input validation',
+    (id, scenario) => {
+      expect(() => scenarioInputs(scenario)).not.toThrow()
+    }
+  )
+
+  it('normalises custom colors given without #', () => {
+    const withHash = scenarioInputs(byId('colors-hash'))
+    const withoutHash = scenarioInputs(byId('colors-no-hash'))
+    for (const field of [
+      'showSkillCustomColorHigh',
+      'showSkillCustomColorMedium',
+      'showSkillCustomColorLow'
+    ]) {
+      expect(withoutHash[field]).toMatch(/^#[0-9a-f]{6}$/)
+      expect(withoutHash[field]).toBe(withHash[field])
+    }
+  })
+
+  it.each(SCENARIOS.map(scenario => [scenario.id, scenario]))(
+    '%s renders card HTML without undefined, null or NaN',
+    async (id, scenario) => {
+      const inputs = scenarioInputs(scenario)
+      const data = await displayStats(
+        { ...inputs, displayType: 'output' },
+        ...PROFILES[scenario.profile]()
+      )
+      const html = generateHtmlContent(data, inputs, scenario.theme)
+      expect(findRenderIssues(id, html)).toEqual([])
+    }
+  )
+
+  it('escapes hostile names in the card HTML', async () => {
+    const scenario = byId('hostile')
+    const inputs = scenarioInputs(scenario)
+    const data = await displayStats(
+      { ...inputs, displayType: 'output' },
+      ...PROFILES.hostile()
+    )
+    const html = generateHtmlContent(data, inputs, scenario.theme)
+    expect(html).not.toContain('<img src=x')
+    expect(html).not.toContain('<script>')
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;')
+  })
+})
+
+describe('manifest and summary', () => {
+  const results = [
+    {
+      scenario: byId('full-light'),
+      width: 840,
+      height: 1338,
+      bytes: 2048,
+      renderMs: 900,
+      warnings: []
+    },
+    {
+      scenario: byId('full-dark'),
+      error: 'Navigation timeout | <b>'
+    }
+  ]
+
+  it('records every scenario, and fails when one did', () => {
+    const manifest = buildManifest({
+      results,
+      text: { md: 'full-text.md', html: 'full-text.html' },
+      totalMs: 1234,
+      generatedAt: '2026-01-01T00:00:00.000Z'
+    })
+    expect(manifest.ok).toBe(false)
+    expect(manifest.scenarios).toEqual([
+      expect.objectContaining({
+        id: 'full-light',
+        file: 'full-light.png',
+        settings: { theme: 'light' },
+        width: 840,
+        height: 1338,
+        bytes: 2048,
+        renderMs: 900,
+        error: null
+      }),
+      expect.objectContaining({
+        id: 'full-dark',
+        file: null,
+        settings: { theme: 'dark', 'dark-style': 'dark' },
+        warnings: [],
+        error: 'Navigation timeout | <b>'
+      })
+    ])
+  })
+
+  it('is ok when every scenario rendered', () => {
+    const manifest = buildManifest({
+      results: [results[0]],
+      text: {},
+      totalMs: 1,
+      generatedAt: 'now'
+    })
+    expect(manifest.ok).toBe(true)
+  })
+
+  it('writes an escaped summary table', () => {
+    const summary = buildSummary(
+      buildManifest({ results, text: {}, totalMs: 1234, generatedAt: 'now' })
+    )
+    expect(summary).toContain('## Card previews FAILED')
+    expect(summary).toContain('| Full profile, light | theme: light |')
+    expect(summary).toContain('840x1338, 2 KB')
+    expect(summary).toContain('FAILED: Navigation timeout &#124; &lt;b&gt;')
+    expect(summary).not.toContain('<b>')
+  })
+
+  it('escapes table cells', () => {
+    expect(escapeCell('a|b `c` <d> [e](f)\nnext')).toBe(
+      'a&#124;b &#96;c&#96; &lt;d&gt; &#91;e&#93;(f) next'
+    )
+    expect(formatSettings(scenarioSettings(byId('full-dimmed')))).toBe(
+      'theme: dark<br>dark-style: dimmed'
+    )
+  })
+})
+
+describe('findBrowser', () => {
+  it('prefers CHROME_PATH, then the first existing candidate', () => {
+    expect(findBrowser({ CHROME_PATH: '/x/chrome' }, () => true)).toBe(
+      '/x/chrome'
+    )
+    expect(findBrowser({}, file => file === '/usr/bin/chromium-browser')).toBe(
+      '/usr/bin/chromium-browser'
+    )
+    expect(findBrowser({}, () => false)).toBeUndefined()
+  })
+})
