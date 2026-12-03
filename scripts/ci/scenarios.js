@@ -1,4 +1,4 @@
-// Card preview scenarios for the PR comment, and the manifest and summary
+// Card preview scenarios for the PR comment (concurrency test), and the manifest and summary
 // built from their results. No browser here, so Jest can cover it.
 const { loadInputs } = require('../agent/lib/inputs')
 const {
