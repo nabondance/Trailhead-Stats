@@ -16,13 +16,17 @@ jobs:
           persist-credentials: false
       - name: gh version
         run: gh --version
+      - name: viewer permission
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api graphql -f query='{repository(owner:"nabondance",name:"Trailhead-Stats"){viewerPermission viewerCanAdminister}}' || true
       - name: Comment with attachment
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
           printf '%s\n' '<!-- spike-attach -->' 'Spike: inline image via `gh pr comment --attach`' '' '![Light card](./images/examples/default-L.png)' > body.md
-          gh pr comment "$PR" --body-file body.md --attach './images/examples/default-L.png#Light card'
+          GH_DEBUG=api gh pr comment "$PR" --body-file body.md --attach './images/examples/default-L.png#Light card' 2>&1 | grep -vE '^(> |< )(Authorization|Cookie|Set-Cookie)' | grep -E '^\* Request|^< HTTP|^\{|viewerPermission|upload|could not|errors' | head -40
       - name: Edit last with attachment
         env:
           GH_TOKEN: ${{ github.token }}
