@@ -1,4 +1,4 @@
-const axios = require('axios')
+const http = require('node:http')
 const core = require('@actions/core')
 const {
   GET_TRAILBLAZER_RANK,
@@ -30,29 +30,72 @@ class TrailheadApiError extends Error {
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
-async function postGraphql(endpoint, query, variables) {
-  let response
-  try {
-    response = await axios.post(
-      endpoint,
-      { query, variables },
-      {
-        headers: { 'Content-Type': 'application/json' },
-        timeout: retryConfig.timeoutMs
-      }
+function describeFetchError(error) {
+  if (error?.name === 'TimeoutError') {
+    return `timeout of ${retryConfig.timeoutMs}ms exceeded`
+  }
+  // Network failures are a TypeError('fetch failed') with the reason in cause.
+  const cause = error?.cause?.message
+  return cause ? `${error.message} (${cause})` : String(error?.message ?? error)
+}
+
+// Node's fetch ignores HTTPS_PROXY unless NODE_USE_ENV_PROXY=1 is set when the
+// process starts, which an action cannot do, so self-hosted runners behind a
+// proxy would fail every request. Like axios before, only the HTTPS proxy is
+// used: every Trailhead endpoint is HTTPS, and leaving HTTP_PROXY out keeps the
+// global http agent, and so Puppeteer's ws://127.0.0.1 link, off the proxy.
+function configureProxy(env = process.env) {
+  const httpsProxy = env.https_proxy || env.HTTPS_PROXY
+  // NODE_USE_ENV_PROXY=1 means Node already applies the proxy variables.
+  if (!httpsProxy || env.NODE_USE_ENV_PROXY === '1') return false
+  if (typeof http.setGlobalProxyFromEnv !== 'function') {
+    core.warning(
+      `HTTPS_PROXY is set, but Node ${process.version} cannot apply it to fetch (Node 24.14.0 or later is needed). Requests to Trailhead will not use the proxy.`
     )
-  } catch (error) {
-    const status = error.response?.status
-    // Other 4xx answers will not change on a retry.
-    const retryable =
-      status === undefined || status >= 500 || status === 408 || status === 429
-    throw new TrailheadApiError(`request failed: ${error.message}`, {
-      retryable
+    return false
+  }
+  http.setGlobalProxyFromEnv({
+    HTTPS_PROXY: httpsProxy,
+    NO_PROXY: env.no_proxy || env.NO_PROXY
+  })
+  return true
+}
+
+let proxyConfigured = false
+
+async function postGraphql(endpoint, query, variables) {
+  if (!proxyConfigured) {
+    proxyConfigured = true
+    configureProxy()
+  }
+  let body
+  try {
+    // The timeout covers the response and reading its body.
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, variables }),
+      signal: AbortSignal.timeout(retryConfig.timeoutMs)
     })
+    if (!response.ok) {
+      response.body?.cancel().catch(() => {})
+      const status = response.status
+      // Other 4xx answers will not change on a retry.
+      const retryable = status >= 500 || status === 408 || status === 429
+      throw new TrailheadApiError(
+        `request failed: Request failed with status code ${status}`,
+        { retryable }
+      )
+    }
+    body = await response.json()
+  } catch (error) {
+    if (error instanceof TrailheadApiError) throw error
+    // Network errors, timeouts and unparsable bodies are all retried.
+    throw new TrailheadApiError(`request failed: ${describeFetchError(error)}`)
   }
 
-  // GraphQL errors come back with HTTP 200, so axios does not throw on them.
-  const errors = response.data?.errors
+  // GraphQL errors come back with HTTP 200, so they need their own check.
+  const errors = body?.errors
   if (Array.isArray(errors) && errors.length > 0) {
     const notFound = errors.some(e => e.extensions?.code === 'NOT_FOUND')
     const messages = errors.map(e => e.message).join('; ')
@@ -63,10 +106,10 @@ async function postGraphql(endpoint, query, variables) {
       { retryable: !notFound }
     )
   }
-  if (!response.data?.data) {
+  if (!body?.data) {
     throw new TrailheadApiError('response has no data')
   }
-  return response.data.data
+  return body.data
 }
 
 // One request, retried with backoff. `validate` throws when the payload is
@@ -277,6 +320,7 @@ async function fetchTrailblazerEarnedStampsInfo(trailheadUsername) {
 
 module.exports = {
   retryConfig,
+  configureProxy,
   fetchTrailblazerRankInfo,
   fetchTrailblazerBadgesInfo,
   fetchTrailblazerSuperBadgesInfo,

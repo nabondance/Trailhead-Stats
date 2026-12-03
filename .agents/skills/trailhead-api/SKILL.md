@@ -38,8 +38,9 @@ ever returned.
 
 - **HTTP 200 with `trailheadStats: null`:** intermittent, and usually gone on
   the next attempt. Retried. Do not treat it as a schema break.
-- **GraphQL `errors`:** returned with HTTP 200, so axios does not throw.
-  Retried, except `extensions.code: NOT_FOUND` (unknown username).
+- **GraphQL `errors`:** returned with HTTP 200, so the HTTP status alone does
+  not catch them. Retried, except `extensions.code: NOT_FOUND` (unknown
+  username).
 - **`PrivateProfile`:** `__typename` is `PrivateProfile` and the stats are
   absent. Not retried.
 - **Pagination:** a failed page fails the whole fetch, and a cursor that does

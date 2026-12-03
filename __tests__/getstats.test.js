@@ -1,6 +1,4 @@
-jest.mock('axios')
 jest.mock('@actions/core')
-const axios = require('axios')
 const core = require('@actions/core')
 const {
   retryConfig,
@@ -16,17 +14,36 @@ const {
 const PROFILE = 'https://profile.api.trailhead.com/graphql'
 const MOBILE = 'https://mobile.api.trailhead.com/graphql'
 const OPTIONS = {
+  method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  timeout: retryConfig.timeoutMs
+  body: expect.any(String),
+  signal: expect.any(AbortSignal)
 }
 
-// axios resolves with `{ data: <GraphQL body> }`.
-const ok = data => ({ data: { data } })
-const gqlErrors = (...errors) => ({ data: { errors, data: null } })
-const httpError = status =>
-  Object.assign(new Error(`Request failed with status code ${status}`), {
-    response: { status }
+// fetch resolves with a Response whose JSON body is the GraphQL payload.
+const json = (body, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' }
   })
+const ok = data => json({ data })
+const gqlErrors = (...errors) => json({ errors, data: null })
+const httpError = status => json({ message: 'error' }, status)
+const networkError = reason =>
+  Object.assign(new TypeError('fetch failed'), { cause: new Error(reason) })
+
+// The GraphQL `{ query, variables }` sent on the nth call (1-based).
+const sent = n => JSON.parse(fetch.mock.calls[n - 1][1].body)
+const expectSent = (n, endpoint, variables) => {
+  expect(fetch).toHaveBeenNthCalledWith(n, endpoint, OPTIONS)
+  expect(sent(n)).toEqual({ query: expect.any(String), variables })
+}
+
+const realFetch = global.fetch
+const realTimeoutMs = retryConfig.timeoutMs
+afterAll(() => {
+  global.fetch = realFetch
+})
 
 const stats = {
   earnedPointsSum: 1000,
@@ -71,36 +88,31 @@ const stampsData = connection => ({ earnedStamps: connection })
 
 beforeEach(() => {
   jest.resetAllMocks()
+  global.fetch = jest.fn()
   retryConfig.delaysMs = [0, 0]
+  retryConfig.timeoutMs = realTimeoutMs
 })
 
 describe('successful fetches keep the v2 return shapes', () => {
   it('rank', async () => {
-    axios.post.mockResolvedValue(ok(rankData))
+    fetch.mockImplementation(async () => ok(rankData))
 
     await expect(fetchTrailblazerRankInfo('user')).resolves.toEqual({
       data: rankData
     })
-    expect(axios.post).toHaveBeenCalledWith(
-      PROFILE,
-      {
-        query: expect.any(String),
-        variables: { hasSlug: true, slug: 'user' }
-      },
-      OPTIONS
-    )
+    expectSent(1, PROFILE, { hasSlug: true, slug: 'user' })
   })
 
   it.each([
     ['badges', fetchTrailblazerBadgesInfo, undefined],
     ['superbadges', fetchTrailblazerSuperBadgesInfo, 'SUPERBADGE'],
     ['event badges', fetchTrailblazerEventBadgesInfo, 'EVENT']
-  ])('%s, across pages', async (_label, fetch, filter) => {
-    axios.post
+  ])('%s, across pages', async (_label, fetchStats, filter) => {
+    fetch
       .mockResolvedValueOnce(ok(awardsData(page([{ id: 1 }], true, 'c1'))))
       .mockResolvedValueOnce(ok(awardsData(page([{ id: 2 }]))))
 
-    await expect(fetch('user')).resolves.toEqual({
+    await expect(fetchStats('user')).resolves.toEqual({
       data: {
         profile: {
           __typename: 'PublicProfile',
@@ -119,40 +131,23 @@ describe('successful fetches keep the v2 return shapes', () => {
       hasSlug: true,
       slug: 'user'
     })
-    expect(axios.post).toHaveBeenNthCalledWith(
-      1,
-      PROFILE,
-      { query: expect.any(String), variables: variables(null) },
-      OPTIONS
-    )
-    expect(axios.post).toHaveBeenNthCalledWith(
-      2,
-      PROFILE,
-      { query: expect.any(String), variables: variables('c1') },
-      OPTIONS
-    )
+    expectSent(1, PROFILE, variables(null))
+    expectSent(2, PROFILE, variables('c1'))
   })
 
   it('certifications', async () => {
-    axios.post.mockResolvedValue(ok(certifsData))
+    fetch.mockImplementation(async () => ok(certifsData))
 
     await expect(fetchTrailblazerCertifsInfo('user')).resolves.toEqual({
       data: certifsData
     })
-    expect(axios.post).toHaveBeenCalledWith(
-      PROFILE,
-      {
-        query: expect.any(String),
-        variables: { hasSlug: true, slug: 'user', count: 100 }
-      },
-      OPTIONS
-    )
+    expectSent(1, PROFILE, { hasSlug: true, slug: 'user', count: 100 })
   })
 
   it('certifications, none earned', async () => {
     const none = structuredClone(certifsData)
     none.profile.credential.certifications = []
-    axios.post.mockResolvedValue(ok(none))
+    fetch.mockImplementation(async () => ok(none))
 
     await expect(fetchTrailblazerCertifsInfo('user')).resolves.toEqual({
       data: none
@@ -160,7 +155,7 @@ describe('successful fetches keep the v2 return shapes', () => {
   })
 
   it('skills', async () => {
-    axios.post.mockResolvedValue(ok(skillsData))
+    fetch.mockImplementation(async () => ok(skillsData))
 
     await expect(fetchTrailblazerSkillsInfo('user')).resolves.toEqual({
       data: skillsData
@@ -168,7 +163,7 @@ describe('successful fetches keep the v2 return shapes', () => {
   })
 
   it('stamps, across pages', async () => {
-    axios.post
+    fetch
       .mockResolvedValueOnce(ok(stampsData(page([{ id: 1 }], true, 's1'))))
       .mockResolvedValueOnce(ok(stampsData(page([{ id: 2 }]))))
 
@@ -180,27 +175,19 @@ describe('successful fetches keep the v2 return shapes', () => {
         }
       }
     })
-    expect(axios.post).toHaveBeenNthCalledWith(
-      2,
-      MOBILE,
-      {
-        query: expect.any(String),
-        variables: {
-          first: 100,
-          count: 100,
-          after: 's1',
-          hasSlug: true,
-          slug: 'user'
-        }
-      },
-      OPTIONS
-    )
+    expectSent(2, MOBILE, {
+      first: 100,
+      count: 100,
+      after: 's1',
+      hasSlug: true,
+      slug: 'user'
+    })
   })
 })
 
 describe('fails closed', () => {
   it('retries null trailheadStats, then succeeds', async () => {
-    axios.post
+    fetch
       .mockResolvedValueOnce(
         ok({ profile: { __typename: 'PublicProfile', trailheadStats: null } })
       )
@@ -209,43 +196,45 @@ describe('fails closed', () => {
     await expect(fetchTrailblazerRankInfo('user')).resolves.toEqual({
       data: rankData
     })
-    expect(axios.post).toHaveBeenCalledTimes(2)
+    expect(fetch).toHaveBeenCalledTimes(2)
     expect(core.warning).toHaveBeenCalledWith(
       expect.stringContaining('trailheadStats is missing')
     )
   })
 
   it('throws when trailheadStats stays null', async () => {
-    axios.post.mockResolvedValue(
+    fetch.mockImplementation(async () =>
       ok({ profile: { __typename: 'PublicProfile', trailheadStats: null } })
     )
 
     await expect(fetchTrailblazerRankInfo('user')).rejects.toThrow(
       'Could not fetch Trailhead rank for "user" after 3 attempts: incomplete response, trailheadStats is missing'
     )
-    expect(axios.post).toHaveBeenCalledTimes(3)
+    expect(fetch).toHaveBeenCalledTimes(3)
   })
 
   it('throws on GraphQL errors returned with HTTP 200', async () => {
-    axios.post.mockResolvedValue(gqlErrors({ message: 'Internal failure' }))
+    fetch.mockImplementation(async () =>
+      gqlErrors({ message: 'Internal failure' })
+    )
 
     await expect(fetchTrailblazerSkillsInfo('user')).rejects.toThrow(
       'GraphQL error: Internal failure'
     )
-    expect(axios.post).toHaveBeenCalledTimes(3)
+    expect(fetch).toHaveBeenCalledTimes(3)
   })
 
   it('throws when the body has no data', async () => {
-    axios.post.mockResolvedValue({ data: {} })
+    fetch.mockImplementation(async () => json({}))
 
     await expect(fetchTrailblazerRankInfo('user')).rejects.toThrow(
       'response has no data'
     )
-    expect(axios.post).toHaveBeenCalledTimes(3)
+    expect(fetch).toHaveBeenCalledTimes(3)
   })
 
   it('does not retry an unknown username', async () => {
-    axios.post.mockResolvedValue(
+    fetch.mockImplementation(async () =>
       gqlErrors({
         message: 'profile could not be found',
         extensions: { code: 'NOT_FOUND' }
@@ -255,53 +244,57 @@ describe('fails closed', () => {
     await expect(fetchTrailblazerRankInfo('nobody')).rejects.toThrow(
       'Could not fetch Trailhead rank for "nobody": profile not found (profile could not be found)'
     )
-    expect(axios.post).toHaveBeenCalledTimes(1)
+    expect(fetch).toHaveBeenCalledTimes(1)
   })
 
   it('does not retry a private profile', async () => {
-    axios.post.mockResolvedValue(
+    fetch.mockImplementation(async () =>
       ok({ profile: { __typename: 'PrivateProfile' } })
     )
 
     await expect(fetchTrailblazerBadgesInfo('user')).rejects.toThrow(
       'the profile is private'
     )
-    expect(axios.post).toHaveBeenCalledTimes(1)
+    expect(fetch).toHaveBeenCalledTimes(1)
   })
 
   it('retries network errors and timeouts', async () => {
-    axios.post
-      .mockRejectedValueOnce(new Error('timeout of 30000ms exceeded'))
-      .mockRejectedValueOnce(httpError(503))
+    fetch
+      .mockRejectedValueOnce(
+        new DOMException('The operation was aborted', 'TimeoutError')
+      )
+      .mockResolvedValueOnce(httpError(503))
       .mockResolvedValueOnce(ok(skillsData))
 
     await expect(fetchTrailblazerSkillsInfo('user')).resolves.toEqual({
       data: skillsData
     })
-    expect(axios.post).toHaveBeenCalledTimes(3)
+    expect(fetch).toHaveBeenCalledTimes(3)
   })
 
   it('does not retry a 400', async () => {
-    axios.post.mockRejectedValue(httpError(400))
+    fetch.mockImplementation(async () => httpError(400))
 
     await expect(fetchTrailblazerCertifsInfo('user')).rejects.toThrow(
       'request failed: Request failed with status code 400'
     )
-    expect(axios.post).toHaveBeenCalledTimes(1)
+    expect(fetch).toHaveBeenCalledTimes(1)
   })
 
   it('throws when a later page fails instead of returning partial data', async () => {
-    axios.post
+    fetch
       .mockResolvedValueOnce(ok(awardsData(page([{ id: 1 }], true, 'c1'))))
-      .mockRejectedValue(new Error('socket hang up'))
+      .mockRejectedValue(networkError('socket hang up'))
 
     await expect(fetchTrailblazerBadgesInfo('user')).rejects.toThrow(
-      'Could not fetch Trailhead badges for "user" after 3 attempts: request failed: socket hang up'
+      'Could not fetch Trailhead badges for "user" after 3 attempts: request failed: fetch failed (socket hang up)'
     )
   })
 
   it('throws when pagination does not advance', async () => {
-    axios.post.mockResolvedValue(ok(stampsData(page([{ id: 1 }], true, null))))
+    fetch.mockImplementation(async () =>
+      ok(stampsData(page([{ id: 1 }], true, null)))
+    )
 
     await expect(fetchTrailblazerEarnedStampsInfo('user')).rejects.toThrow(
       'Trailhead pagination did not advance'
@@ -309,7 +302,7 @@ describe('fails closed', () => {
   })
 
   it('throws when pagination cycles', async () => {
-    axios.post
+    fetch
       .mockResolvedValueOnce(ok(stampsData(page([{ id: 1 }], true, 'a'))))
       .mockResolvedValueOnce(ok(stampsData(page([{ id: 2 }], true, 'b'))))
       .mockResolvedValueOnce(ok(stampsData(page([{ id: 3 }], true, 'a'))))
@@ -317,7 +310,7 @@ describe('fails closed', () => {
     await expect(fetchTrailblazerEarnedStampsInfo('user')).rejects.toThrow(
       'Trailhead pagination did not advance'
     )
-    expect(axios.post).toHaveBeenCalledTimes(3)
+    expect(fetch).toHaveBeenCalledTimes(3)
   })
 
   it.each([
@@ -330,20 +323,119 @@ describe('fails closed', () => {
     ['stamps', fetchTrailblazerEarnedStampsInfo, { earnedStamps: null }],
     ['badges', fetchTrailblazerBadgesInfo, awardsData(null)],
     ['rank', fetchTrailblazerRankInfo, { profile: null }]
-  ])('throws on an incomplete %s response', async (_label, fetch, data) => {
-    axios.post.mockResolvedValue(ok(data))
+  ])(
+    'throws on an incomplete %s response',
+    async (_label, fetchStats, data) => {
+      fetch.mockImplementation(async () => ok(data))
 
-    await expect(fetch('user')).rejects.toThrow('incomplete response')
-  })
+      await expect(fetchStats('user')).rejects.toThrow('incomplete response')
+    }
+  )
 
   it('waits between attempts', async () => {
     retryConfig.delaysMs = [20, 20]
-    axios.post
-      .mockRejectedValueOnce(new Error('ECONNRESET'))
+    fetch
+      .mockRejectedValueOnce(networkError('ECONNRESET'))
       .mockResolvedValueOnce(ok(skillsData))
 
     const start = Date.now()
     await fetchTrailblazerSkillsInfo('user')
     expect(Date.now() - start).toBeGreaterThanOrEqual(15)
+  })
+})
+
+describe('HTTP transport', () => {
+  it('posts JSON with a timeout signal', async () => {
+    fetch.mockImplementation(async () => ok(rankData))
+
+    await fetchTrailblazerRankInfo('user')
+    const { headers, signal } = fetch.mock.calls[0][1]
+    expect(headers).toEqual({ 'Content-Type': 'application/json' })
+    expect(signal).toBeInstanceOf(AbortSignal)
+    expect(signal.aborted).toBe(false)
+  })
+
+  it('throws after retrying a 5xx status', async () => {
+    fetch.mockImplementation(async () => httpError(500))
+
+    await expect(fetchTrailblazerRankInfo('user')).rejects.toThrow(
+      'Could not fetch Trailhead rank for "user" after 3 attempts: request failed: Request failed with status code 500'
+    )
+    expect(fetch).toHaveBeenCalledTimes(3)
+  })
+
+  it.each([408, 429])('retries a %i status', async status => {
+    fetch
+      .mockResolvedValueOnce(httpError(status))
+      .mockResolvedValueOnce(ok(skillsData))
+
+    await expect(fetchTrailblazerSkillsInfo('user')).resolves.toEqual({
+      data: skillsData
+    })
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not retry a 404', async () => {
+    fetch.mockImplementation(async () => httpError(404))
+
+    await expect(fetchTrailblazerRankInfo('user')).rejects.toThrow(
+      'Could not fetch Trailhead rank for "user": request failed: Request failed with status code 404'
+    )
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('throws after retrying a network error', async () => {
+    fetch.mockRejectedValue(networkError('getaddrinfo ENOTFOUND'))
+
+    await expect(fetchTrailblazerRankInfo('user')).rejects.toThrow(
+      'after 3 attempts: request failed: fetch failed (getaddrinfo ENOTFOUND)'
+    )
+    expect(fetch).toHaveBeenCalledTimes(3)
+  })
+
+  it('aborts a request that exceeds the timeout, then retries', async () => {
+    retryConfig.timeoutMs = 20
+    // Never answers on its own: only the abort signal ends it, like a hung
+    // connection.
+    fetch.mockImplementation(
+      (_url, { signal }) =>
+        new Promise((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason))
+        })
+    )
+
+    await expect(fetchTrailblazerRankInfo('user')).rejects.toThrow(
+      'after 3 attempts: request failed: timeout of 20ms exceeded'
+    )
+    expect(fetch).toHaveBeenCalledTimes(3)
+  })
+
+  it('retries a body that is not JSON', async () => {
+    fetch
+      .mockResolvedValueOnce(new Response('<html>Bad gateway</html>'))
+      .mockResolvedValueOnce(ok(rankData))
+
+    await expect(fetchTrailblazerRankInfo('user')).resolves.toEqual({
+      data: rankData
+    })
+    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(core.warning).toHaveBeenCalledWith(
+      expect.stringContaining('request failed:')
+    )
+  })
+
+  it('throws on GraphQL errors without falling back to partial data', async () => {
+    fetch.mockImplementation(async () =>
+      json({
+        errors: [{ message: 'Field failed' }],
+        data: {
+          profile: { __typename: 'PublicProfile', trailheadStats: stats }
+        }
+      })
+    )
+
+    await expect(fetchTrailblazerRankInfo('user')).rejects.toThrow(
+      'after 3 attempts: GraphQL error: Field failed'
+    )
   })
 })

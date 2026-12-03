@@ -1,5 +1,4 @@
 // Live read-only run: fetches and renders, never calls updateFile.
-const axios = require('axios')
 const { loadInputs } = require('./lib/inputs')
 const { findRenderIssues } = require('./lib/render-issues')
 const {
@@ -25,12 +24,18 @@ function fail(problems) {
 // still fails the smoke run.
 function watchFetchFailures() {
   const failures = []
-  axios.interceptors.response.use(response => {
-    if (response.data?.errors?.length) {
-      failures.push(`GraphQL errors: ${JSON.stringify(response.data.errors)}`)
+  const realFetch = globalThis.fetch
+  globalThis.fetch = async (...args) => {
+    const response = await realFetch(...args)
+    const body = await response
+      .clone()
+      .json()
+      .catch(() => null)
+    if (body?.errors?.length) {
+      failures.push(`GraphQL errors: ${JSON.stringify(body.errors)}`)
     }
     return response
-  })
+  }
   const logError = console.error
   console.error = (...args) => {
     if (String(args[0]).startsWith('Error fetching data')) {
