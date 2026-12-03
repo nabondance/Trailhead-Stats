@@ -22,22 +22,27 @@ async function run() {
     const inputs = new ActionInputs()
     core.debug(`Getting stats for ${inputs.trailheadUsername}`)
 
-    // Get stats
-    const thRank = await fetchTrailblazerRankInfo(inputs.trailheadUsername)
-    const thBadges = await fetchTrailblazerBadgesInfo(inputs.trailheadUsername)
-    const thSuperBadges = await fetchTrailblazerSuperBadgesInfo(
-      inputs.trailheadUsername
-    )
-    const thEventBadges = await fetchTrailblazerEventBadgesInfo(
-      inputs.trailheadUsername
-    )
-    const thCertifs = await fetchTrailblazerCertifsInfo(
-      inputs.trailheadUsername
-    )
-    const thSkills = await fetchTrailblazerSkillsInfo(inputs.trailheadUsername)
-    const thEarnedStamps = await fetchTrailblazerEarnedStampsInfo(
-      inputs.trailheadUsername
-    )
+    // Get stats. The calls are independent, so they run concurrently.
+    // Promise.all rejects on the first failure, so the run still stops before
+    // anything is rendered or committed: never fall back to partial data.
+    const username = inputs.trailheadUsername
+    const [
+      thRank,
+      thBadges,
+      thSuperBadges,
+      thEventBadges,
+      thCertifs,
+      thSkills,
+      thEarnedStamps
+    ] = await Promise.all([
+      fetchTrailblazerRankInfo(username),
+      fetchTrailblazerBadgesInfo(username),
+      fetchTrailblazerSuperBadgesInfo(username),
+      fetchTrailblazerEventBadgesInfo(username),
+      fetchTrailblazerCertifsInfo(username),
+      fetchTrailblazerSkillsInfo(username),
+      fetchTrailblazerEarnedStampsInfo(username)
+    ])
     core.debug(`All stats received.`)
 
     // Update Readme
