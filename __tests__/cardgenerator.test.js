@@ -254,6 +254,25 @@ describe('cardGenerator Tests', () => {
       )
       expect(core.debug).toHaveBeenCalledWith('Card request: page closed')
     })
+
+    it('retries the Chromium launch once with a 90 s timeout', async () => {
+      const core = require('@actions/core')
+      puppeteer.launch.mockClear()
+      puppeteer.launch.mockRejectedValueOnce(
+        new Error('Timed out after 90000 ms while waiting for the WS endpoint')
+      )
+
+      const result = await generateCard(mockData, mockInputs, 'light')
+
+      expect(result).toBe('path/to/TScard-light.png')
+      expect(puppeteer.launch).toHaveBeenCalledTimes(2)
+      expect(puppeteer.launch).toHaveBeenLastCalledWith(
+        expect.objectContaining({ timeout: 90000 })
+      )
+      expect(core.warning).toHaveBeenCalledWith(
+        expect.stringContaining('retrying once')
+      )
+    })
   })
 
   // Tests for helper functions

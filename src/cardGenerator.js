@@ -95,11 +95,20 @@ async function createCardAsPng(htmlContent, outputPath) {
   core.debug('HTML content:', htmlContent)
   core.debug('Output path:', outputPath)
 
-  // Launch a headless browser
-  const browser = await puppeteer.launch({
+  // Launch a headless browser. Cold Chromium starts on shared runners can
+  // exceed puppeteer's 30 s default, so allow longer and retry once.
+  const launchOptions = {
     executablePath: '/usr/bin/chromium-browser',
-    args: ['--no-sandbox', '--disable-setuid-sandbox']
-  })
+    args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    timeout: 90000
+  }
+  let browser
+  try {
+    browser = await puppeteer.launch(launchOptions)
+  } catch (error) {
+    core.warning(`Chromium launch failed, retrying once: ${error.message}`)
+    browser = await puppeteer.launch(launchOptions)
+  }
   // Always close the browser: a live Chromium keeps Node running, so a failed
   // or timed-out render would hang the step instead of failing it.
   try {
