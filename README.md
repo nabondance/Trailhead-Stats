@@ -86,7 +86,8 @@ jobs:
 ```
 
 This workflow will update your Trailhead stats in your repository's README.md
-daily.
+daily. It is also available as a file to copy:
+[docs/example-workflow.yml](docs/example-workflow.yml).
 
 ## Inputs
 
