@@ -194,7 +194,7 @@ class ActionInputs {
       this.showSkillCustomColorHigh,
       'show-skill-custom-color-high'
     )
-    validateHexadecimalField(
+    this.showSkillCustomColorHigh = validateHexadecimalField(
       this.showSkillCustomColorHigh,
       'show-skill-custom-color-high'
     )
@@ -205,7 +205,7 @@ class ActionInputs {
       this.showSkillCustomColorMedium,
       'show-skill-custom-color-medium'
     )
-    validateHexadecimalField(
+    this.showSkillCustomColorMedium = validateHexadecimalField(
       this.showSkillCustomColorMedium,
       'show-skill-custom-color-medium'
     )
@@ -216,7 +216,7 @@ class ActionInputs {
       this.showSkillCustomColorLow,
       'show-skill-custom-color-low'
     )
-    validateHexadecimalField(
+    this.showSkillCustomColorLow = validateHexadecimalField(
       this.showSkillCustomColorLow,
       'show-skill-custom-color-low'
     )

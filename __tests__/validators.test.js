@@ -184,9 +184,25 @@ describe('Validators', () => {
     })
 
     it('should add # if the input does not start with it', () => {
-      expect(() =>
-        validators.validateHexadecimalField('FFFFFF', 'Test Field')
-      ).not.toThrow()
+      expect(validators.validateHexadecimalField('FFFFFF', 'Test Field')).toBe(
+        '#FFFFFF'
+      )
+    })
+
+    it('should add # to a shorthand input without it', () => {
+      expect(validators.validateHexadecimalField('abc', 'Test Field')).toBe(
+        '#abc'
+      )
+    })
+
+    it('should return the input unchanged if it starts with #', () => {
+      expect(validators.validateHexadecimalField('#FF0000', 'Test Field')).toBe(
+        '#FF0000'
+      )
+    })
+
+    it('should return an empty string for an empty input', () => {
+      expect(validators.validateHexadecimalField('', 'Test Field')).toBe('')
     })
 
     it('should throw an error for invalid hexadecimal input (too long)', () => {

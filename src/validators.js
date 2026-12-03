@@ -51,13 +51,14 @@ function validateStringInListField(field, fieldName, validValues) {
   }
 }
 
+// Returns the color with a leading # (CSS needs it), or '' when empty.
 function validateHexadecimalField(field, fieldName) {
   // Ensure field is a string
   field = String(field)
 
   // Return if the field is empty
   if (field.trim() === '') {
-    return
+    return ''
   }
 
   // Add # if doesn't start with it
@@ -69,6 +70,8 @@ function validateHexadecimalField(field, fieldName) {
       `${fieldName} must be a valid hexadecimal color, got: ${field}`
     )
   }
+
+  return field
 }
 
 module.exports = {

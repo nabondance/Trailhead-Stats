@@ -254,6 +254,30 @@ describe('Input Validation Tests', () => {
         inputs.validateShowSkillCustomColorHigh()
       }).not.toThrow()
     })
+
+    it('should store showSkillCustomColorHigh with a leading # when given without it', () => {
+      inputs.showSkillCustomColorHigh = 'FF0000'
+
+      inputs.validateShowSkillCustomColorHigh()
+
+      expect(inputs.showSkillCustomColorHigh).toBe('#FF0000')
+    })
+
+    it('should keep showSkillCustomColorHigh unchanged when given with #', () => {
+      inputs.showSkillCustomColorHigh = '#FF0000'
+
+      inputs.validateShowSkillCustomColorHigh()
+
+      expect(inputs.showSkillCustomColorHigh).toBe('#FF0000')
+    })
+
+    it('should keep showSkillCustomColorHigh empty when not set', () => {
+      inputs.showSkillCustomColorHigh = ''
+
+      inputs.validateShowSkillCustomColorHigh()
+
+      expect(inputs.showSkillCustomColorHigh).toBe('')
+    })
   })
 
   // Test for validateShowSkillCustomColorMedium
@@ -275,6 +299,30 @@ describe('Input Validation Tests', () => {
         inputs.validateShowSkillCustomColorMedium()
       }).not.toThrow()
     })
+
+    it('should store showSkillCustomColorMedium with a leading # when given without it', () => {
+      inputs.showSkillCustomColorMedium = 'FF0000'
+
+      inputs.validateShowSkillCustomColorMedium()
+
+      expect(inputs.showSkillCustomColorMedium).toBe('#FF0000')
+    })
+
+    it('should keep showSkillCustomColorMedium unchanged when given with #', () => {
+      inputs.showSkillCustomColorMedium = '#FF0000'
+
+      inputs.validateShowSkillCustomColorMedium()
+
+      expect(inputs.showSkillCustomColorMedium).toBe('#FF0000')
+    })
+
+    it('should keep showSkillCustomColorMedium empty when not set', () => {
+      inputs.showSkillCustomColorMedium = ''
+
+      inputs.validateShowSkillCustomColorMedium()
+
+      expect(inputs.showSkillCustomColorMedium).toBe('')
+    })
   })
 
   // Tests for validateShowSkillCustomColorLow
@@ -295,6 +343,30 @@ describe('Input Validation Tests', () => {
       expect(() => {
         inputs.validateShowSkillCustomColorLow()
       }).not.toThrow()
+    })
+
+    it('should store showSkillCustomColorLow with a leading # when given without it', () => {
+      inputs.showSkillCustomColorLow = 'FF0000'
+
+      inputs.validateShowSkillCustomColorLow()
+
+      expect(inputs.showSkillCustomColorLow).toBe('#FF0000')
+    })
+
+    it('should keep showSkillCustomColorLow unchanged when given with #', () => {
+      inputs.showSkillCustomColorLow = '#FF0000'
+
+      inputs.validateShowSkillCustomColorLow()
+
+      expect(inputs.showSkillCustomColorLow).toBe('#FF0000')
+    })
+
+    it('should keep showSkillCustomColorLow empty when not set', () => {
+      inputs.showSkillCustomColorLow = ''
+
+      inputs.validateShowSkillCustomColorLow()
+
+      expect(inputs.showSkillCustomColorLow).toBe('')
     })
   })
 
