@@ -1,3 +1,4 @@
+const http = require('node:http')
 const core = require('@actions/core')
 const {
   GET_TRAILBLAZER_RANK,
@@ -38,7 +39,35 @@ function describeFetchError(error) {
   return cause ? `${error.message} (${cause})` : String(error?.message ?? error)
 }
 
+// Node's fetch ignores HTTPS_PROXY unless NODE_USE_ENV_PROXY=1 is set when the
+// process starts, which an action cannot do, so self-hosted runners behind a
+// proxy would fail every request. Like axios before, only the HTTPS proxy is
+// used: every Trailhead endpoint is HTTPS, and leaving HTTP_PROXY out keeps the
+// global http agent, and so Puppeteer's ws://127.0.0.1 link, off the proxy.
+function configureProxy(env = process.env) {
+  const httpsProxy = env.https_proxy || env.HTTPS_PROXY
+  // NODE_USE_ENV_PROXY=1 means Node already applies the proxy variables.
+  if (!httpsProxy || env.NODE_USE_ENV_PROXY === '1') return false
+  if (typeof http.setGlobalProxyFromEnv !== 'function') {
+    core.warning(
+      `HTTPS_PROXY is set, but Node ${process.version} cannot apply it to fetch (Node 24.14.0 or later is needed). Requests to Trailhead will not use the proxy.`
+    )
+    return false
+  }
+  http.setGlobalProxyFromEnv({
+    HTTPS_PROXY: httpsProxy,
+    NO_PROXY: env.no_proxy || env.NO_PROXY
+  })
+  return true
+}
+
+let proxyConfigured = false
+
 async function postGraphql(endpoint, query, variables) {
+  if (!proxyConfigured) {
+    proxyConfigured = true
+    configureProxy()
+  }
   let body
   try {
     // The timeout covers the response and reading its body.
@@ -291,6 +320,7 @@ async function fetchTrailblazerEarnedStampsInfo(trailheadUsername) {
 
 module.exports = {
   retryConfig,
+  configureProxy,
   fetchTrailblazerRankInfo,
   fetchTrailblazerBadgesInfo,
   fetchTrailblazerSuperBadgesInfo,
