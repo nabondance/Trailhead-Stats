@@ -1,27 +1,43 @@
+# actions/labeler v5+ syntax (the workflow runs v7). Only use labels that
+# already exist in the repository: sync-labels would create missing ones.
 ---
 ci:
   - changed-files:
-      - any-glob-to-any-file: '.github/workflows/*'
-
-config:
-  - changed-files:
-      - any-glob-to-any-file: 'config/*'
+      - any-glob-to-any-file:
+          - '.github/**'
+          - 'scripts/**'
+          - '.mega-linter.yml'
+          - '.grype.yaml'
+          - '.v8rrc.yml'
+          - '.v8rignore'
+          - 'eslint.config.js'
+          - '.prettierrc.json'
+          - '.prettierignore'
+          - '.cspell.json'
+          - '.jscpd.json'
 
 dependencies:
   - changed-files:
-      - any-glob-to-any-file: 'package.json'
-      - any-glob-to-any-file: 'package-lock.json'
+      - any-glob-to-any-file:
+          - 'package.json'
+          - 'pnpm-lock.yaml'
+          - '.node-version'
 
 documentation:
   - changed-files:
-      - any-glob-to-any-file: 'CONTRIBUTING.md'
-      - any-glob-to-any-file: '**/README.md'
-      - any-glob-to-any-file: 'docs/*'
+      - any-glob-to-any-file:
+          - '*.md'
+          - 'docs/**'
 
 source:
   - changed-files:
-      - any-glob-to-any-file: 'src/**/*'
+      - any-glob-to-any-file:
+          - 'src/**'
+          - '__tests__/**'
+          - 'action.yml'
 
 images:
   - changed-files:
-      - any-glob-to-any-file: 'images/**/*'
+      - any-glob-to-any-file:
+          - 'images/**'
+          - 'badges/**'
