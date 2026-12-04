@@ -157,6 +157,21 @@ describe('manifest and summary', () => {
       generatedAt: 'now'
     })
     expect(manifest.ok).toBe(true)
+    expect(manifest.errors).toEqual([])
+  })
+
+  it('fails on a run-level error and lists it in the summary', () => {
+    const manifest = buildManifest({
+      results: [results[0]],
+      text: {},
+      errors: ['browser: no Chrome @here'],
+      totalMs: 1,
+      generatedAt: 'now'
+    })
+    expect(manifest.ok).toBe(false)
+    expect(buildSummary(manifest)).toContain(
+      '- browser: no Chrome &#64;here\n\n| Scenario |'
+    )
   })
 
   it('writes an escaped summary table', () => {
@@ -173,6 +188,9 @@ describe('manifest and summary', () => {
   it('escapes table cells', () => {
     expect(escapeCell('a|b `c` <d> [e](f)\nnext')).toBe(
       'a&#124;b &#96;c&#96; &lt;d&gt; &#91;e&#93;(f) next'
+    )
+    expect(escapeCell('@octocat #12 "q" & https://x.io')).toBe(
+      '&#64;octocat &#35;12 &quot;q&quot; &amp; https:&#47;&#47;x.io'
     )
     expect(formatSettings(scenarioSettings(byId('full-dimmed')))).toBe(
       'theme: dark<br>dark-style: dimmed'

@@ -124,12 +124,13 @@ function scenarioSettings(scenario) {
   return { theme: scenario.theme, ...scenario.inputs }
 }
 
-function buildManifest({ results, text, totalMs, generatedAt }) {
+function buildManifest({ results, text, errors = [], totalMs, generatedAt }) {
   const failed = results.filter(result => result.error)
   return {
     generatedAt,
     totalMs,
-    ok: failed.length === 0,
+    ok: failed.length === 0 && errors.length === 0,
+    errors,
     text,
     scenarios: results.map(result => ({
       id: result.scenario.id,
@@ -147,16 +148,22 @@ function buildManifest({ results, text, totalMs, generatedAt }) {
   }
 }
 
-// Escapes a value for a markdown table cell: no HTML, links or code spans.
+// Escapes a value for a markdown table cell: no HTML, links, code spans,
+// mentions or issue references. Same rules as the comment in
+// .github/workflows/card-previews.yml.
 function escapeCell(value) {
   return String(value)
     .replace(/&/g, '&amp;')
+    .replace(/#/g, '&#35;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/\|/g, '&#124;')
     .replace(/`/g, '&#96;')
     .replace(/\[/g, '&#91;')
     .replace(/\]/g, '&#93;')
+    .replace(/"/g, '&quot;')
+    .replace(/@/g, '&#64;')
+    .replace(/:\/\//g, ':&#47;&#47;')
     .replace(/\s*[\r\n]+\s*/g, ' ')
 }
 
@@ -172,6 +179,8 @@ function buildSummary(manifest) {
     '',
     `${manifest.scenarios.length} scenarios in ${manifest.totalMs} ms.`,
     '',
+    ...manifest.errors.map(error => `- ${escapeCell(error)}`),
+    ...(manifest.errors.length > 0 ? [''] : []),
     '| Scenario | Settings | Size | Render | Notes |',
     '| --- | --- | --- | --- | --- |'
   ]

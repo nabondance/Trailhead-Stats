@@ -53,28 +53,21 @@ async function renderScenario(browser, scenario, outDir) {
   }
 }
 
-async function writeTextOutputs(outDir) {
+// Writes each file before checking it, so a leak is visible in the artifact.
+async function writeTextOutputs(outDir, text) {
   const inputs = scenarioInputs({ inputs: {} })
-  const text = {}
   for (const fileFormat of ['md', 'html']) {
     const content = await displayStats(
       { ...inputs, displayType: 'text', fileFormat },
       ...PROFILES.full()
     )
-    assertClean(`full text ${fileFormat}`, content)
     text[fileFormat] = `full-text.${fileFormat}`
     fs.writeFileSync(path.join(outDir, text[fileFormat]), content)
+    assertClean(`full text ${fileFormat}`, content)
   }
-  return text
 }
 
-async function main() {
-  const outDir = parseOutDir(process.argv.slice(2))
-  fs.mkdirSync(outDir, { recursive: true })
-  const started = performance.now()
-
-  const text = await writeTextOutputs(outDir)
-  const results = []
+async function renderAll(outDir, results) {
   const browser = await launchBrowser()
   try {
     for (const scenario of SCENARIOS) {
@@ -90,10 +83,36 @@ async function main() {
   } finally {
     await browser.close()
   }
+}
+
+// The manifest is always written, even when rendering stopped early, so the
+// PR comment can say what failed instead of keeping older cards.
+async function main() {
+  const outDir = parseOutDir(process.argv.slice(2))
+  fs.mkdirSync(outDir, { recursive: true })
+  const started = performance.now()
+  const text = {}
+  const results = []
+  const errors = []
+
+  try {
+    await writeTextOutputs(outDir, text)
+  } catch (error) {
+    errors.push(`text output: ${error.message}`)
+  }
+  try {
+    await renderAll(outDir, results)
+  } catch (error) {
+    errors.push(`browser: ${error.message}`)
+  }
+  for (const scenario of SCENARIOS.slice(results.length)) {
+    results.push({ scenario, error: 'not rendered' })
+  }
 
   const manifest = buildManifest({
     results,
     text,
+    errors,
     totalMs: Math.round(performance.now() - started),
     generatedAt: new Date().toISOString()
   })
@@ -103,6 +122,7 @@ async function main() {
   )
   fs.writeFileSync(path.join(outDir, 'summary.md'), buildSummary(manifest))
 
+  for (const error of manifest.errors) console.log(`! ${error}`)
   for (const scenario of manifest.scenarios) {
     const status = scenario.error
       ? `FAIL ${scenario.error}`
