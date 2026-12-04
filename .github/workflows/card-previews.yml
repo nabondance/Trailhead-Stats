@@ -1,0 +1,439 @@
+# Renders the card for a set of settings from offline fixtures and shows the
+# PNGs in one sticky PR comment.
+#
+# The workflow token cannot upload PR comment attachments, so the images are
+# committed to the orphan `ci-previews` branch, one `pr-<N>/` folder per PR,
+# and the comment links them through raw URLs pinned to that commit. A later
+# push to the branch never changes what an existing comment shows.
+#
+# Only `render` runs PR code, with a read-only token. `publish` and `cleanup`
+# never check out the PR: they handle the artifact as untrusted data.
+---
+name: Card previews
+
+on: # yamllint disable-line
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  PREVIEWS_BRANCH: ci-previews
+
+jobs:
+  render:
+    name: Render card previews
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    # A new push to the PR makes this render stale. A re-run gets its own
+    # group: it may be for an older commit and must not cancel the newest.
+    concurrency:
+      group: >-
+        card-previews-render-${{
+          github.run_attempt == '1'
+            && (github.event.pull_request.number || github.ref)
+            || format('rerun-{0}', github.run_id)
+        }}
+      cancel-in-progress: true
+    outputs:
+      artifact-url: ${{ steps.upload.outputs.artifact-url }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: 'pnpm-lock.yaml'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Render previews
+        run: node scripts/ci/card-previews.js --out ./previews
+
+      - name: Write job summary
+        if: always() && hashFiles('previews/summary.md') != ''
+        run: cat previews/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload previews
+        id: upload
+        if: always() && hashFiles('previews/manifest.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: card-previews
+          path: previews/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish card previews
+    needs: render
+    # Also after a failed render, so the comment says so instead of showing
+    # the previous commit's cards. Fork and Dependabot tokens are read-only,
+    # so those PRs only get the artifact.
+    if: >-
+      always() && needs.render.result != 'cancelled' && needs.render.result !=
+      'skipped' && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' && github.actor
+      != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    # Every job that pushes to ci-previews, from any PR, runs one at a time.
+    # `queue: max` keeps all of them pending instead of cancelling the older.
+    concurrency:
+      group: ci-previews-push
+      cancel-in-progress: false
+      queue: max
+    env:
+      REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      RUN_URL:
+        ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{
+        github.run_id }}
+      ARTIFACT_URL: ${{ needs.render.outputs.artifact-url }}
+
+    steps:
+      - name: Download previews
+        if: needs.render.outputs.artifact-url != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: card-previews
+          path: ${{ runner.temp }}/artifact
+
+      # The artifact comes from PR code. Keep only the PNGs that the manifest
+      # names, with a safe name and a PNG signature, at most 2 MB each and 30
+      # in total. File names are not echoed, so they cannot inject commands.
+      - name: Pick the images to publish
+        id: pick
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/artifact"
+          out="$RUNNER_TEMP/publish"
+          mkdir -p "$out"
+          if [ ! -f "$src/manifest.json" ] \
+            || ! jq -e '.scenarios | type == "array"' "$src/manifest.json" > /dev/null; then
+            echo "::warning::No usable manifest.json in the artifact."
+            echo "manifest=false" >> "$GITHUB_OUTPUT"
+            echo "count=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          names=()
+          skipped=0
+          while IFS= read -r file; do
+            path="$src/$file"
+            if [ "${#names[@]}" -ge 30 ] \
+              || ! [[ "$file" =~ ^[a-z0-9][a-z0-9-]*\.png$ ]] \
+              || [ -e "$out/$file" ] || [ ! -f "$path" ] || [ -L "$path" ] \
+              || [ "$(wc -c < "$path")" -gt 2097152 ] \
+              || [ "$(head -c 8 "$path" | od -An -tx1 | tr -d ' \n')" != 89504e470d0a1a0a ]; then
+              skipped=$((skipped + 1))
+              continue
+            fi
+            cp "$path" "$out/"
+            names+=("$file")
+          done < <(jq -r '.scenarios[] | .file | select(type == "string")' "$src/manifest.json")
+          if [ "$skipped" -gt 0 ]; then
+            echo "::warning::Skipped $skipped image(s) from the manifest."
+          fi
+          count="${#names[@]}"
+          jq -n '$ARGS.positional' --args "${names[@]}" > "$RUNNER_TEMP/published.json"
+          echo "manifest=true" >> "$GITHUB_OUTPUT"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          echo "Picked $count image(s)."
+
+      - name: Push images to ci-previews
+        id: push
+        if: steps.pick.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dir="pr-$PR_NUMBER"
+          work="$RUNNER_TEMP/previews"
+
+          # Exits on an API error rather than skipping as if the PR moved.
+          pr_is_current() {
+            local state
+            state="$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '"\(.state) \(.head.sha)"')" || {
+              echo "::error::Could not read PR #$PR_NUMBER."
+              exit 1
+            }
+            [ "$state" = "open $HEAD_SHA" ]
+          }
+
+          git init -q "$work"
+          cd "$work"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add origin "$GITHUB_SERVER_URL/$REPO.git"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git config "http.$GITHUB_SERVER_URL/.extraheader" "AUTHORIZATION: basic $auth"
+
+          # Start from the remote tip on every attempt, so a push rejected
+          # because another job pushed first is redone on top of its commit.
+          for attempt in 1 2 3 4 5 6; do
+            if ! pr_is_current; then
+              echo "::notice::PR #$PR_NUMBER is closed or moved past ${HEAD_SHA::7}, not publishing."
+              exit 0
+            fi
+            status=0
+            git ls-remote --exit-code --heads origin "$PREVIEWS_BRANCH" > /dev/null || status=$?
+            if [ "$status" -eq 0 ]; then
+              git fetch -q --depth=1 origin "$PREVIEWS_BRANCH"
+              git checkout -q -f -B work FETCH_HEAD
+              git clean -q -fdx
+            elif [ "$status" -eq 2 ]; then
+              git checkout -q -f --orphan "new-$attempt"
+              git rm -q -rf --ignore-unmatch .
+              git clean -q -fdx
+              printf '%s\n' '# CI card previews' '' \
+                'Card PNGs rendered for open pull requests by the' \
+                'card-previews.yml workflow: one pr-N folder per PR, removed' \
+                'when the PR closes. Do not merge this branch.' > README.md
+            else
+              exit "$status"
+            fi
+
+            rm -rf "$dir"
+            mkdir "$dir"
+            cp "$RUNNER_TEMP"/publish/*.png "$dir/"
+            git add -A
+            if git diff --cached --quiet; then
+              echo "Images unchanged."
+              echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git commit -q -m "PR #$PR_NUMBER previews for ${HEAD_SHA::7}"
+            if git push -q origin "HEAD:refs/heads/$PREVIEWS_BRANCH"; then
+              echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+              echo "Pushed on attempt $attempt."
+              exit 0
+            fi
+            echo "Push rejected on attempt $attempt, retrying."
+            sleep $((attempt * 5))
+          done
+          echo "::error::Could not push to $PREVIEWS_BRANCH."
+          exit 1
+
+      - name: Update the sticky comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEWS_SHA: ${{ steps.push.outputs.sha }}
+          MANIFEST: ${{ steps.pick.outputs.manifest }}
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/artifact"
+          body="$RUNNER_TEMP/comment.md"
+          marker='<!-- trailhead-stats-card-previews -->'
+
+          pr_is_current() {
+            local state
+            state="$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '"\(.state) \(.head.sha)"')" || {
+              echo "::error::Could not read PR #$PR_NUMBER."
+              exit 1
+            }
+            [ "$state" = "open $HEAD_SHA" ]
+          }
+
+          artifact_re="^https://github\.com/${REPO//./\\.}/actions/runs/[0-9]+/artifacts/[0-9]+\$"
+          if ! [[ "$ARTIFACT_URL" =~ $artifact_re ]]; then
+            ARTIFACT_URL="$RUN_URL"
+          fi
+          base=''
+          if [ -n "$PREVIEWS_SHA" ]; then
+            base="https://raw.githubusercontent.com/$REPO/$PREVIEWS_SHA/pr-$PR_NUMBER"
+          fi
+
+          if [ "$MANIFEST" != 'true' ]; then
+            printf '%s\n' "$marker" '### Card previews: render FAILED' '' \
+              "No previews were rendered for ${HEAD_SHA::7}. See the [workflow run]($RUN_URL)." \
+              > "$body"
+          else
+            md="$src/full-text.md"
+            html="$src/full-text.html"
+            [ -f "$md" ] || md=/dev/null
+            [ -f "$html" ] || html=/dev/null
+            # Every manifest value is escaped: no HTML, links, mentions or
+            # issue references. Only published `<id>.png` files get a URL.
+            jq -r \
+              --arg marker "$marker" --arg sha "$HEAD_SHA" --arg base "$base" \
+              --arg run "$RUN_URL" --arg artifact "$ARTIFACT_URL" \
+              --rawfile md "$md" --rawfile html "$html" \
+              --slurpfile published "$RUNNER_TEMP/published.json" \
+              '
+              def cell: tostring
+                | gsub("&"; "&amp;") | gsub("#"; "&#35;")
+                | gsub("<"; "&lt;") | gsub(">"; "&gt;") | gsub("\\|"; "&#124;")
+                | gsub("`"; "&#96;") | gsub("\\["; "&#91;") | gsub("]"; "&#93;")
+                | gsub("\""; "&quot;") | gsub("@"; "&#64;") | gsub("://"; ":&#47;&#47;")
+                | gsub("\\s*[\\r\\n]+\\s*"; " ");
+              def pre: .[0:20000] | gsub("&"; "&amp;") | gsub("#"; "&#35;")
+                | gsub("<"; "&lt;") | gsub(">"; "&gt;") | gsub("@"; "&#64;");
+              def settings:
+                if type == "object"
+                then to_entries | map("\(.key | cell): \(.value | cell)") | join("<br>")
+                else "" end;
+              def image:
+                .file as $file
+                | if .error != null then "**FAILED:** \(.error | cell)"
+                  elif $base != "" and ($file | type) == "string"
+                    and ($file | test("\\A[a-z0-9][a-z0-9-]*\\.png\\z"))
+                    and any($published[0][]; . == $file)
+                  then "\($base)/\($file)" as $url
+                    | "<a href=\"\($url)\"><img src=\"\($url)\" width=\"400\" alt=\"\(.title | cell)\"></a>"
+                  else "**not published**" end;
+              def kb: if type == "number" then "\(. / 1024 | floor) KB" else "-" end;
+              # Not trusting .ok alone: any error or failed scenario fails.
+              (.ok == true and ([.errors[]?] | length) == 0
+                and all(.scenarios[]; .error == null)) as $ok
+              | [
+                $marker,
+                (if $ok then "### Card previews" else "### Card previews: render FAILED" end),
+                "",
+                (if $ok then empty else
+                  "> [!WARNING]\n> Rendering failed for \($sha[0:7]). Failed scenarios are marked below, see the [workflow run](\($run)).\n"
+                end),
+                ([.errors[]? | "- \(cell)"] | if length > 0 then (join("\n") + "\n") else empty end),
+                "Rendered from offline fixtures for \($sha[0:7]): [workflow run](\($run)), [artifact](\($artifact)).",
+                "",
+                "| Scenario | Settings | Card |",
+                "| --- | --- | --- |",
+                (.scenarios[] | "| \(.title | cell) | \(.settings | settings) | \(image) |"),
+                "",
+                "<details><summary>Text output, full profile (md)</summary>",
+                "",
+                "<pre>\($md | pre)</pre>",
+                "",
+                "</details>",
+                "",
+                "<details><summary>Text output, full profile (html)</summary>",
+                "",
+                "<pre>\($html | pre)</pre>",
+                "",
+                "</details>",
+                "",
+                "<details><summary>Render timings: \(.totalMs | cell) ms in total</summary>",
+                "",
+                "| Scenario | Size | Render | Warnings |",
+                "| --- | --- | --- | --- |",
+                (.scenarios[] | "| \(.id | cell) | \(if .width != null then "\(.width | cell)x\(.height | cell) px, \(.bytes | kb)" else "-" end) | \(if .renderMs != null then "\(.renderMs | cell) ms" else "-" end) | \([.warnings[]? | cell] | join("<br>")) |"),
+                "",
+                "</details>"
+              ] | join("\n")
+              ' "$src/manifest.json" > "$body"
+          fi
+
+          # The old ci.yml artifact-link comment counts as ours too, so each
+          # PR ends with one bot comment.
+          comment_ids() {
+            gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100" \
+              --jq '.[] | select(.user.login == "github-actions[bot]")
+                | select(.body | startswith("<!-- trailhead-stats-card-previews -->")
+                    or startswith("<!-- unique_identifier_cards_artifact -->"))
+                | .id'
+          }
+          payload() {
+            jq -n --rawfile body "$body" '{body: $body}'
+          }
+
+          if ! pr_is_current; then
+            echo "::notice::PR #$PR_NUMBER is closed or moved past ${HEAD_SHA::7}, comment left as is."
+            exit 0
+          fi
+          ids="$(comment_ids)"
+          if [ -z "$ids" ]; then
+            keep="$(payload | gh api "repos/$REPO/issues/$PR_NUMBER/comments" --input - --jq .id)"
+            echo "Created comment $keep."
+          else
+            keep="$(head -n 1 <<< "$ids")"
+            payload | gh api -X PATCH "repos/$REPO/issues/comments/$keep" --input - --jq .html_url
+          fi
+          for id in $ids; do
+            if [ "$id" != "$keep" ]; then
+              gh api -X DELETE "repos/$REPO/issues/comments/$id" --silent || true
+              echo "Deleted extra comment $id."
+            fi
+          done
+
+  cleanup:
+    name: Remove card previews
+    if: >-
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' && github.actor
+      != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: ci-previews-push
+      cancel-in-progress: false
+      queue: max
+    env:
+      REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+
+    steps:
+      - name: Remove pr-<N>/ from ci-previews
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dir="pr-$PR_NUMBER"
+          work="$RUNNER_TEMP/previews"
+          git init -q "$work"
+          cd "$work"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add origin "$GITHUB_SERVER_URL/$REPO.git"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git config "http.$GITHUB_SERVER_URL/.extraheader" "AUTHORIZATION: basic $auth"
+
+          for attempt in 1 2 3 4 5 6; do
+            status=0
+            git ls-remote --exit-code --heads origin "$PREVIEWS_BRANCH" > /dev/null || status=$?
+            if [ "$status" -eq 2 ]; then
+              echo "No $PREVIEWS_BRANCH branch, nothing to remove."
+              exit 0
+            elif [ "$status" -ne 0 ]; then
+              exit "$status"
+            fi
+            git fetch -q --depth=1 origin "$PREVIEWS_BRANCH"
+            git checkout -q -f -B work FETCH_HEAD
+            git clean -q -fdx
+            if [ ! -e "$dir" ]; then
+              echo "No $dir/ on $PREVIEWS_BRANCH, nothing to remove."
+              exit 0
+            fi
+            git rm -q -r "$dir"
+            git commit -q -m "Remove PR #$PR_NUMBER previews"
+            if git push -q origin "HEAD:refs/heads/$PREVIEWS_BRANCH"; then
+              echo "Removed $dir/ on attempt $attempt."
+              exit 0
+            fi
+            echo "Push rejected on attempt $attempt, retrying."
+            sleep $((attempt * 5))
+          done
+          echo "::error::Could not push to $PREVIEWS_BRANCH."
+          exit 1

@@ -1,7 +1,6 @@
 // Renders text and card variants from fixtures, with no network access.
 const fs = require('fs')
 const path = require('path')
-const puppeteer = require('puppeteer-core')
 const { ROOT } = require('./lib/action-yml')
 require('./lib/inputs')
 const {
@@ -11,20 +10,9 @@ const {
 } = require('../../__tests__/fixtures/trailhead')
 const { displayStats } = require('../../src/displayStats')
 const { generateHtmlContent } = require('../../src/cardGenerator')
+const { launchBrowser, renderCardPng } = require('./lib/card-render')
 
 const DARK_STYLES = ['dimmed', 'dark', 'high-contrast']
-
-function findBrowser() {
-  const candidates = [
-    process.env.CHROME_PATH,
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    '/usr/bin/chromium-browser',
-    '/usr/bin/chromium',
-    '/usr/bin/google-chrome',
-    '/opt/homebrew/bin/chromium'
-  ]
-  return candidates.find(file => file && fs.existsSync(file))
-}
 
 function parseOutDir(args) {
   const index = args.indexOf('--out')
@@ -34,12 +22,9 @@ function parseOutDir(args) {
 }
 
 async function screenshot(browser, html, file) {
-  const page = await browser.newPage()
-  await page.setContent(html, { waitUntil: 'networkidle0' })
-  await page.setViewport({ width: 1000, height: 10000 })
-  const card = await page.$('.card')
-  await card.screenshot({ path: file, type: 'png' })
-  await page.close()
+  const { warnings } = await renderCardPng(browser, html, file)
+  for (const warning of warnings)
+    console.warn(`${path.basename(file)}: ${warning}`)
 }
 
 async function main() {
@@ -57,14 +42,7 @@ async function main() {
     }
   }
 
-  const executablePath = findBrowser()
-  if (!executablePath) {
-    throw new Error('No Chrome found. Set CHROME_PATH to a Chrome binary.')
-  }
-  const browser = await puppeteer.launch({
-    executablePath,
-    args: process.platform === 'linux' ? ['--no-sandbox'] : []
-  })
+  const browser = await launchBrowser()
   try {
     for (const [name, build] of Object.entries(profiles)) {
       const data = await displayStats(
