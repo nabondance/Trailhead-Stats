@@ -2,8 +2,12 @@
  * Unit tests for src/browserPath.js. The filesystem is injected, so these
  * do not depend on which browser the host has.
  */
+const fs = require('fs')
+const os = require('os')
+const path = require('path')
 const {
   BROWSER_CANDIDATES,
+  isExecutableFile,
   findBrowser,
   resolveBrowserPath
 } = require('../src/browserPath')
@@ -50,6 +54,41 @@ describe('findBrowser', () => {
       )
     ).toBe('/usr/bin/chromium')
     expect(findBrowser({}, () => false)).toBeUndefined()
+  })
+})
+
+describe('isExecutableFile', () => {
+  let dir
+  beforeAll(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'browser-path-'))
+  })
+  afterAll(() => fs.rmSync(dir, { recursive: true, force: true }))
+
+  it('accepts an executable regular file', () => {
+    const file = path.join(dir, 'chrome')
+    fs.writeFileSync(file, '')
+    fs.chmodSync(file, 0o755)
+    expect(isExecutableFile(file)).toBe(true)
+  })
+
+  it('rejects a directory, a missing path and a non-executable file', () => {
+    const file = path.join(dir, 'not-executable')
+    fs.writeFileSync(file, '')
+    fs.chmodSync(file, 0o644)
+    expect(isExecutableFile(dir)).toBe(false)
+    expect(isExecutableFile(path.join(dir, 'missing'))).toBe(false)
+    if (process.platform !== 'win32') {
+      expect(isExecutableFile(file)).toBe(false)
+    }
+  })
+
+  it('makes findBrowser skip an env var pointing at a directory', () => {
+    const file = path.join(dir, 'chrome')
+    fs.writeFileSync(file, '')
+    fs.chmodSync(file, 0o755)
+    expect(
+      findBrowser({ PUPPETEER_EXECUTABLE_PATH: dir, CHROME_PATH: file })
+    ).toBe(file)
   })
 })
 

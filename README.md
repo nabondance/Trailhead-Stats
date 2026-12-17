@@ -208,9 +208,9 @@ of:
    `/usr/bin/google-chrome-stable`, then the default macOS and Windows Chrome
    locations.
 
-A variable pointing at a missing file is skipped. If no browser is found, the
-step fails with the list of paths tried. On another runner, install Chrome and
-point the action at it:
+A variable pointing at a missing file, a folder or a non-executable file is
+skipped. If no browser is found, the step fails with the list of paths tried. On
+another runner, install Chrome and point the action at it:
 
 ```yaml
 - uses: browser-actions/setup-chrome@v1
