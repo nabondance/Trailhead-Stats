@@ -1,7 +1,11 @@
 const core = require('@actions/core')
 const { displayStats } = require('./displayStats')
 const { ActionInputs } = require('./actionInputs')
-const { updateStatsOnFile, pushUpdatedFile } = require('./updateFile')
+const {
+  updateStatsOnFile,
+  pushUpdatedFile,
+  switchToBranch
+} = require('./updateFile')
 const { cardFiles } = require('./cardGenerator')
 const {
   fetchTrailblazerRankInfo,
@@ -44,6 +48,12 @@ async function run() {
       fetchTrailblazerEarnedStampsInfo(username)
     ])
     core.debug(`All stats received.`)
+
+    // Write on the target branch, from the cards to the display file. Done
+    // after every fetch, so a failed one leaves the checkout alone.
+    if (inputs.outputOnly === 'false' && inputs.branch !== '') {
+      switchToBranch(inputs.branch, inputs.token)
+    }
 
     // Update Readme
     const dataContent = await displayStats(

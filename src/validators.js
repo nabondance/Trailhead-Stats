@@ -74,6 +74,32 @@ function validateHexadecimalField(field, fieldName) {
   return field
 }
 
+// A branch name as `git check-ref-format --branch` accepts it, and never `@`,
+// so it cannot be read as an option or a revision. Empty means no branch.
+function validateBranchNameField(field, fieldName) {
+  if (field === '') return field
+  const invalid =
+    field.startsWith('-') ||
+    field === 'HEAD' ||
+    field === '@' ||
+    field.endsWith('.') ||
+    field.includes('..') ||
+    field.includes('@{') ||
+    // Control characters, space, and the characters git reserves.
+    /[\x00-\x20\x7f~^:?*[\\]/.test(field) ||
+    field
+      .split('/')
+      .some(
+        part => part === '' || part.startsWith('.') || part.endsWith('.lock')
+      )
+  if (invalid) {
+    throw new Error(
+      `${fieldName} must be a valid git branch name, got: ${JSON.stringify(field)}`
+    )
+  }
+  return field
+}
+
 module.exports = {
   validateRequiredField,
   validateStringField,
@@ -81,5 +107,6 @@ module.exports = {
   validateIntegerField,
   validateBooleanField,
   validateStringInListField,
-  validateHexadecimalField
+  validateHexadecimalField,
+  validateBranchNameField
 }

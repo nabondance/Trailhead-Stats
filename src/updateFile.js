@@ -2,6 +2,7 @@ const core = require('@actions/core')
 const childProcess = require('child_process')
 const fs = require('fs')
 const path = require('path')
+const { validateBranchNameField } = require('./validators')
 
 const START_TAG = '<!--TH_Stats:start-->'
 const END_TAG = '<!--TH_Stats:end-->'
@@ -342,6 +343,76 @@ function targetBranch() {
   return ref
 }
 
+// The branch checked out, or '' for a detached HEAD.
+function currentBranchRef() {
+  try {
+    return git('symbolic-ref', ['symbolic-ref', '--quiet', 'HEAD']).trim()
+  } catch (error) {
+    if (error.status !== 1) throw error
+    return ''
+  }
+}
+
+// Whether origin has this exact branch. `ls-remote` exits 2 when nothing
+// matches, and its patterns match ref suffixes, so the name is compared too.
+function remoteHasBranch(ref, auth) {
+  try {
+    return git('ls-remote', ['ls-remote', '--exit-code', 'origin', ref], auth)
+      .split('\n')
+      .some(line => line.split('\t')[1] === ref)
+  } catch (error) {
+    if (error.status === 2) return false
+    throw error
+  }
+}
+
+// Checks out the `branch` input, as it is on origin, so the display file and
+// the cards are read, written and committed there. It must already exist:
+// a branch is never created. The workspace stays on it afterwards.
+function switchToBranch(branch, token = '') {
+  try {
+    // Checked again before git sees it, then git has the last word.
+    if (branch === '') {
+      throw new Error('branch must be a valid git branch name, got: ""')
+    }
+    validateBranchNameField(branch, 'branch')
+    git('check-ref-format', ['check-ref-format', '--branch', branch])
+    const ref = `refs/heads/${branch}`
+    const auth = pushAuth(token)
+    if (!remoteHasBranch(ref, auth)) {
+      throw new Error(
+        `branch ${branch} does not exist on origin. Create it first: this action never creates a branch`
+      )
+    }
+    // A shallow checkout stays shallow instead of fetching all the history.
+    const shallow =
+      git('rev-parse', ['rev-parse', '--is-shallow-repository']).trim() ===
+      'true'
+    const tracking = `refs/remotes/origin/${branch}`
+    git(
+      'fetch',
+      [
+        ...auth.noHooks,
+        'fetch',
+        '--quiet',
+        '--no-tags',
+        '--no-recurse-submodules',
+        ...(shallow ? ['--depth=1'] : []),
+        'origin',
+        `+${ref}:${tracking}`
+      ],
+      auth
+    )
+    // Keep the checked out branch, and any commit made on it by an earlier
+    // step: the push then behaves as without the input.
+    if (currentBranchRef() === ref) return
+    git('checkout', ['checkout', '--quiet', '-B', branch, tracking, '--'])
+    core.debug(`Checked out branch: ${branch}`)
+  } catch (error) {
+    throw new Error(`Error switching to branch ${branch}: ${error.message}`)
+  }
+}
+
 function updateStatsOnFile(displayFile, dataContent) {
   try {
     const filePath = displayFilePath(displayFile)
@@ -437,6 +508,7 @@ function pushUpdatedFile(displayFile, cardFiles = [], token = '') {
 module.exports = {
   updateStatsOnFile,
   pushUpdatedFile,
+  switchToBranch,
   workspacePath,
   workspaceRoot,
   isInWorkspace,

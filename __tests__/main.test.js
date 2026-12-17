@@ -18,7 +18,8 @@ jest.mock('../src/getStats')
 jest.mock('../src/updateFile', () => ({
   ...jest.requireActual('../src/updateFile'),
   updateStatsOnFile: jest.fn(),
-  pushUpdatedFile: jest.fn()
+  pushUpdatedFile: jest.fn(),
+  switchToBranch: jest.fn()
 }))
 jest.mock('../src/cardGenerator', () => ({
   ...jest.requireActual('../src/cardGenerator'),
@@ -81,6 +82,9 @@ describe('run', () => {
     const profile = fullProfile()
     FETCHERS.forEach((name, i) => getStats[name].mockResolvedValue(profile[i]))
     cardGenerator.generateCard.mockImplementation(writeCard)
+    // Implementations set by a test survive clearMocks.
+    updateFile.updateStatsOnFile.mockReset()
+    updateFile.switchToBranch.mockReset()
   })
 
   it('updates, commits and outputs the stats', async () => {
@@ -253,6 +257,70 @@ describe('run', () => {
     )
     expect(updateFile.pushUpdatedFile).not.toHaveBeenCalled()
     expect(core.setOutput).not.toHaveBeenCalled()
+  })
+
+  it('stays on the checked out branch without the branch input', async () => {
+    setInputs({ 'display-type': 'card' })
+
+    await main.run()
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    expect(updateFile.switchToBranch).not.toHaveBeenCalled()
+  })
+
+  it('switches to the branch input before writing any card', async () => {
+    setInputs({ 'display-type': 'card', branch: 'gh-pages' })
+    updateFile.switchToBranch.mockImplementation(() =>
+      expect(cardGenerator.generateCard).not.toHaveBeenCalled()
+    )
+
+    await main.run()
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    expect(updateFile.switchToBranch).toHaveBeenCalledWith(
+      'gh-pages',
+      'gh-token'
+    )
+    expect(updateFile.pushUpdatedFile).toHaveBeenCalled()
+  })
+
+  it('does not switch branch when output-only is set', async () => {
+    setInputs({ branch: 'gh-pages', 'output-only': 'true' })
+
+    await main.run()
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    expect(updateFile.switchToBranch).not.toHaveBeenCalled()
+  })
+
+  it('writes nothing when the branch cannot be checked out', async () => {
+    setInputs({ 'display-type': 'card', branch: 'missing' })
+    updateFile.switchToBranch.mockImplementation(() => {
+      throw new Error(
+        'Error switching to branch missing: branch missing does not exist on origin'
+      )
+    })
+
+    await main.run()
+
+    expect(core.setFailed).toHaveBeenCalledWith(
+      expect.stringContaining('does not exist on origin')
+    )
+    expect(cardGenerator.generateCard).not.toHaveBeenCalled()
+    expectNothingWritten()
+  })
+
+  it('stops before fetching when the branch input is invalid', async () => {
+    setInputs({ branch: '--force' })
+
+    await main.run()
+
+    expect(core.setFailed).toHaveBeenCalledWith(
+      expect.stringContaining('branch must be a valid git branch name')
+    )
+    expect(getStats.fetchTrailblazerRankInfo).not.toHaveBeenCalled()
+    expect(updateFile.switchToBranch).not.toHaveBeenCalled()
+    expectNothingWritten()
   })
 
   it('stops before fetching when an input is invalid', async () => {

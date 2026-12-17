@@ -1,3 +1,5 @@
+const { execFileSync } = require('child_process')
+const os = require('os')
 const validators = require('./../src/validators')
 
 describe('Validators', () => {
@@ -241,6 +243,76 @@ describe('Validators', () => {
       ).toThrow(
         'Test Field must be a valid hexadecimal color, got: #[object Object]'
       )
+    })
+  })
+
+  describe('validateBranchNameField', () => {
+    const valid = [
+      'gh-pages',
+      'profile',
+      'feature/stats',
+      'a/-b',
+      'a@b',
+      'a{b',
+      'v3.0',
+      'é'
+    ]
+    const invalid = [
+      '-x',
+      '--force',
+      'HEAD',
+      'a b',
+      ' a',
+      'a..b',
+      'a@{b',
+      '@{-1}',
+      'a/',
+      '/a',
+      'a//b',
+      '.a',
+      'a/.b',
+      'a.lock',
+      'a/b.lock/c',
+      'a.',
+      'a\\b',
+      'a~b',
+      'a^b',
+      'a:b',
+      'a?b',
+      'a*b',
+      'a[b',
+      'a\tb',
+      'a\nb',
+      'a\u007fb'
+    ]
+
+    it('accepts an empty value, meaning no branch', () => {
+      expect(validators.validateBranchNameField('', 'branch')).toBe('')
+    })
+
+    it.each(valid)('accepts %j', name => {
+      expect(validators.validateBranchNameField(name, 'branch')).toBe(name)
+    })
+
+    it.each([...invalid, '@'])('rejects %j', name => {
+      expect(() => validators.validateBranchNameField(name, 'branch')).toThrow(
+        `branch must be a valid git branch name, got: ${JSON.stringify(name)}`
+      )
+    })
+
+    // Same verdict as git itself, which also accepts `@`: it is rejected here
+    // because git reads it as HEAD in a revision.
+    it.each([...valid, ...invalid])('agrees with git on %j', name => {
+      let gitAccepts = true
+      try {
+        execFileSync('git', ['check-ref-format', '--branch', name], {
+          cwd: os.tmpdir(),
+          stdio: 'ignore'
+        })
+      } catch {
+        gitAccepts = false
+      }
+      expect(gitAccepts).toBe(valid.includes(name))
     })
   })
 })

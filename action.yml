@@ -47,6 +47,13 @@ inputs:
       a PAT to push to a protected branch.'
     required: false
     default: ''
+  branch:
+    description:
+      'Existing branch to commit the stats to, instead of the checked out one.
+      It is fetched from origin and checked out in the workspace, which stays on
+      it after the step. Empty uses the checked out branch.'
+    required: false
+    default: ''
   show-skill:
     description: 'Show the skills: hidden|visible'
     required: false

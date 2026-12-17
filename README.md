@@ -103,6 +103,32 @@ daily. It is also available as a file to copy:
 | `output-only`        | Debug      | Set to true to only output without modifying the file.                                               | `false`     |
 | `no-commit`          | Debug      | Set to true to not commit the modification.                                                          | `false`     |
 | `token`              | Config     | Token used to push. Empty uses the `actions/checkout` credentials; set a PAT for a protected branch. |             |
+| `branch`             | Config     | Existing branch to commit to, instead of the checked out one. See Writing to another branch.         |             |
+
+### Writing to another branch
+
+By default the stats are committed to the branch the workflow checked out. Set
+`branch` to commit them to another branch of the same repository instead, for
+example to keep the daily commits off `main` or to update a `gh-pages` site.
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  display-type: 'card'
+  branch: 'gh-pages'
+```
+
+- The branch must already exist on `origin`, with the display file and its tags.
+  The action never creates a branch and never force-pushes.
+- The action fetches the branch itself, so the default `actions/checkout`
+  (shallow, one branch) is enough. The job still needs `contents: write`, and a
+  protected target branch needs a `token` allowed to push to it.
+- The display file and the card images are read, written and committed on that
+  branch only. Your other branches are not touched.
+- The workspace is left on that branch, so later steps of the job see it. Run
+  them before this step, or check out again, if they need the original branch.
+- Local changes that conflict with the branch make the step fail before any file
+  is written.
 
 ## Outputs
 

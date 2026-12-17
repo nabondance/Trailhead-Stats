@@ -6,7 +6,8 @@ const {
   validateIntegerField,
   validateBooleanField,
   validateStringInListField,
-  validateHexadecimalField
+  validateHexadecimalField,
+  validateBranchNameField
 } = require('./validators')
 
 const validDarkStyle = ['dimmed', 'dark', 'high-contrast']
@@ -58,6 +59,7 @@ class ActionInputs {
     // Mask it and keep it out of the environment child processes inherit.
     if (this.token) core.setSecret(this.token)
     delete process.env.INPUT_TOKEN
+    this.branch = core.getInput('branch', { required: false })
     this.darkStyle = core.getInput('dark-style', { required: false })
     this.showSkill = core.getInput('show-skill', { required: false })
     this.showCertification = core.getInput('show-certification', {
@@ -106,6 +108,7 @@ class ActionInputs {
       this.validateOutputOnly()
       this.validateNoCommit()
       this.validateToken()
+      this.validateBranch()
       this.validateDarkStyle()
       this.validateShowSkill()
       this.validateShowCertification()
@@ -132,6 +135,12 @@ class ActionInputs {
     // Empty is allowed: the push then uses the credentials persisted by
     // actions/checkout.
     validateSecretStringField(this.token, 'token')
+  }
+
+  validateBranch() {
+    // Empty keeps the branch that actions/checkout checked out.
+    validateStringField(this.branch, 'branch')
+    validateBranchNameField(this.branch, 'branch')
   }
 
   validateDisplayType() {
