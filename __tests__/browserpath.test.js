@@ -1,0 +1,80 @@
+/**
+ * Unit tests for src/browserPath.js. The filesystem is injected, so these
+ * do not depend on which browser the host has.
+ */
+const {
+  BROWSER_CANDIDATES,
+  findBrowser,
+  resolveBrowserPath
+} = require('../src/browserPath')
+
+const only =
+  (...files) =>
+  file =>
+    files.includes(file)
+
+describe('findBrowser', () => {
+  it('keeps the ubuntu runner Chromium as the first candidate', () => {
+    expect(BROWSER_CANDIDATES[0]).toBe('/usr/bin/chromium-browser')
+  })
+
+  it('prefers PUPPETEER_EXECUTABLE_PATH, then CHROME_PATH', () => {
+    const env = {
+      PUPPETEER_EXECUTABLE_PATH: '/p/chrome',
+      CHROME_PATH: '/c/chrome'
+    }
+    expect(findBrowser(env, () => true)).toBe('/p/chrome')
+    expect(findBrowser(env, only('/c/chrome', '/usr/bin/chromium'))).toBe(
+      '/c/chrome'
+    )
+    expect(findBrowser({ CHROME_PATH: '/c/chrome' }, () => true)).toBe(
+      '/c/chrome'
+    )
+  })
+
+  it('skips env vars that are empty or point at a missing file', () => {
+    const env = { PUPPETEER_EXECUTABLE_PATH: '', CHROME_PATH: '/missing' }
+    const exists = jest.fn(only('/usr/bin/chromium-browser'))
+    expect(findBrowser(env, exists)).toBe('/usr/bin/chromium-browser')
+    expect(exists).not.toHaveBeenCalledWith('')
+  })
+
+  it('returns the first existing candidate in order', () => {
+    expect(findBrowser({}, only('/usr/bin/chromium-browser'))).toBe(
+      '/usr/bin/chromium-browser'
+    )
+    expect(
+      findBrowser(
+        {},
+        only('/usr/bin/google-chrome-stable', '/usr/bin/chromium')
+      )
+    ).toBe('/usr/bin/chromium')
+    expect(findBrowser({}, () => false)).toBeUndefined()
+  })
+})
+
+describe('resolveBrowserPath', () => {
+  it('returns the path found', () => {
+    expect(resolveBrowserPath({}, only('/usr/bin/google-chrome'))).toBe(
+      '/usr/bin/google-chrome'
+    )
+  })
+
+  it('throws an error naming what was tried and how to fix it', () => {
+    const env = { CHROME_PATH: '/missing/chrome' }
+    let message
+    try {
+      resolveBrowserPath(env, () => false)
+    } catch (error) {
+      message = error.message
+    }
+    expect(message).toContain('No Chrome or Chromium found')
+    expect(message).toContain('CHROME_PATH=/missing/chrome')
+    for (const candidate of BROWSER_CANDIDATES) {
+      expect(message).toContain(candidate)
+    }
+    expect(message).not.toContain('PUPPETEER_EXECUTABLE_PATH=')
+    expect(message).toContain('browser-actions/setup-chrome')
+    expect(message).toContain('CHROME_PATH or PUPPETEER_EXECUTABLE_PATH')
+  })
+})

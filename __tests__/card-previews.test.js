@@ -252,14 +252,8 @@ describe('manifest and summary', () => {
   })
 })
 
-describe('findBrowser', () => {
-  it('prefers CHROME_PATH, then the first existing candidate', () => {
-    expect(findBrowser({ CHROME_PATH: '/x/chrome' }, () => true)).toBe(
-      '/x/chrome'
-    )
-    expect(findBrowser({}, file => file === '/usr/bin/chromium-browser')).toBe(
-      '/usr/bin/chromium-browser'
-    )
-    expect(findBrowser({}, () => false)).toBeUndefined()
+describe('card-render browser', () => {
+  it('reuses the action browser resolver', () => {
+    expect(findBrowser).toBe(require('../src/browserPath').findBrowser)
   })
 })
