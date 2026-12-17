@@ -67,7 +67,7 @@ const writeCard = async (_data, inputs, theme) => {
 
 describe('run', () => {
   const savedWorkspace = process.env.GITHUB_WORKSPACE
-  let workspace
+  let workspace, restoreCheckout
 
   afterEach(() => {
     fs.rmSync(workspace, { recursive: true, force: true })
@@ -85,6 +85,8 @@ describe('run', () => {
     // Implementations set by a test survive clearMocks.
     updateFile.updateStatsOnFile.mockReset()
     updateFile.switchToBranch.mockReset()
+    restoreCheckout = jest.fn()
+    updateFile.switchToBranch.mockReturnValue(restoreCheckout)
   })
 
   it('updates, commits and outputs the stats', async () => {
@@ -270,8 +272,13 @@ describe('run', () => {
 
   it('switches to the branch input before writing any card', async () => {
     setInputs({ 'display-type': 'card', branch: 'gh-pages' })
-    updateFile.switchToBranch.mockImplementation(() =>
+    updateFile.switchToBranch.mockImplementation(() => {
       expect(cardGenerator.generateCard).not.toHaveBeenCalled()
+      return restoreCheckout
+    })
+    // The checkout is restored only once the push is done.
+    restoreCheckout.mockImplementation(() =>
+      expect(updateFile.pushUpdatedFile).toHaveBeenCalled()
     )
 
     await main.run()
@@ -281,7 +288,35 @@ describe('run', () => {
       'gh-pages',
       'gh-token'
     )
+    expect(restoreCheckout).toHaveBeenCalledTimes(1)
+  })
+
+  it('restores the checkout when a step after the switch fails', async () => {
+    setInputs({ branch: 'gh-pages' })
+    updateFile.pushUpdatedFile.mockImplementationOnce(() => {
+      throw new Error('Error pushing changes: rejected')
+    })
+
+    await main.run()
+
+    expect(core.setFailed).toHaveBeenCalledWith(
+      'Error pushing changes: rejected'
+    )
+    expect(restoreCheckout).toHaveBeenCalledTimes(1)
+  })
+
+  it('fails the step when the checkout cannot be restored', async () => {
+    setInputs({ branch: 'gh-pages' })
+    restoreCheckout.mockImplementation(() => {
+      throw new Error('Error restoring the checkout after branch gh-pages: x')
+    })
+
+    await main.run()
+
     expect(updateFile.pushUpdatedFile).toHaveBeenCalled()
+    expect(core.setFailed).toHaveBeenCalledWith(
+      'Error restoring the checkout after branch gh-pages: x'
+    )
   })
 
   it('does not switch branch when output-only is set', async () => {

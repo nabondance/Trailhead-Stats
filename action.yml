@@ -50,8 +50,8 @@ inputs:
   branch:
     description:
       'Existing branch to commit the stats to, instead of the checked out one.
-      It is fetched from origin and checked out in the workspace, which stays on
-      it after the step. Empty uses the checked out branch.'
+      It is fetched from origin and checked out for the step only: the original
+      checkout is restored afterwards. Empty uses the checked out branch.'
     required: false
     default: ''
   show-skill:

@@ -366,9 +366,38 @@ function remoteHasBranch(ref, auth) {
   }
 }
 
+// What `git checkout` needs to come back to HEAD as it is now: its branch, or
+// its commit when detached.
+function checkoutTarget() {
+  const current = currentBranchRef()
+  if (current.startsWith('refs/heads/')) {
+    // Never guessed from a remote branch of the same name.
+    return ['--no-guess', current.slice('refs/heads/'.length)]
+  }
+  return [
+    '--detach',
+    git('rev-parse', ['rev-parse', '--verify', 'HEAD']).trim()
+  ]
+}
+
+// Puts back the checkout switchToBranch replaced. Forced, since only this
+// action wrote to the tracked files after a switch from a clean checkout.
+function restoreCheckout(target, branch) {
+  try {
+    git('checkout', ['checkout', '--quiet', '--force', ...target, '--'])
+    core.debug(`Checkout restored from branch: ${branch}`)
+  } catch (error) {
+    throw new Error(
+      `Error restoring the checkout after branch ${branch}: ${error.message}. The workspace is still on ${branch}: do not run later steps on it`
+    )
+  }
+}
+
 // Checks out the `branch` input, as it is on origin, so the display file and
 // the cards are read, written and committed there. It must already exist:
-// a branch is never created. The workspace stays on it afterwards.
+// a branch is never created. Returns the function that restores the original
+// checkout, to call once the push is done or has failed, so that later steps
+// of the job never run the target branch's code.
 function switchToBranch(branch, token = '') {
   try {
     // Checked again before git sees it, then git has the last word.
@@ -378,6 +407,18 @@ function switchToBranch(branch, token = '') {
     validateBranchNameField(branch, 'branch')
     git('check-ref-format', ['check-ref-format', '--branch', branch])
     const ref = `refs/heads/${branch}`
+    // Keep the checked out branch, and any commit made on it by an earlier
+    // step: the push then behaves as without the input.
+    const switching = currentBranchRef() !== ref
+    // The restore discards changes to tracked files, so there must be none.
+    if (
+      switching &&
+      git('status', ['status', '--porcelain', '--untracked-files=no']) !== ''
+    ) {
+      throw new Error(
+        'the workspace has uncommitted changes to tracked files. Commit or discard them before this step: the original checkout is restored afterwards'
+      )
+    }
     const auth = pushAuth(token)
     if (!remoteHasBranch(ref, auth)) {
       throw new Error(
@@ -403,11 +444,11 @@ function switchToBranch(branch, token = '') {
       ],
       auth
     )
-    // Keep the checked out branch, and any commit made on it by an earlier
-    // step: the push then behaves as without the input.
-    if (currentBranchRef() === ref) return
+    if (!switching) return () => {}
+    const original = checkoutTarget()
     git('checkout', ['checkout', '--quiet', '-B', branch, tracking, '--'])
     core.debug(`Checked out branch: ${branch}`)
+    return () => restoreCheckout(original, branch)
   } catch (error) {
     throw new Error(`Error switching to branch ${branch}: ${error.message}`)
   }

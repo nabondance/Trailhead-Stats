@@ -984,7 +984,8 @@ describe('switchToBranch', () => {
   it('updates the file and the cards on that branch only', () => {
     seedRemoteBranch('stats', { 'README.md': STATS_README })
 
-    switchToBranch('stats')
+    const restore = switchToBranch('stats')
+    expect(head()).toBe('stats')
     updateStatsOnFile('README.md', 'new stats')
     write('images/TScard-light.png', 'light')
     write('images/TScard-dark.png', 'dark')
@@ -992,8 +993,13 @@ describe('switchToBranch', () => {
       'images/TScard-light.png',
       'images/TScard-dark.png'
     ])
+    restore()
 
-    expect(head()).toBe('stats')
+    // The workspace is back on main, as checked out.
+    expect(head()).toBe('main')
+    expect(fs.readFileSync(path.join(ws, 'README.md'), 'utf8')).toBe(TAGGED)
+    expect(fs.existsSync(path.join(ws, 'images'))).toBe(false)
+    expect(run(ws, 'status', '--porcelain')).toBe('')
     expect(run(remote, 'log', '--format=%an|%s', '-1', 'stats')).toBe(
       'Trailhead-Stats|Update Trailhead Stats in README.md'
     )
@@ -1090,9 +1096,9 @@ describe('switchToBranch', () => {
     }
   )
 
-  it('never force-pushes over a branch that moved meanwhile', () => {
+  it('never force-pushes over a branch that moved meanwhile, and restores', () => {
     seedRemoteBranch('stats', { 'README.md': STATS_README })
-    switchToBranch('stats')
+    const restore = switchToBranch('stats')
     // Someone else pushes to the branch after the fetch.
     const other = path.join(tmp, 'other')
     run(tmp, 'clone', '-q', '-b', 'stats', remote, other)
@@ -1106,18 +1112,57 @@ describe('switchToBranch', () => {
       /^Error pushing changes: git push failed: /
     )
     expect(run(remote, 'log', '--format=%s', '-1', 'stats')).toBe('other')
+
+    // A failed run still goes back to main, without the uncommitted update.
+    restore()
+    expect(head()).toBe('main')
+    expect(fs.readFileSync(path.join(ws, 'README.md'), 'utf8')).toBe(TAGGED)
+    expect(run(ws, 'status', '--porcelain')).toBe('')
   })
 
-  it('refuses local changes the branch would overwrite, and keeps them', () => {
-    seedRemoteBranch('stats', { 'README.md': STATS_README })
-    write('README.md', 'local edit')
+  it.each([
+    ['modified', () => write('README.md', 'local edit')],
+    [
+      'staged',
+      () => {
+        write('README.md', 'local edit')
+        run(ws, 'add', 'README.md')
+      }
+    ]
+  ])(
+    'refuses %s tracked files before any network call, and keeps them',
+    (_kind, change) => {
+      seedRemoteBranch('stats', { 'README.md': STATS_README })
+      change()
+      fs.rmSync(remote, { recursive: true, force: true })
 
-    expect(() => switchToBranch('stats')).toThrow(
-      /^Error switching to branch stats: git checkout failed: /
-    )
+      expect(() => switchToBranch('stats')).toThrow(
+        'Error switching to branch stats: the workspace has uncommitted changes to tracked files'
+      )
+      expect(head()).toBe('main')
+      expect(fs.readFileSync(path.join(ws, 'README.md'), 'utf8')).toBe(
+        'local edit'
+      )
+    }
+  )
+
+  it('keeps untracked files across the switch and the restore', () => {
+    seedRemoteBranch('stats', { 'README.md': STATS_README })
+    write('notes.txt', 'mine')
+
+    switchToBranch('stats')()
+
     expect(head()).toBe('main')
-    expect(fs.readFileSync(path.join(ws, 'README.md'), 'utf8')).toBe(
-      'local edit'
+    expect(fs.readFileSync(path.join(ws, 'notes.txt'), 'utf8')).toBe('mine')
+  })
+
+  it('fails loudly when the checkout cannot be restored', () => {
+    seedRemoteBranch('stats', { 'README.md': STATS_README })
+    const restore = switchToBranch('stats')
+    run(ws, 'branch', '-q', '-D', 'main')
+
+    expect(() => restore()).toThrow(
+      /^Error restoring the checkout after branch stats: git checkout failed: .*The workspace is still on stats: do not run later steps on it$/s
     )
   })
 
@@ -1127,22 +1172,33 @@ describe('switchToBranch', () => {
     commit(ws, 'local')
     const local = run(ws, 'rev-parse', 'HEAD')
 
-    switchToBranch('main')
+    // Uncommitted changes are fine: nothing is switched or restored.
+    write('README.md', 'uncommitted')
+
+    const restore = switchToBranch('main')
+    restore()
 
     expect(head()).toBe('main')
     expect(run(ws, 'rev-parse', 'HEAD')).toBe(local)
+    expect(fs.readFileSync(path.join(ws, 'README.md'), 'utf8')).toBe(
+      'uncommitted'
+    )
   })
 
-  it('moves a detached HEAD (pull request checkout) to the branch', () => {
+  it('restores a detached HEAD to the same commit', () => {
     seedRemoteBranch('stats', { 'README.md': STATS_README })
     run(ws, 'checkout', '-q', '--detach')
+    const original = run(ws, 'rev-parse', 'HEAD')
 
-    switchToBranch('stats')
+    const restore = switchToBranch('stats')
+    expect(head()).toBe('stats')
     updateStatsOnFile('README.md', 'new stats')
     pushUpdatedFile('README.md', [])
+    restore()
 
-    expect(head()).toBe('stats')
     expect(run(remote, 'show', 'stats:README.md')).toContain('new stats')
+    expect(() => run(ws, 'symbolic-ref', '-q', 'HEAD')).toThrow()
+    expect(run(ws, 'rev-parse', 'HEAD')).toBe(original)
   })
 
   it('resets a stale local branch to the one on origin', () => {

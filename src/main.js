@@ -22,6 +22,8 @@ const {
  * @returns {Promise<void>} Resolves when the action is complete.
  */
 async function run() {
+  // Undoes the branch switch, whatever happens after it.
+  let restoreCheckout = () => {}
   try {
     const inputs = new ActionInputs()
     core.debug(`Getting stats for ${inputs.trailheadUsername}`)
@@ -52,7 +54,7 @@ async function run() {
     // Write on the target branch, from the cards to the display file. Done
     // after every fetch, so a failed one leaves the checkout alone.
     if (inputs.outputOnly === 'false' && inputs.branch !== '') {
-      switchToBranch(inputs.branch, inputs.token)
+      restoreCheckout = switchToBranch(inputs.branch, inputs.token)
     }
 
     // Update Readme
@@ -90,6 +92,13 @@ async function run() {
   } catch (error) {
     // Fail the workflow step if an error occurs
     core.setFailed(error.message)
+  } finally {
+    // Later steps of the job must not run the target branch's code.
+    try {
+      restoreCheckout()
+    } catch (error) {
+      core.setFailed(error.message)
+    }
   }
 }
 

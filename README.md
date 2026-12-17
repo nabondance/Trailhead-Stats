@@ -125,10 +125,12 @@ with:
   protected target branch needs a `token` allowed to push to it.
 - The display file and the card images are read, written and committed on that
   branch only. Your other branches are not touched.
-- The workspace is left on that branch, so later steps of the job see it. Run
-  them before this step, or check out again, if they need the original branch.
-- Local changes that conflict with the branch make the step fail before any file
-  is written.
+- The branch is checked out for this step only. Once the push is done, or if the
+  step fails, the original checkout is restored, so later steps of the job never
+  run the code of that branch. If it cannot be restored, the step fails.
+- The workspace must have no uncommitted changes to tracked files, otherwise the
+  step fails before any file is written. With `no-commit`, the updated file is
+  discarded when the checkout is restored.
 
 ## Outputs
 
