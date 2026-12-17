@@ -439,3 +439,108 @@ describe('HTTP transport', () => {
     )
   })
 })
+
+describe('cancellation', () => {
+  // Never answers on its own: only the abort signal ends it, like a request
+  // still in flight.
+  const hangUntilAborted = (_url, { signal }) =>
+    new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason))
+    })
+
+  it('keeps the v2 result when a signal is passed but never aborted', async () => {
+    const controller = new AbortController()
+    fetch.mockImplementation(async () => ok(rankData))
+
+    await expect(
+      fetchTrailblazerRankInfo('user', controller.signal)
+    ).resolves.toEqual({ data: rankData })
+    expectSent(1, PROFILE, { hasSlug: true, slug: 'user' })
+    expect(fetch.mock.calls[0][1].signal.aborted).toBe(false)
+  })
+
+  it('does not fetch once the signal is already aborted', async () => {
+    const controller = new AbortController()
+    controller.abort()
+
+    await expect(
+      fetchTrailblazerSkillsInfo('user', controller.signal)
+    ).rejects.toMatchObject({ name: 'AbortError' })
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('cancels the request in flight without retrying or warning', async () => {
+    const controller = new AbortController()
+    fetch.mockImplementation(hangUntilAborted)
+
+    const pending = fetchTrailblazerCertifsInfo('user', controller.signal)
+    await new Promise(setImmediate)
+    controller.abort()
+
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(fetch.mock.calls[0][1].signal.aborted).toBe(true)
+    expect(core.warning).not.toHaveBeenCalled()
+  })
+
+  it('stops the retry wait at once when aborted', async () => {
+    // A wait the test would time out on if it were not cut short.
+    retryConfig.delaysMs = [60000, 60000]
+    const controller = new AbortController()
+    fetch.mockRejectedValue(networkError('ECONNRESET'))
+    // Abort right as the retry is announced, so during the wait.
+    core.warning.mockImplementation(() => controller.abort())
+
+    const start = Date.now()
+    await expect(
+      fetchTrailblazerRankInfo('user', controller.signal)
+    ).rejects.toMatchObject({ name: 'AbortError' })
+    expect(Date.now() - start).toBeLessThan(1000)
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(core.warning).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not warn about a failure that follows the abort', async () => {
+    const controller = new AbortController()
+    fetch.mockImplementation(async () => {
+      controller.abort()
+      throw networkError('socket hang up')
+    })
+
+    await expect(
+      fetchTrailblazerSkillsInfo('user', controller.signal)
+    ).rejects.toMatchObject({ name: 'AbortError' })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(core.warning).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['badges', fetchTrailblazerBadgesInfo, awardsData],
+    ['stamps', fetchTrailblazerEarnedStampsInfo, stampsData]
+  ])('stops paging %s after an abort', async (_label, fetchStats, wrap) => {
+    const controller = new AbortController()
+    fetch.mockImplementation(async () => {
+      controller.abort()
+      return ok(wrap(page([{ id: 1 }], true, 'c1')))
+    })
+
+    await expect(fetchStats('user', controller.signal)).rejects.toMatchObject({
+      name: 'AbortError'
+    })
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('still times out a request when a signal is passed', async () => {
+    retryConfig.timeoutMs = 20
+    const controller = new AbortController()
+    fetch.mockImplementation(hangUntilAborted)
+
+    await expect(
+      fetchTrailblazerRankInfo('user', controller.signal)
+    ).rejects.toThrow(
+      'after 3 attempts: request failed: timeout of 20ms exceeded'
+    )
+    expect(fetch).toHaveBeenCalledTimes(3)
+    expect(controller.signal.aborted).toBe(false)
+  })
+})

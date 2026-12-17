@@ -1,0 +1,94 @@
+/**
+ * run() with the real fetchers over a mocked fetch: the first failure cancels
+ * the other fetches, which stop quietly, and it is the error reported.
+ */
+const core = require('@actions/core')
+const updateFile = require('../src/updateFile')
+const { retryConfig } = require('../src/getStats')
+const { readActionInputs } = require('../scripts/agent/lib/action-yml')
+const main = require('../src/main')
+
+jest.mock('@actions/core')
+jest.mock('puppeteer-core', () => ({}))
+jest.mock('../src/updateFile', () => ({
+  ...jest.requireActual('../src/updateFile'),
+  updateStatsOnFile: jest.fn(),
+  pushUpdatedFile: jest.fn()
+}))
+
+const MOBILE = 'https://mobile.api.trailhead.com/graphql'
+
+const defaults = Object.fromEntries(
+  [...readActionInputs()].map(([name, spec]) => [name, spec.default])
+)
+
+const json = (body, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' }
+  })
+
+const realFetch = global.fetch
+const realDelays = retryConfig.delaysMs
+afterAll(() => {
+  global.fetch = realFetch
+  retryConfig.delaysMs = realDelays
+})
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  const values = {
+    ...defaults,
+    'trailhead-username': 'thUsername',
+    'no-commit': 'false',
+    token: 'gh-token'
+  }
+  core.getInput.mockImplementation(name => values[name] ?? '')
+  // Long enough that the test would time out if a wait were not cut short.
+  retryConfig.delaysMs = [60000, 60000]
+})
+
+it('cancels the other fetches on the first failure and reports it', async () => {
+  // The first request (rank) never answers on its own, like a slow one still
+  // in flight. The other profile requests fail with a retryable 503, so those
+  // five fetches sit in a retry wait. Stamps fails for good once they all do.
+  let failStamps
+  const stampsFailed = new Promise(resolve => {
+    failStamps = resolve
+  })
+  global.fetch = jest.fn(async (url, { signal }) => {
+    if (global.fetch.mock.calls.length === 1) {
+      return new Promise((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason))
+      })
+    }
+    if (url === MOBILE) {
+      await stampsFailed
+      return json({ message: 'gone' }, 404)
+    }
+    return json({ message: 'unavailable' }, 503)
+  })
+  core.warning.mockImplementation(() => {
+    if (core.warning.mock.calls.length === 5) failStamps()
+  })
+
+  const start = Date.now()
+  await main.run()
+  // Give any fetch that was not cancelled a chance to log or retry.
+  await new Promise(resolve => setTimeout(resolve, 50))
+
+  expect(Date.now() - start).toBeLessThan(5000)
+  expect(core.setFailed).toHaveBeenCalledTimes(1)
+  expect(core.setFailed).toHaveBeenCalledWith(
+    'Could not fetch Trailhead stamps for "thUsername": request failed: Request failed with status code 404'
+  )
+  // The request in flight was cancelled.
+  expect(global.fetch.mock.calls[0][1].signal.aborted).toBe(true)
+  // One request per fetch, and only the five warnings logged before the
+  // failure: no retry after the abort.
+  expect(global.fetch).toHaveBeenCalledTimes(7)
+  expect(core.warning).toHaveBeenCalledTimes(5)
+  expect(updateFile.updateStatsOnFile).not.toHaveBeenCalled()
+  expect(updateFile.pushUpdatedFile).not.toHaveBeenCalled()
+  expect(core.setOutput).not.toHaveBeenCalled()
+})
