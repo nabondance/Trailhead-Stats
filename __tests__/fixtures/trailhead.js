@@ -117,6 +117,47 @@ function emptyProfile() {
   ]
 }
 
+// Names a hostile profile could carry. Rendering must show them as text,
+// and the remote icon must be blocked by the card's image allowlist.
+const HOSTILE = '<img src=x onerror=alert(1)>'
+
+function hostileProfile() {
+  const [, , , , , , stampList] = fullProfile()
+  stampList.data.earnedStamps.edges[0].node.name = '"Quoted" & <i>Stamp</i>'
+  return [
+    rank(HOSTILE, 1000, 2, 1),
+    awards([
+      award('**bold** [link](https://example.com)', '2e844a'),
+      award('<script>alert(1)</script>', 'dd7a01')
+    ]),
+    awards([award('`code` | pipe', '9050e9')], 1),
+    awards([
+      {
+        node: {
+          award: {
+            title: 'Remote icon',
+            icon: 'https://tracker.example.com/pixel.png',
+            content: { webUrl: 'https://example.com/remote' }
+          }
+        }
+      }
+    ]),
+    certifs([
+      {
+        title: HOSTILE,
+        dateCompleted: '2024-01-01',
+        status: { title: '<b>Active</b>' },
+        logoUrl: icon('0176d3')
+      }
+    ]),
+    skills([
+      { skill: { name: '<u>Apex</u>' }, earnedPointsSum: 5000 },
+      { skill: { name: '**Flow**' }, earnedPointsSum: 800 }
+    ]),
+    stampList
+  ]
+}
+
 // Uses every card display shape: detail, number, icon and table.
 const fixtureInputs = {
   trailheadUsername: 'fixture-user',
@@ -145,4 +186,4 @@ const fixtureInputs = {
   showStampLatest: 'visible'
 }
 
-module.exports = { fixtureInputs, fullProfile, emptyProfile }
+module.exports = { fixtureInputs, fullProfile, emptyProfile, hostileProfile }

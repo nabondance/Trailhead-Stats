@@ -1,0 +1,6 @@
+# actionlint 1.7.12 does not know `queue` in a concurrency block yet. GitHub
+# supports it since May 2026, and SchemaStore's workflow schema accepts it.
+paths:
+  .github/workflows/card-previews.yml:
+    ignore:
+      - 'unexpected key "queue" for "concurrency" section'
