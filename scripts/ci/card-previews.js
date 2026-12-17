@@ -24,6 +24,22 @@ const {
 } = require('./scenarios')
 
 const SET_CONTENT_TIMEOUT_MS = 60000
+// The API client retries each request for up to ~97 s, so a slow Trailhead
+// could otherwise run the job into its timeout before the manifest exists.
+const LIVE_FETCH_TIMEOUT_MS = 3 * 60 * 1000
+
+// Rejects after `ms` without keeping the process alive.
+function withDeadline(promise, ms, label) {
+  let timer
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`${label} took over ${ms / 1000} s`)),
+      ms
+    )
+    timer.unref()
+  })
+  return Promise.race([promise, deadline]).finally(() => clearTimeout(timer))
+}
 
 function parseOutDir(args) {
   const index = args.indexOf('--out')
@@ -98,7 +114,11 @@ async function renderList(browser, scenarios, outDir, results, stats) {
 async function renderLive(browser, outDir, live) {
   let stats
   try {
-    stats = await fetchLiveStats(live.username)
+    stats = await withDeadline(
+      fetchLiveStats(live.username),
+      LIVE_FETCH_TIMEOUT_MS,
+      'live fetch'
+    )
   } catch (error) {
     live.error = `fetch: ${error.message}`
     return
@@ -189,6 +209,8 @@ async function main() {
     process.exit(1)
   }
   console.log(`Card previews: PASS (${SCENARIOS.length}) - ${outDir}`)
+  // A live fetch abandoned at its deadline may still have sockets open.
+  process.exit(0)
 }
 
 main().catch(error => {
