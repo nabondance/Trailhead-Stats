@@ -91,18 +91,34 @@ daily. It is also available as a file to copy:
 
 ## Inputs
 
-| Input Name           | Kind       | Description                                                                                          | Default     |
-| -------------------- | ---------- | ---------------------------------------------------------------------------------------------------- | ----------- |
-| `trailhead-username` | Required   | The username on Trailhead.                                                                           | `username`  |
-| `display-file`       | Config     | The file to update for displaying the Trailhead stats.                                               | `README.md` |
-| `file-format`        | Config     | Format of the file. Options: `md`, `html`.                                                           | `md`        |
-| `card-path`          | Config     | Folder path to save the card                                                                         | `images`    |
-| `display-type`       | Preference | The type of display output. Options: `text`, `card`, `output`.                                       | `text`      |
-| `dark-style`         | Preference | The kind of dark theme. Options: `dimmed`, `dark`, `high-contrast`                                   | `dimmed`    |
-| `show-*`             | Preference | On a card, customize the element. See Card Display customization.                                    |             |
-| `output-only`        | Debug      | Set to true to only output without modifying the file.                                               | `false`     |
-| `no-commit`          | Debug      | Set to true to not commit the modification.                                                          | `false`     |
-| `token`              | Config     | Token used to push. Empty uses the `actions/checkout` credentials; set a PAT for a protected branch. |             |
+| Input Name           | Kind       | Description                                                                                          | Default                            |
+| -------------------- | ---------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `trailhead-username` | Required   | The username on Trailhead.                                                                           | `username`                         |
+| `display-file`       | Config     | The file to update for displaying the Trailhead stats.                                               | `README.md`                        |
+| `file-format`        | Config     | Format of the file. Options: `md`, `html`.                                                           | `md`                               |
+| `card-path`          | Config     | Folder path to save the card                                                                         | `images`                           |
+| `display-type`       | Preference | The type of display output. Options: `text`, `card`, `output`.                                       | `text`                             |
+| `dark-style`         | Preference | The kind of dark theme. Options: `dimmed`, `dark`, `high-contrast`                                   | `dimmed`                           |
+| `show-*`             | Preference | On a card, customize the element. See Card Display customization.                                    |                                    |
+| `output-only`        | Debug      | Set to true to only output without modifying the file.                                               | `false`                            |
+| `no-commit`          | Debug      | Set to true to not commit the modification.                                                          | `false`                            |
+| `token`              | Config     | Token used to push. Empty uses the `actions/checkout` credentials; set a PAT for a protected branch. |                                    |
+| `commit-message`     | Config     | Message of the commit. `{file}` is replaced with the display file path. See Commit message.          | `Update Trailhead Stats in {file}` |
+
+### Commit message
+
+`commit-message` sets the message of the commit that updates your file. The
+`{file}` placeholder is replaced with the path of `display-file`, relative to
+the repository, so the default gives `Update Trailhead Stats in README.md`.
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  commit-message: 'docs: refresh Trailhead stats in {file}'
+```
+
+The message must be a single line (no line breaks or control characters) of at
+most 256 characters. Leading and trailing spaces are trimmed.
 
 ## Outputs
 

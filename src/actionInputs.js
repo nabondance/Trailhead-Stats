@@ -6,8 +6,11 @@ const {
   validateIntegerField,
   validateBooleanField,
   validateStringInListField,
-  validateHexadecimalField
+  validateHexadecimalField,
+  validateSingleLineField
 } = require('./validators')
+
+const COMMIT_MESSAGE_MAX_LENGTH = 256
 
 const validDarkStyle = ['dimmed', 'dark', 'high-contrast']
 const validSkillTheme = [
@@ -54,6 +57,7 @@ class ActionInputs {
     this.showSkillTheme = core.getInput('show-skill-theme', { required: false })
     this.outputOnly = core.getInput('output-only', { required: false })
     this.noCommit = core.getInput('no-commit', { required: false })
+    this.commitMessage = core.getInput('commit-message', { required: false })
     this.token = core.getInput('token', { required: false })
     // Mask it and keep it out of the environment child processes inherit.
     if (this.token) core.setSecret(this.token)
@@ -105,6 +109,7 @@ class ActionInputs {
       this.validateShowSkillCustomColorLow()
       this.validateOutputOnly()
       this.validateNoCommit()
+      this.validateCommitMessage()
       this.validateToken()
       this.validateDarkStyle()
       this.validateShowSkill()
@@ -228,6 +233,14 @@ class ActionInputs {
 
   validateNoCommit() {
     validateBooleanField(this.noCommit, 'no-commit')
+  }
+
+  validateCommitMessage() {
+    this.commitMessage = validateSingleLineField(
+      this.commitMessage,
+      'commit-message',
+      COMMIT_MESSAGE_MAX_LENGTH
+    )
   }
 
   validateDarkStyle() {

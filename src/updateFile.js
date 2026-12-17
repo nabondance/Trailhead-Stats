@@ -7,6 +7,8 @@ const START_TAG = '<!--TH_Stats:start-->'
 const END_TAG = '<!--TH_Stats:end-->'
 const COMMIT_USER = ['-c', 'user.name=Trailhead-Stats']
 const COMMIT_EMAIL = ['-c', 'user.email=Trailhead-Stats@noreply.github.com']
+// Same as the commit-message default in action.yml.
+const DEFAULT_COMMIT_MESSAGE = 'Update Trailhead Stats in {file}'
 
 function workspaceRoot() {
   return path.resolve(process.env.GITHUB_WORKSPACE || process.cwd())
@@ -365,9 +367,22 @@ function updateStatsOnFile(displayFile, dataContent) {
   }
 }
 
+// Fills the {file} placeholder with the display file, relative to the
+// repository so a runner path never lands in the history. A function
+// replacement, so `$&` or `$1` in a file name are not special.
+function commitMessage(template, displayFile) {
+  const file = path.relative(workspaceRoot(), displayFilePath(displayFile))
+  return template.replace(/\{file\}/g, () => file)
+}
+
 // Commits only the display file and the given card files, then pushes them to
 // the branch the workflow runs on.
-function pushUpdatedFile(displayFile, cardFiles = [], token = '') {
+function pushUpdatedFile(
+  displayFile,
+  cardFiles = [],
+  token = '',
+  message = DEFAULT_COMMIT_MESSAGE
+) {
   try {
     const paths = [
       displayFilePath(displayFile),
@@ -418,9 +433,10 @@ function pushUpdatedFile(displayFile, cardFiles = [], token = '') {
         ...COMMIT_EMAIL,
         'commit',
         '--only',
+        // A separate argument without a shell: the message is never parsed
+        // as an option or interpreted, whatever it starts with or contains.
         '-m',
-        // Relative, so a runner path never lands in the repository history.
-        `Update Trailhead Stats in ${path.relative(workspaceRoot(), displayFilePath(displayFile))}`,
+        commitMessage(message, displayFile),
         '--',
         ...paths
       ],
@@ -437,6 +453,8 @@ function pushUpdatedFile(displayFile, cardFiles = [], token = '') {
 module.exports = {
   updateStatsOnFile,
   pushUpdatedFile,
+  commitMessage,
+  DEFAULT_COMMIT_MESSAGE,
   workspacePath,
   workspaceRoot,
   isInWorkspace,

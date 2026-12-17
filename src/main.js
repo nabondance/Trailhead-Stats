@@ -68,7 +68,8 @@ async function run() {
         pushUpdatedFile(
           inputs.displayFile,
           inputs.displayType === 'card' ? cardFiles(inputs.cardPath) : [],
-          inputs.token
+          inputs.token,
+          inputs.commitMessage
         )
       }
     }
