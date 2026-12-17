@@ -5,10 +5,11 @@ name: Dependabot auto-merge
 # stay open for a manual review. The merge still waits for the required checks
 # of the branch protection on main.
 #
-# pull_request_target runs this file from main, never from the PR. It never
-# checks out or runs PR code, so the write token cannot reach untrusted code.
+# GitHub blocks pull_request_target on public repos by default, so this uses
+# pull_request. For a Dependabot PR, the permissions below are honoured. The job
+# never checks out or runs PR code.
 # yamllint disable-line rule:truthy
-on: pull_request_target # zizmor: ignore[dangerous-triggers]
+on: pull_request
 
 permissions: {}
 
