@@ -141,10 +141,13 @@ async function createCardAsPng(htmlContent, outputPath) {
     const cardSelector = '.card'
     const card = await page.$(cardSelector)
     if (!card) throw new Error(`${cardSelector} not found in the card HTML`)
-    // Scrolling into view waits on a page script, and scripts are disabled
+    // Scrolling into view waits on a page script, and scripts are disabled.
+    // The page background is transparent and omitted, so the card's rounded
+    // corners stay transparent in the PNG.
     await card.screenshot({
       path: outputPath,
       type: 'png',
+      omitBackground: true,
       scrollIntoView: false
     })
   } finally {

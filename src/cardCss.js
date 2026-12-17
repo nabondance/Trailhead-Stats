@@ -52,7 +52,7 @@ function generateCss(styleTheme, darkStyle) {
   body {
     font-family: Arial, sans-serif;
     font-size: 20px;
-    background-color: var(--color-background);
+    background-color: transparent;
     color: var(--color-text);
     display: flex;
     justify-content: center;
@@ -62,7 +62,7 @@ function generateCss(styleTheme, darkStyle) {
   }
   .card {
     background-color: var(--color-background);
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 20px;
     width: 800px;
   }

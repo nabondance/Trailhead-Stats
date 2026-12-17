@@ -40,6 +40,25 @@ describe('cardCss Tests', () => {
     expect(result).toContain(expectedStyleString)
   })
 
+  it.each([
+    ['light', ''],
+    ['dark', 'dimmed'],
+    ['dark', 'dark'],
+    ['dark', 'high-contrast']
+  ])(
+    'keeps the page transparent and rounds the card for %s %s',
+    (styleTheme, darkStyle) => {
+      const result = generateCss(styleTheme, darkStyle)
+      const body = result.match(/\n {2}body \{([^}]*)\}/)[1]
+      const card = result.match(/\n {2}\.card \{([^}]*)\}/)[1]
+
+      // The PNG corners are only transparent if the page behind the card is
+      expect(body).toContain('background-color: transparent;')
+      expect(card).toContain('background-color: var(--color-background);')
+      expect(card).toContain('border-radius: 12px;')
+    }
+  )
+
   describe('getSkillColorMap function', () => {
     it('should return correct skill color map with custom colors', () => {
       const inputs = {

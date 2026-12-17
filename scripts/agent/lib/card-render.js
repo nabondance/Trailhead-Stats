@@ -65,7 +65,12 @@ async function renderCardPng(browser, html, file, { timeout = 60000 } = {}) {
     const card = await page.$('.card')
     if (!card) throw new Error('.card not found in the card HTML')
     const box = await card.boundingBox()
-    await card.screenshot({ path: file, type: 'png', scrollIntoView: false })
+    await card.screenshot({
+      path: file,
+      type: 'png',
+      omitBackground: true,
+      scrollIntoView: false
+    })
     return {
       width: Math.round(box.width),
       height: Math.round(box.height),

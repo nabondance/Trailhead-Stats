@@ -354,6 +354,20 @@ describe('cardGenerator Tests', () => {
       )
     })
 
+    it('screenshots the card without the page background', async () => {
+      const { screenshot } = mockBrowser(jest.fn().mockResolvedValue(null))
+
+      await generateCard(mockData, mockInputs, 'dark')
+
+      // Transparent PNG corners outside the card's border-radius
+      expect(screenshot).toHaveBeenCalledWith({
+        path: 'path/to/TScard-dark.png',
+        type: 'png',
+        omitBackground: true,
+        scrollIntoView: false
+      })
+    })
+
     it('does not retry a card render that fails for another reason', async () => {
       core.warning.mockClear()
       const setContent = jest
