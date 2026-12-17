@@ -1,5 +1,7 @@
-# Renders the card for a set of settings from offline fixtures and shows the
-# PNGs in one sticky PR comment.
+# Renders the card for a set of settings from offline fixtures, plus two cards
+# from a live profile so real icons show too, and shows the PNGs in one sticky
+# PR comment. Only the fixture cards are a check: a live failure is reported
+# in the comment but never fails the run.
 #
 # The workflow token cannot upload PR comment attachments, so the images are
 # committed to the orphan `ci-previews` branch, one `pr-<N>/` folder per PR,
@@ -20,6 +22,7 @@ permissions: {}
 
 env:
   PREVIEWS_BRANCH: ci-previews
+  LIVE_USERNAME: nabondance
 
 jobs:
   render:
@@ -62,7 +65,9 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Render previews
-        run: node scripts/ci/card-previews.js --out ./previews
+        run:
+          node scripts/ci/card-previews.js --out ./previews --live
+          "$LIVE_USERNAME"
 
       - name: Write job summary
         if: always() && hashFiles('previews/summary.md') != ''
@@ -149,7 +154,7 @@ jobs:
             fi
             cp "$path" "$out/"
             names+=("$file")
-          done < <(jq -r '.scenarios[] | .file | select(type == "string")' "$src/manifest.json")
+          done < <(jq -r '(.scenarios[], (.live | objects | .scenarios[]?)) | .file | select(type == "string")' "$src/manifest.json")
           if [ "$skipped" -gt 0 ]; then
             echo "::warning::Skipped $skipped image(s) from the manifest."
           fi
@@ -313,7 +318,24 @@ jobs:
                   "> [!WARNING]\n> Rendering failed for \($sha[0:7]). Failed scenarios are marked below, see the [workflow run](\($run)).\n"
                 end),
                 ([.errors[]? | "- \(cell)"] | if length > 0 then (join("\n") + "\n") else empty end),
-                "Rendered from offline fixtures for \($sha[0:7]): [workflow run](\($run)), [artifact](\($artifact)).",
+                "Rendered for \($sha[0:7]): [workflow run](\($run)), [artifact](\($artifact)).",
+                "",
+                (.live | objects |
+                  "#### Live profile: \(.username | cell)",
+                  "",
+                  "Real Trailhead data and icons, as a user sees them. Not a check: a failure here never fails CI.",
+                  "",
+                  (if .error != null then "> Live render failed: \(.error | cell)\n" else empty end),
+                  (if ([.scenarios[]?] | length) > 0 then
+                    "| Scenario | Settings | Card |",
+                    "| --- | --- | --- |",
+                    (.scenarios[] | "| \(.title | cell) | \(.settings | settings) | \(image) |"),
+                    ""
+                  else empty end)
+                ),
+                "#### Fixtures",
+                "",
+                "Offline fixture profiles, so these cards only change when the code does. Icons are placeholder circles.",
                 "",
                 "| Scenario | Settings | Card |",
                 "| --- | --- | --- |",
@@ -335,7 +357,7 @@ jobs:
                 "",
                 "| Scenario | Size | Render | Warnings |",
                 "| --- | --- | --- | --- |",
-                (.scenarios[] | "| \(.id | cell) | \(if .width != null then "\(.width | cell)x\(.height | cell) px, \(.bytes | kb)" else "-" end) | \(if .renderMs != null then "\(.renderMs | cell) ms" else "-" end) | \([.warnings[]? | cell] | join("<br>")) |"),
+                ((.scenarios[], (.live | objects | .scenarios[]?)) | "| \(.id | cell) | \(if .width != null then "\(.width | cell)x\(.height | cell) px, \(.bytes | kb)" else "-" end) | \(if .renderMs != null then "\(.renderMs | cell) ms" else "-" end) | \([.warnings[]? | cell] | join("<br>")) |"),
                 "",
                 "</details>"
               ] | join("\n")

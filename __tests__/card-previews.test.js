@@ -7,6 +7,7 @@ jest.mock('puppeteer-core', () => ({ launch: jest.fn() }))
 const {
   PROFILES,
   SCENARIOS,
+  LIVE_SCENARIOS,
   scenarioInputs,
   scenarioSettings,
   pngName,
@@ -46,6 +47,16 @@ describe('scenarios', () => {
       expect(['light', 'dark']).toContain(scenario.theme)
       expect(scenario.title).toEqual(expect.any(String))
     }
+  })
+
+  it('include light and dark live scenarios with ids unused by fixtures', () => {
+    const ids = new Set(SCENARIOS.map(scenario => scenario.id))
+    for (const scenario of LIVE_SCENARIOS) {
+      expect(ids.has(scenario.id)).toBe(false)
+      expect(pngName(scenario)).toMatch(/^[a-z0-9-]+\.png$/)
+      expect(scenario.profile).toBe('live')
+    }
+    expect(LIVE_SCENARIOS.map(s => s.theme).sort()).toEqual(['dark', 'light'])
   })
 
   it('cover every dark style and the empty and hostile profiles', () => {
@@ -183,6 +194,49 @@ describe('manifest and summary', () => {
     expect(summary).toContain('840x1338, 2 KB')
     expect(summary).toContain('FAILED: Navigation timeout &#124; &lt;b&gt;')
     expect(summary).not.toContain('<b>')
+  })
+
+  it('keeps the live section out of ok, and reports its failures', () => {
+    const live = {
+      username: 'some@user',
+      error: 'fetch: boom',
+      results: [{ scenario: LIVE_SCENARIOS[0], error: 'timeout' }]
+    }
+    const manifest = buildManifest({
+      results: [results[0]],
+      text: {},
+      live,
+      totalMs: 1,
+      generatedAt: 'now'
+    })
+    expect(manifest.ok).toBe(true)
+    expect(manifest.live).toEqual({
+      username: 'some@user',
+      error: 'fetch: boom',
+      scenarios: [
+        expect.objectContaining({
+          id: 'live-light',
+          file: null,
+          error: 'timeout'
+        })
+      ]
+    })
+    const summary = buildSummary(manifest)
+    expect(summary).toContain('## Card previews rendered')
+    expect(summary).toContain('### Live profile (some&#64;user), not a check')
+    expect(summary).toContain('Live render failed: fetch: boom')
+    expect(summary).toContain('FAILED: timeout')
+  })
+
+  it('has no live section unless asked', () => {
+    const manifest = buildManifest({
+      results: [results[0]],
+      text: {},
+      totalMs: 1,
+      generatedAt: 'now'
+    })
+    expect(manifest.live).toBeNull()
+    expect(buildSummary(manifest)).not.toContain('Live profile')
   })
 
   it('escapes table cells', () => {

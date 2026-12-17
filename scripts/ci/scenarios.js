@@ -112,6 +112,25 @@ const SCENARIOS = [
   }
 ]
 
+// Rendered from the real Trailhead profile, so the comment also shows real
+// icons and current data. A network problem here never fails the run.
+const LIVE_SCENARIOS = [
+  {
+    id: 'live-light',
+    title: 'Live profile, light',
+    profile: 'live',
+    theme: 'light',
+    inputs: {}
+  },
+  {
+    id: 'live-dark',
+    title: 'Live profile, dark',
+    profile: 'live',
+    theme: 'dark',
+    inputs: {}
+  }
+]
+
 // Real ActionInputs, so the validators normalise values as in a real run.
 function scenarioInputs(scenario) {
   return loadInputs({ ...BASE_INPUTS, ...scenario.inputs })
@@ -124,7 +143,31 @@ function scenarioSettings(scenario) {
   return { theme: scenario.theme, ...scenario.inputs }
 }
 
-function buildManifest({ results, text, errors = [], totalMs, generatedAt }) {
+function manifestScenario(result) {
+  return {
+    id: result.scenario.id,
+    title: result.scenario.title,
+    profile: result.scenario.profile,
+    settings: scenarioSettings(result.scenario),
+    file: result.error ? null : pngName(result.scenario),
+    width: result.width ?? null,
+    height: result.height ?? null,
+    bytes: result.bytes ?? null,
+    renderMs: result.renderMs ?? null,
+    warnings: result.warnings ?? [],
+    error: result.error ?? null
+  }
+}
+
+// `ok` covers the fixture scenarios only: the live section is informative.
+function buildManifest({
+  results,
+  text,
+  errors = [],
+  live = null,
+  totalMs,
+  generatedAt
+}) {
   const failed = results.filter(result => result.error)
   return {
     generatedAt,
@@ -132,19 +175,12 @@ function buildManifest({ results, text, errors = [], totalMs, generatedAt }) {
     ok: failed.length === 0 && errors.length === 0,
     errors,
     text,
-    scenarios: results.map(result => ({
-      id: result.scenario.id,
-      title: result.scenario.title,
-      profile: result.scenario.profile,
-      settings: scenarioSettings(result.scenario),
-      file: result.error ? null : pngName(result.scenario),
-      width: result.width ?? null,
-      height: result.height ?? null,
-      bytes: result.bytes ?? null,
-      renderMs: result.renderMs ?? null,
-      warnings: result.warnings ?? [],
-      error: result.error ?? null
-    }))
+    scenarios: results.map(manifestScenario),
+    live: live && {
+      username: live.username,
+      error: live.error ?? null,
+      scenarios: (live.results ?? []).map(manifestScenario)
+    }
   }
 }
 
@@ -184,16 +220,33 @@ function buildSummary(manifest) {
     '| Scenario | Settings | Size | Render | Notes |',
     '| --- | --- | --- | --- | --- |'
   ]
-  for (const scenario of manifest.scenarios) {
-    const size = scenario.error
-      ? '-'
-      : `${scenario.width}x${scenario.height}, ${Math.round(scenario.bytes / 1024)} KB`
-    const notes = scenario.error
-      ? `FAILED: ${scenario.error}`
-      : scenario.warnings.join('; ')
+  const rows = scenarios =>
+    scenarios.map(scenario => {
+      const size = scenario.error
+        ? '-'
+        : `${scenario.width}x${scenario.height}, ${Math.round(scenario.bytes / 1024)} KB`
+      const notes = scenario.error
+        ? `FAILED: ${scenario.error}`
+        : scenario.warnings.join('; ')
+      return `| ${escapeCell(scenario.title)} | ${formatSettings(scenario.settings)} | ${size} | ${scenario.renderMs ?? '-'} ms | ${escapeCell(notes)} |`
+    })
+  lines.push(...rows(manifest.scenarios))
+  if (manifest.live) {
     lines.push(
-      `| ${escapeCell(scenario.title)} | ${formatSettings(scenario.settings)} | ${size} | ${scenario.renderMs ?? '-'} ms | ${escapeCell(notes)} |`
+      '',
+      `### Live profile (${escapeCell(manifest.live.username)}), not a check`,
+      ''
     )
+    if (manifest.live.error) {
+      lines.push(`Live render failed: ${escapeCell(manifest.live.error)}`, '')
+    }
+    if (manifest.live.scenarios.length > 0) {
+      lines.push(
+        '| Scenario | Settings | Size | Render | Notes |',
+        '| --- | --- | --- | --- | --- |',
+        ...rows(manifest.live.scenarios)
+      )
+    }
   }
   return `${lines.join('\n')}\n`
 }
@@ -202,6 +255,7 @@ module.exports = {
   BASE_INPUTS,
   PROFILES,
   SCENARIOS,
+  LIVE_SCENARIOS,
   scenarioInputs,
   scenarioSettings,
   pngName,

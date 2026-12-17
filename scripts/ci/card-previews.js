@@ -1,18 +1,22 @@
 // Renders every scenario in scenarios.js to PNG from fixtures (no Trailhead
 // API), plus the text outputs of the full profile, and writes manifest.json
 // and summary.md. Exits 1 if any scenario fails or leaks undefined/null/NaN.
-// Usage: node scripts/ci/card-previews.js [--out dir]
+// With --live, also renders LIVE_SCENARIOS from that user's real profile;
+// those never change the exit code, as the network is not under test.
+// Usage: node scripts/ci/card-previews.js [--out dir] [--live username]
 const fs = require('fs')
 const path = require('path')
 const { performance } = require('perf_hooks')
 const { ROOT } = require('../agent/lib/action-yml')
 const { findRenderIssues } = require('../agent/lib/render-issues')
 const { launchBrowser, renderCardPng } = require('../agent/lib/card-render')
+const { fetchLiveStats } = require('../agent/lib/live-stats')
 const { displayStats } = require('../../src/displayStats')
 const { generateHtmlContent } = require('../../src/cardGenerator')
 const {
   PROFILES,
   SCENARIOS,
+  LIVE_SCENARIOS,
   scenarioInputs,
   pngName,
   buildManifest,
@@ -28,17 +32,27 @@ function parseOutDir(args) {
   return path.resolve(args[index + 1])
 }
 
+function parseLiveUsername(args) {
+  const index = args.indexOf('--live')
+  if (index === -1) return null
+  const username = args[index + 1]
+  if (!username || username.startsWith('--')) {
+    throw new Error('--live needs a Trailhead username')
+  }
+  return username
+}
+
 function assertClean(label, content) {
   const issues = findRenderIssues(label, content)
   if (issues.length > 0) throw new Error(issues.join('; '))
 }
 
-async function renderScenario(browser, scenario, outDir) {
+async function renderScenario(browser, scenario, outDir, stats) {
   const started = performance.now()
   const inputs = scenarioInputs(scenario)
   const data = await displayStats(
     { ...inputs, displayType: 'output' },
-    ...PROFILES[scenario.profile]()
+    ...(stats ?? PROFILES[scenario.profile]())
   )
   const html = generateHtmlContent(data, inputs, scenario.theme)
   assertClean(`${scenario.id} card`, html)
@@ -67,17 +81,40 @@ async function writeTextOutputs(outDir, text) {
   }
 }
 
-async function renderAll(outDir, results) {
+async function renderList(browser, scenarios, outDir, results, stats) {
+  for (const scenario of scenarios) {
+    try {
+      results.push({
+        scenario,
+        ...(await renderScenario(browser, scenario, outDir, stats))
+      })
+    } catch (error) {
+      results.push({ scenario, error: error.message })
+    }
+  }
+}
+
+// Records a fetch failure in `live` instead of throwing.
+async function renderLive(browser, outDir, live) {
+  let stats
+  try {
+    stats = await fetchLiveStats(live.username)
+  } catch (error) {
+    live.error = `fetch: ${error.message}`
+    return
+  }
+  await renderList(browser, LIVE_SCENARIOS, outDir, live.results, stats)
+}
+
+async function renderAll(outDir, results, live) {
   const browser = await launchBrowser()
   try {
-    for (const scenario of SCENARIOS) {
+    await renderList(browser, SCENARIOS, outDir, results)
+    if (live) {
       try {
-        results.push({
-          scenario,
-          ...(await renderScenario(browser, scenario, outDir))
-        })
+        await renderLive(browser, outDir, live)
       } catch (error) {
-        results.push({ scenario, error: error.message })
+        live.error = error.message
       }
     }
   } finally {
@@ -88,7 +125,10 @@ async function renderAll(outDir, results) {
 // The manifest is always written, even when rendering stopped early, so the
 // PR comment can say what failed instead of keeping older cards.
 async function main() {
-  const outDir = parseOutDir(process.argv.slice(2))
+  const args = process.argv.slice(2)
+  const outDir = parseOutDir(args)
+  const liveUsername = parseLiveUsername(args)
+  const live = liveUsername && { username: liveUsername, results: [] }
   fs.mkdirSync(outDir, { recursive: true })
   const started = performance.now()
   const text = {}
@@ -101,7 +141,7 @@ async function main() {
     errors.push(`text output: ${error.message}`)
   }
   try {
-    await renderAll(outDir, results)
+    await renderAll(outDir, results, live)
   } catch (error) {
     errors.push(`browser: ${error.message}`)
   }
@@ -113,6 +153,12 @@ async function main() {
     results,
     text,
     errors,
+    live: live && {
+      ...live,
+      error:
+        live.error ??
+        (live.results.length === 0 ? 'browser did not start' : null)
+    },
     totalMs: Math.round(performance.now() - started),
     generatedAt: new Date().toISOString()
   })
@@ -129,6 +175,14 @@ async function main() {
       : `${scenario.width}x${scenario.height} ${scenario.renderMs} ms`
     console.log(`${scenario.id}: ${status}`)
     for (const warning of scenario.warnings) console.log(`  ! ${warning}`)
+  }
+  if (manifest.live) {
+    if (manifest.live.error) console.log(`! live: ${manifest.live.error}`)
+    for (const scenario of manifest.live.scenarios) {
+      console.log(
+        `${scenario.id}: ${scenario.error ? `FAIL ${scenario.error} (not a check)` : `${scenario.width}x${scenario.height} ${scenario.renderMs} ms`}`
+      )
+    }
   }
   if (!manifest.ok) {
     console.error(`Card previews: FAIL - ${outDir}`)
