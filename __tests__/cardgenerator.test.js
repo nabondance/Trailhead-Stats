@@ -582,3 +582,82 @@ describe('cardGenerator Tests', () => {
     })
   })
 })
+
+// A bar width or color computed over a zero point range used to render
+// `width: NaNpx`: one skill shown, or every shown skill with equal points.
+describe('skill bars with a zero point range', () => {
+  const { displayStats } = require('../src/displayStats')
+  const { fixtureInputs, fullProfile } = require('./fixtures/trailhead')
+  const { getSkillColorMap } = require('../src/cardCss')
+
+  const withSkills = earnedSkills =>
+    fullProfile().map(response =>
+      response?.data?.profile?.earnedSkills
+        ? { data: { profile: { earnedSkills } } }
+        : response
+    )
+
+  async function renderBars(profile, inputOverrides = {}) {
+    const inputs = { ...fixtureInputs, ...inputOverrides }
+    const data = await displayStats(
+      { ...inputs, displayType: 'output' },
+      ...profile
+    )
+    const html = generateHtmlContent(data, inputs, 'light')
+    const bars = [
+      ...html.matchAll(
+        /class="skill-bar" style="width: ([^;]*)px; background-color: ([^;]+);/g
+      )
+    ].map(([, width, color]) => ({ width: Number(width), color }))
+    return { html, bars }
+  }
+
+  const high = getSkillColorMap('light', fixtureInputs).get('high')
+
+  it('draws one full-width bar for show-skill-number 1', async () => {
+    const { html, bars } = await renderBars(fullProfile(), {
+      showSkillNumber: 1
+    })
+    expect(html).not.toContain('NaN')
+    expect(bars).toEqual([{ width: 800, color: high }])
+  })
+
+  it('draws one full-width bar for a profile with a single skill', async () => {
+    const { html, bars } = await renderBars(
+      withSkills([{ skill: { name: 'Apex' }, earnedPointsSum: 12000 }])
+    )
+    expect(html).not.toContain('NaN')
+    expect(bars).toEqual([{ width: 800, color: high }])
+  })
+
+  it('draws equal full-width bars when every skill has the same points', async () => {
+    const { html, bars } = await renderBars(
+      withSkills(
+        ['Apex', 'Flow', 'Security'].map(name => ({
+          skill: { name },
+          earnedPointsSum: 12000
+        }))
+      )
+    )
+    expect(html).not.toContain('NaN')
+    expect(bars).toEqual(Array(3).fill({ width: 800, color: high }))
+  })
+
+  it('keeps the log scale between 200 and 800 when skills differ', async () => {
+    const { bars } = await renderBars(fullProfile())
+    expect(bars.map(bar => bar.width)).toEqual([800, expect.any(Number), 200])
+    expect(bars[1].width).toBeGreaterThan(200)
+    expect(bars[1].width).toBeLessThan(800)
+  })
+
+  it('treats a skill with 0 points as the smallest bar', async () => {
+    const { html, bars } = await renderBars(
+      withSkills([
+        { skill: { name: 'Apex' }, earnedPointsSum: 12000 },
+        { skill: { name: 'Flow' }, earnedPointsSum: 0 }
+      ])
+    )
+    expect(html).not.toContain('NaN')
+    expect(bars.map(bar => bar.width)).toEqual([800, 200])
+  })
+})
