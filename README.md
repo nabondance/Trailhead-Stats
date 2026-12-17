@@ -128,6 +128,8 @@ with:
 - The branch is checked out for this step only. Once the push is done, or if the
   step fails, the original checkout is restored, so later steps of the job never
   run the code of that branch. If it cannot be restored, the step fails.
+- It is refused in `pull_request*` workflows, where pull request code may
+  already have run. Use `schedule`, `push` or `workflow_dispatch`.
 - The workspace must have no uncommitted changes to tracked files, otherwise the
   step fails before any file is written. With `no-commit`, the updated file is
   discarded when the checkout is restored.

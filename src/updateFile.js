@@ -405,6 +405,14 @@ function switchToBranch(branch, token = '') {
       throw new Error('branch must be a valid git branch name, got: ""')
     }
     validateBranchNameField(branch, 'branch')
+    // Pull request code may have run before this step and changed the git
+    // config the token would then go through.
+    const event = process.env.GITHUB_EVENT_NAME || ''
+    if (event.startsWith('pull_request')) {
+      throw new Error(
+        `the branch input cannot be used in a ${event} workflow. Run it on schedule, push or workflow_dispatch`
+      )
+    }
     git('check-ref-format', ['check-ref-format', '--branch', branch])
     const ref = `refs/heads/${branch}`
     // Keep the checked out branch, and any commit made on it by an earlier

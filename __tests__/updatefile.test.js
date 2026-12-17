@@ -32,7 +32,8 @@ const ENV_KEYS = [
   'GIT_CONFIG_VALUE_0',
   'GITHUB_TOKEN',
   'INPUT_TOKEN',
-  'GIT_SSL_NO_VERIFY'
+  'GIT_SSL_NO_VERIFY',
+  'GITHUB_EVENT_NAME'
 ]
 const savedEnv = Object.fromEntries(ENV_KEYS.map(k => [k, process.env[k]]))
 
@@ -62,6 +63,8 @@ beforeEach(() => {
   delete process.env.GITHUB_TOKEN
   delete process.env.INPUT_TOKEN
   delete process.env.GIT_SSL_NO_VERIFY
+  // CI runs these tests in a pull_request workflow.
+  delete process.env.GITHUB_EVENT_NAME
 
   run(tmp, 'init', '-q', '--bare', '-b', 'main', remote)
   run(tmp, 'init', '-q', '-b', 'main', ws)
@@ -1092,6 +1095,35 @@ describe('switchToBranch', () => {
       )
       expect(spy).not.toHaveBeenCalled()
       spy.mockRestore()
+      expect(head()).toBe('main')
+    }
+  )
+
+  it.each(['pull_request', 'pull_request_target', 'pull_request_review'])(
+    'refuses a %s workflow before running git or using a token',
+    event => {
+      seedRemoteBranch('stats', { 'README.md': STATS_README })
+      run(ws, 'checkout', '-q', '--detach')
+      process.env.GITHUB_EVENT_NAME = event
+      const spy = jest.spyOn(childProcess, 'execFileSync')
+
+      expect(() => switchToBranch('stats', 'ghs_secret123')).toThrow(
+        `Error switching to branch stats: the branch input cannot be used in a ${event} workflow. Run it on schedule, push or workflow_dispatch`
+      )
+      expect(spy).not.toHaveBeenCalled()
+      spy.mockRestore()
+      expect(core.setSecret).not.toHaveBeenCalled()
+    }
+  )
+
+  it.each(['push', 'schedule', 'workflow_dispatch'])(
+    'accepts a %s workflow',
+    event => {
+      seedRemoteBranch('stats', { 'README.md': STATS_README })
+      process.env.GITHUB_EVENT_NAME = event
+
+      switchToBranch('stats')()
+
       expect(head()).toBe('main')
     }
   )
