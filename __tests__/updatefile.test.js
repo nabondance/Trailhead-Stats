@@ -1393,6 +1393,34 @@ describe('switchToBranch', () => {
     expect(run(ws, 'rev-parse', 'refs/heads/stats')).toBe(local)
   })
 
+  it.each([
+    ['rev-parse', args => args.some(arg => arg.endsWith('^{commit}'))],
+    ['merge-base', args => args.includes('merge-base')]
+  ])(
+    'reports a real git error from %s instead of guessing',
+    (label, matches) => {
+      seedRemoteBranch('stats', { 'README.md': STATS_README })
+      run(ws, 'branch', 'stats', 'main')
+      const spy = jest
+        .spyOn(childProcess, 'execFileSync')
+        .mockImplementation((cmd, args, options) => {
+          if (matches(args)) {
+            throw Object.assign(new Error('boom'), {
+              status: 128,
+              stderr: 'fatal: broken'
+            })
+          }
+          return realExecFileSync(cmd, args, options)
+        })
+
+      expect(() => switchToBranch('stats')).toThrow(
+        `Error switching to branch stats: git ${label} failed: fatal: broken`
+      )
+      spy.mockRestore()
+      expect(head()).toBe('main')
+    }
+  )
+
   it('moves a local branch that is behind origin forward', () => {
     seedRemoteBranch('stats', { 'README.md': STATS_README })
     run(ws, 'fetch', '-q', 'origin', 'stats')
