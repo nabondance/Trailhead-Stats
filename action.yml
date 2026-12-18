@@ -40,6 +40,12 @@ inputs:
     description: Do not commit any modification, for debugging purpose
     required: false
     default: 'false'
+  commit-message:
+    description:
+      'Message of the commit that updates the file. {file} is replaced with the
+      display file path.'
+    required: false
+    default: 'Update Trailhead Stats in {file}'
   token:
     description:
       'Token used to push the commit. Empty uses the credentials of

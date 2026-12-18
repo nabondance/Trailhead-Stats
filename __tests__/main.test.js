@@ -93,13 +93,40 @@ describe('run', () => {
       'README.md',
       expect.stringContaining('Rank')
     )
-    // Text mode commits the display file only, with the token input.
+    // Text mode commits the display file only, with the token input and the
+    // default commit message.
     expect(updateFile.pushUpdatedFile).toHaveBeenCalledWith(
       'README.md',
       [],
-      'gh-token'
+      'gh-token',
+      'Update Trailhead Stats in {file}'
     )
     expect(core.setOutput).toHaveBeenCalledWith('stats', expect.any(String))
+  })
+
+  it('commits with the commit-message input', async () => {
+    setInputs({ 'commit-message': '  chore: stats for {file}  ' })
+
+    await main.run()
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    expect(updateFile.pushUpdatedFile).toHaveBeenCalledWith(
+      'README.md',
+      [],
+      'gh-token',
+      'chore: stats for {file}'
+    )
+  })
+
+  it('writes nothing when commit-message has a line break', async () => {
+    setInputs({ 'commit-message': 'one\ntwo' })
+
+    await main.run()
+
+    expect(core.setFailed).toHaveBeenCalledWith(
+      expect.stringContaining('commit-message must be a single line')
+    )
+    expectNothingWritten()
   })
 
   it('renders a card without writing when output-only is set', async () => {
@@ -122,7 +149,8 @@ describe('run', () => {
     expect(updateFile.pushUpdatedFile).toHaveBeenCalledWith(
       'README.md',
       ['images/TScard-light.png', 'images/TScard-dark.png'],
-      'gh-token'
+      'gh-token',
+      'Update Trailhead Stats in {file}'
     )
   })
 

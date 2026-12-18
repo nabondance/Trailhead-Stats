@@ -303,6 +303,60 @@ describe('pushUpdatedFile', () => {
     )
   })
 
+  it('uses a custom commit message with the {file} placeholder', () => {
+    write('docs/README.md', TAGGED)
+    run(ws, 'add', '.')
+    run(
+      ws,
+      '-c',
+      'user.name=t',
+      '-c',
+      'user.email=t@t',
+      'commit',
+      '-qm',
+      'docs'
+    )
+    write('docs/README.md', 'updated')
+
+    pushUpdatedFile('docs/README.md', [], '', 'chore: {file} and {file} {x}')
+
+    expect(remoteLog().split('\n')[0]).toBe(
+      'Trailhead-Stats|chore: docs/README.md and docs/README.md {x}'
+    )
+  })
+
+  it('does not expand $ patterns of a file name into the message', () => {
+    write('$&.md', TAGGED)
+    run(ws, 'add', '.')
+    run(ws, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'add')
+    write('$&.md', 'updated')
+
+    pushUpdatedFile('$&.md', [], '', 'Update {file}')
+
+    expect(remoteLog().split('\n')[0]).toBe('Trailhead-Stats|Update $&.md')
+  })
+
+  // execFileSync without a shell, and the message is the value of -m: git
+  // stores it verbatim, never runs or parses it as an option.
+  it.each([
+    '--amend',
+    '-n',
+    `it's "quoted" \\ 'single'`,
+    '$(touch pwned)',
+    '`touch pwned`',
+    '; touch pwned #',
+    '# not a comment'
+  ])('commits an injection-shaped message verbatim (%s)', message => {
+    write('README.md', 'updated')
+
+    pushUpdatedFile('README.md', [], '', message)
+
+    expect(run(remote, 'log', '-1', '--format=%B', 'main')).toBe(message)
+    expect(run(remote, 'rev-list', '--count', 'main')).toBe('2')
+    expect(fs.existsSync(path.join(ws, 'pwned'))).toBe(false)
+    expect(fs.existsSync(path.join(process.cwd(), 'pwned'))).toBe(false)
+  })
+
   it('keeps a runner path out of the commit message', () => {
     write('README.md', 'updated')
 
