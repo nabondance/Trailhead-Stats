@@ -2,9 +2,10 @@
 name: trailhead-api
 description:
   Reference for the Trailhead GraphQL API as used by this action — endpoints,
-  queries, variables, response paths and failure modes. Use when exploring,
-  debugging or changing src/getStats.js or src/queries.js, or when a card shows
-  missing or undefined data.
+  queries, variables, response paths and failure modes, plus data not fetched
+  yet (MVP status, community stats, Agentblazer). Use when exploring, debugging
+  or changing src/getStats.js or src/queries.js, when a card shows missing or
+  undefined data, or before deciding some Trailhead data is unavailable.
 ---
 
 # Trailhead API
@@ -26,9 +27,70 @@ Endpoints:
 
 - `profile`: `https://profile.api.trailhead.com/graphql`
 - `mobile`: `https://mobile.api.trailhead.com/graphql`
+- `community`: `https://community.api.trailhead.com/graphql`, not used by the
+  action yet (see below)
 
 Profile queries use `{ slug, hasSlug: true }`. Paginated queries add `count` and
 `after`. The stamps query also takes `first`.
+
+Introspection is off on all three, so a field cannot be found by listing the
+schema. Before calling some data unavailable, check the sibling project
+[Trailhead-Banner](https://github.com/nabondance/Trailhead-Banner)
+(`src/graphql/queries/`, `src/banner/api/queryBuilder.js`): it already queries
+fields this action does not.
+
+## Data Not Fetched Yet
+
+Checked live, for use in new features. Each new fetch must go through
+`request()` like the others.
+
+- **MVP status and community stats** (`community` endpoint). The variable is
+  `userSlug: ID!`, not `slug`, and the response is under `data.profileData`:
+
+  ```graphql
+  query ($userSlug: ID!) {
+    profileData(userSlug: $userSlug) {
+      isMvp
+      questionAndAnswersStats {
+        answersCount
+        bestAnswersCount
+        communityUserRank
+        questionsCount
+      }
+      communityConnections {
+        followers {
+          totalCount
+        }
+        following {
+          totalCount
+        }
+        groups {
+          totalCount
+        }
+      }
+    }
+  }
+  ```
+
+  An unknown user returns `data: null` with `extensions.code: USER_NOT_FOUND`,
+  not `NOT_FOUND`, so `request()` would retry it as a transient error.
+  Trailhead-Banner treats this endpoint as optional, with a shorter timeout,
+  because it is slower (about 6 s for very active members) and less reliable.
+  Decide whether a failure there should block the card before adding it.
+
+- **Agentblazer status** (`profile` endpoint):
+  `trailheadStats.learnerStatusLevels`, a list of
+  `{ statusName, title, level, imageUrl, completedAt, progress, edition, medalImageUrl, active }`.
+  There is one entry per level and per edition (`"2025"`, `"2026"`…), and only
+  the current edition has `active: true`.
+
+- **Profile details** (`profile` endpoint, on `PublicProfile`): `name`,
+  `avatarUrl`, `backgroundImageUrl`, `country`, `companyName`, and
+  `nextRank { title requiredPointsSum requiredBadgesCount }`.
+
+The profile API rate-limits by request count, not by query complexity. Several
+queries merged into one document cost one request (Trailhead-Banner's
+`getCompanyProfile.js` merges four).
 
 ## Failure Modes
 
@@ -58,4 +120,12 @@ Start with `bash scripts/agent/smoke.sh [username]`. For a raw response:
 curl -s -X POST https://profile.api.trailhead.com/graphql \
   -H 'Content-Type: application/json' \
   -d '{"query":"query($slug:String){profile(slug:$slug){__typename ... on PublicProfile{trailheadStats{earnedPointsSum earnedBadgesCount rank{title}}}}}","variables":{"slug":"nabondance"}}'
+```
+
+For the community endpoint:
+
+```bash
+curl -s -X POST https://community.api.trailhead.com/graphql \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"query($userSlug:ID!){profileData(userSlug:$userSlug){isMvp}}","variables":{"userSlug":"nabondance"}}'
 ```
