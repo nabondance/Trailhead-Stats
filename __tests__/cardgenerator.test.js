@@ -8,6 +8,7 @@ const {
 } = require('../src/cardGenerator')
 const core = require('@actions/core')
 const puppeteer = require('puppeteer-core')
+const { resolveBrowserPath } = require('../src/browserPath')
 
 // Mocking Puppeteer
 jest.mock('puppeteer-core', () => ({
@@ -30,6 +31,11 @@ jest.mock('puppeteer-core', () => ({
 
 // Mocking @actions/core
 jest.mock('@actions/core')
+
+// The browser path is resolved from the host, so pin it for these tests
+jest.mock('../src/browserPath', () => ({
+  resolveBrowserPath: jest.fn(() => '/usr/bin/chromium-browser')
+}))
 
 // Shaped like puppeteer's TimeoutError, which the mock does not export
 function timeoutError(message) {
@@ -296,6 +302,31 @@ describe('cardGenerator Tests', () => {
       expect(core.warning).toHaveBeenCalledWith(
         expect.stringContaining('retrying once')
       )
+    })
+
+    it('launches the resolved browser with the sandbox flags', async () => {
+      puppeteer.launch.mockClear()
+      resolveBrowserPath.mockReturnValueOnce('/opt/chrome/chrome')
+
+      await generateCard(mockData, mockInputs, 'light')
+
+      expect(puppeteer.launch).toHaveBeenCalledWith({
+        executablePath: '/opt/chrome/chrome',
+        args: ['--no-sandbox', '--disable-setuid-sandbox'],
+        timeout: 90000
+      })
+    })
+
+    it('fails without launching when no browser is found', async () => {
+      puppeteer.launch.mockClear()
+      resolveBrowserPath.mockImplementationOnce(() => {
+        throw new Error('No Chrome or Chromium found to render the card.')
+      })
+
+      await expect(generateCard(mockData, mockInputs, 'light')).rejects.toThrow(
+        'No Chrome or Chromium found'
+      )
+      expect(puppeteer.launch).not.toHaveBeenCalled()
     })
 
     it('retries a timed-out card render once on the same page', async () => {

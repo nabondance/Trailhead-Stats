@@ -195,6 +195,34 @@ Theses features doesn't require any configuration, they are fully automatic
 - If all the custom skill colors aren't set, it will use the specified theme or
   default theme if none.
 
+### Card browser
+
+From v3, the card is rendered by a headless Chrome or Chromium found on the
+runner. On `ubuntu-latest` there is nothing to set up. The action uses the first
+of:
+
+1. the `PUPPETEER_EXECUTABLE_PATH` environment variable,
+2. the `CHROME_PATH` environment variable,
+3. the first existing usual install path: `/usr/bin/chromium-browser`,
+   `/usr/bin/chromium`, `/usr/bin/google-chrome`,
+   `/usr/bin/google-chrome-stable`, then the default macOS and Windows Chrome
+   locations.
+
+A variable pointing at a missing file, a folder or a non-executable file is
+skipped. If no browser is found, the step fails with the list of paths tried. On
+another runner, install Chrome and point the action at it:
+
+```yaml
+- uses: browser-actions/setup-chrome@v1
+  id: setup-chrome
+- uses: nabondance/trailhead-stats@v3
+  env:
+    CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+  with:
+    trailhead-username: 'your-username'
+    display-type: 'card'
+```
+
 ### Card UI display examples
 
 There are countless permutations possible.

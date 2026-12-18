@@ -8,6 +8,7 @@ const {
   getSkillBackgroundColor
 } = require('./cardCss')
 const { escapeHtml } = require('./escape')
+const { resolveBrowserPath } = require('./browserPath')
 
 const CARD_THEMES = ['light', 'dark']
 
@@ -97,8 +98,10 @@ async function createCardAsPng(htmlContent, outputPath) {
 
   // Launch a headless browser. Cold Chromium starts on shared runners can
   // exceed puppeteer's 30 s default, so allow longer and retry once.
+  const executablePath = resolveBrowserPath()
+  core.debug(`Browser: ${executablePath}`)
   const launchOptions = {
-    executablePath: '/usr/bin/chromium-browser',
+    executablePath,
     args: ['--no-sandbox', '--disable-setuid-sandbox'],
     timeout: 90000
   }
