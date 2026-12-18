@@ -403,6 +403,25 @@ function restoreCheckout(target, branch) {
   }
 }
 
+// `checkout -B` moves an existing local branch to origin's. That is only safe
+// when nothing is lost: the local branch must already be part of origin's.
+function assertNoLocalOnlyCommits(branch, ref, tracking) {
+  try {
+    git('rev-parse', ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`])
+  } catch (error) {
+    if (error.status === 1) return // no local branch
+    throw error
+  }
+  try {
+    git('merge-base', ['merge-base', '--is-ancestor', ref, tracking])
+  } catch (error) {
+    if (error.status !== 1) throw error
+    throw new Error(
+      `the local branch ${branch} has commits that are not on origin. Push or delete it before this step`
+    )
+  }
+}
+
 // Checks out the `branch` input, as it is on origin, so the display file and
 // the cards are read, written and committed there. It must already exist:
 // a branch is never created. Returns the function that restores the original
@@ -463,6 +482,7 @@ function switchToBranch(branch, token = '') {
       auth
     )
     if (!switching) return () => {}
+    assertNoLocalOnlyCommits(branch, ref, tracking)
     const original = checkoutTarget()
     git('checkout', ['checkout', '--quiet', '-B', branch, tracking, '--'])
     core.debug(`Checked out branch: ${branch}`)

@@ -1317,6 +1317,33 @@ describe('switchToBranch', () => {
     expect(run(ws, 'rev-parse', 'HEAD')).toBe(original)
   })
 
+  it('refuses a local branch with commits that are not on origin', () => {
+    seedRemoteBranch('stats', { 'README.md': STATS_README })
+    // An earlier step committed on a local stats branch, never pushed.
+    run(ws, 'checkout', '-q', '-b', 'stats')
+    write('local.txt', 'local work')
+    run(ws, 'add', '.')
+    commit(ws, 'local work')
+    const local = run(ws, 'rev-parse', 'HEAD')
+    run(ws, 'checkout', '-q', 'main')
+
+    expect(() => switchToBranch('stats')).toThrow(
+      'Error switching to branch stats: the local branch stats has commits that are not on origin. Push or delete it before this step'
+    )
+    expect(head()).toBe('main')
+    expect(run(ws, 'rev-parse', 'refs/heads/stats')).toBe(local)
+  })
+
+  it('moves a local branch that is behind origin forward', () => {
+    seedRemoteBranch('stats', { 'README.md': STATS_README })
+    run(ws, 'fetch', '-q', 'origin', 'stats')
+    run(ws, 'branch', 'stats', 'FETCH_HEAD~1')
+
+    switchToBranch('stats')
+
+    expect(run(ws, 'rev-parse', 'HEAD')).toBe(run(remote, 'rev-parse', 'stats'))
+  })
+
   it('resets a stale local branch to the one on origin', () => {
     seedRemoteBranch('stats', { 'README.md': STATS_README })
     run(ws, 'branch', 'stats', 'main')
