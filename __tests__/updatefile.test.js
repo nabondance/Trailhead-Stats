@@ -123,6 +123,17 @@ describe('updateStatsOnFile', () => {
     )
   })
 
+  it('refuses a display-file reached through a symlink into .git', () => {
+    const config = path.join(ws, '.git', 'description')
+    fs.writeFileSync(config, TAGGED)
+    fs.symlinkSync('.git', path.join(ws, 'docs'))
+
+    expect(() => updateStatsOnFile('docs/description', 'x')).toThrow(
+      'display-file must not point inside the .git folder, got: docs/description'
+    )
+    expect(fs.readFileSync(config, 'utf8')).toBe(TAGGED)
+  })
+
   it('refuses a display-file reached through a symlink out of the repository', () => {
     fs.mkdirSync(path.join(tmp, 'elsewhere'))
     fs.writeFileSync(path.join(tmp, 'elsewhere', 'README.md'), TAGGED)
@@ -146,6 +157,54 @@ describe('workspacePath', () => {
     expect(() => workspacePath(p, 'card-path')).toThrow(
       `card-path must stay inside the repository, got: ${p}`
     )
+  })
+
+  it.each(['.git', '.git/refs/heads', './.git/new/dir', 'a/../.git/hooks'])(
+    'rejects the .git folder: %s',
+    p => {
+      expect(() => workspacePath(p, 'card-path')).toThrow(
+        `card-path must not point inside the .git folder, got: ${p}`
+      )
+    }
+  )
+
+  it.each(['cards', 'cards/TScard-light.png', 'cards/new/dir'])(
+    'rejects a symlink into .git, as a branch could commit it: %s',
+    p => {
+      fs.symlinkSync('.git/refs/heads', path.join(ws, 'cards'))
+
+      expect(() => workspacePath(p, 'card-path')).toThrow(
+        `card-path must not point inside the .git folder, got: ${p}`
+      )
+    }
+  )
+
+  it('rejects a git dir moved out of .git', () => {
+    // `git init --separate-git-dir` inside the workspace: .git is a file.
+    const inside = path.join(ws, 'gitdir')
+    run(ws, 'init', '-q', `--separate-git-dir=${inside}`)
+    fs.symlinkSync('gitdir/refs', path.join(ws, 'cards'))
+
+    expect(() => workspacePath('cards', 'card-path')).toThrow(
+      'card-path must not point inside the .git folder, got: cards'
+    )
+  })
+
+  it.each(['.github', '.gitignore', 'x/.git-cards', '.gitx'])(
+    'accepts a name that only starts like .git: %s',
+    p => {
+      expect(workspacePath(p, 'card-path')).toBe(path.resolve(ws, p))
+    }
+  )
+
+  it('still guards .git outside a repository', () => {
+    fs.rmSync(path.join(ws, '.git'), { recursive: true, force: true })
+    fs.mkdirSync(path.join(ws, '.git'))
+
+    expect(() => workspacePath('.git/x', 'card-path')).toThrow(
+      'card-path must not point inside the .git folder, got: .git/x'
+    )
+    expect(workspacePath('images', 'card-path')).toBe(path.join(ws, 'images'))
   })
 })
 

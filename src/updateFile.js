@@ -40,8 +40,27 @@ function realpathOrNull(target) {
   }
 }
 
+// Git's own folders, as real paths: the git dir of this worktree, the common
+// one (refs, objects, config), and `.git` at the root even when git cannot
+// tell, e.g. outside a repository.
+function gitDirs(root) {
+  const dirs = [path.join(root, '.git')]
+  try {
+    const [gitDir, commonDir] = git('rev-parse', [
+      'rev-parse',
+      '--absolute-git-dir',
+      '--git-common-dir'
+    ]).split('\n')
+    dirs.push(gitDir, path.resolve(root, commonDir))
+  } catch {
+    // Not a repository: only the `.git` path above applies.
+  }
+  return dirs.map(realpathOrNull).filter(Boolean)
+}
+
 // Resolves a user-given path inside the workspace and rejects anything that
-// escapes it, through `..` or through a symlink (dangling ones included).
+// escapes it, through `..` or through a symlink (dangling ones included), or
+// that lands in git's own folders, e.g. through a symlink to `.git/refs`.
 function workspacePath(relativePath, inputName) {
   const root = workspaceRoot()
   const resolved = path.resolve(root, relativePath)
@@ -57,6 +76,11 @@ function workspacePath(relativePath, inputName) {
   ) {
     throw new Error(
       `${inputName} must stay inside the repository, got: ${relativePath}`
+    )
+  }
+  if (gitDirs(root).some(dir => isInside(dir, real))) {
+    throw new Error(
+      `${inputName} must not point inside the .git folder, got: ${relativePath}`
     )
   }
   return resolved
