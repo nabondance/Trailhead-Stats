@@ -2,6 +2,7 @@ const core = require('@actions/core')
 const childProcess = require('child_process')
 const fs = require('fs')
 const path = require('path')
+const { validateBranchNameField } = require('./validators')
 
 const START_TAG = '<!--TH_Stats:start-->'
 const END_TAG = '<!--TH_Stats:end-->'
@@ -41,8 +42,27 @@ function realpathOrNull(target) {
   }
 }
 
+// Git's own folders, as real paths: the git dir of this worktree, the common
+// one (refs, objects, config), and `.git` at the root even when git cannot
+// tell, e.g. outside a repository.
+function gitDirs(root) {
+  const dirs = [path.join(root, '.git')]
+  try {
+    const [gitDir, commonDir] = git('rev-parse', [
+      'rev-parse',
+      '--absolute-git-dir',
+      '--git-common-dir'
+    ]).split('\n')
+    dirs.push(gitDir, path.resolve(root, commonDir))
+  } catch {
+    // Not a repository: only the `.git` path above applies.
+  }
+  return dirs.map(realpathOrNull).filter(Boolean)
+}
+
 // Resolves a user-given path inside the workspace and rejects anything that
-// escapes it, through `..` or through a symlink (dangling ones included).
+// escapes it, through `..` or through a symlink (dangling ones included), or
+// that lands in git's own folders, e.g. through a symlink to `.git/refs`.
 function workspacePath(relativePath, inputName) {
   const root = workspaceRoot()
   const resolved = path.resolve(root, relativePath)
@@ -58,6 +78,11 @@ function workspacePath(relativePath, inputName) {
   ) {
     throw new Error(
       `${inputName} must stay inside the repository, got: ${relativePath}`
+    )
+  }
+  if (gitDirs(root).some(dir => isInside(dir, real))) {
+    throw new Error(
+      `${inputName} must not point inside the .git folder, got: ${relativePath}`
     )
   }
   return resolved
@@ -133,6 +158,15 @@ function originUrls() {
     .split('\n')
     .map(url => url.trim())
     .filter(Boolean)
+}
+
+// `git ls-remote` and `git fetch` use the fetch URLs, which can differ.
+function originFetchAndPushUrls() {
+  const fetchUrls = git('remote', ['remote', 'get-url', '--all', 'origin'])
+    .split('\n')
+    .map(url => url.trim())
+    .filter(Boolean)
+  return [...new Set([...fetchUrls, ...originUrls()])]
 }
 
 // Git traces would write the Authorization header to a file or the log.
@@ -218,14 +252,14 @@ function assertEnvConfigSupported() {
 }
 
 // An injected token must not go through a connection that skips TLS checks.
-function assertTlsVerified() {
+function assertTlsVerified(urls) {
   const refuse = source => {
     throw new Error(
       `refusing to send the token with TLS verification disabled (${source})`
     )
   }
   if ('GIT_SSL_NO_VERIFY' in process.env) refuse('GIT_SSL_NO_VERIFY')
-  for (const origin of originUrls()) {
+  for (const origin of urls) {
     // The value that applies to this remote, whatever other hosts are set to.
     let verify = ''
     try {
@@ -286,8 +320,8 @@ function assertNotLfs(paths) {
 // actions/checkout persisted credentials (including a PAT given to checkout);
 // else a GITHUB_TOKEN set in the step env, as v2 used it. An explicit token
 // that cannot apply is an error; an env token is just left unused.
-function pushToken(token) {
-  const problem = originUrls().map(tokenProblem).find(Boolean)
+function pushToken(token, urls) {
+  const problem = urls.map(tokenProblem).find(Boolean)
   if (token) {
     if (problem) throw new Error(problem)
     return token
@@ -299,12 +333,13 @@ function pushToken(token) {
 // A token replaces any persisted Authorization header: an empty value resets
 // git's header list, then ours is added. Passed through the environment, so it
 // never shows up in a command line or an error. Hooks are disabled for the
-// whole commit and push, since they could reach the token.
-function pushAuth(inputToken) {
-  const token = pushToken(inputToken)
+// whole commit and push, since they could reach the token. Every URL the
+// token may go to is checked: the push URLs by default.
+function pushAuth(inputToken, urls = originUrls()) {
+  const token = pushToken(inputToken, urls)
   if (!token) return { env: process.env, secrets: [], noHooks: [] }
   assertEnvConfigSupported()
-  assertTlsVerified()
+  assertTlsVerified(urls)
   const basic = Buffer.from(`x-access-token:${token}`).toString('base64')
   core.setSecret(token)
   core.setSecret(basic)
@@ -344,6 +379,156 @@ function targetBranch() {
   return ref
 }
 
+// The branch checked out, or '' for a detached HEAD.
+function currentBranchRef() {
+  try {
+    return git('symbolic-ref', ['symbolic-ref', '--quiet', 'HEAD']).trim()
+  } catch (error) {
+    if (error.status !== 1) throw error
+    return ''
+  }
+}
+
+// Whether origin has this exact branch. `ls-remote` exits 2 when nothing
+// matches, and its patterns match ref suffixes, so the name is compared too.
+function remoteHasBranch(ref, auth) {
+  try {
+    return git('ls-remote', ['ls-remote', '--exit-code', 'origin', ref], auth)
+      .split('\n')
+      .some(line => line.split('\t')[1] === ref)
+  } catch (error) {
+    if (error.status === 2) return false
+    throw error
+  }
+}
+
+// What `git checkout` needs to come back to HEAD as it is now: its branch, or
+// its commit when detached.
+function checkoutTarget() {
+  const current = currentBranchRef()
+  if (current.startsWith('refs/heads/')) {
+    // Never guessed from a remote branch of the same name.
+    return ['--no-guess', current.slice('refs/heads/'.length)]
+  }
+  return [
+    '--detach',
+    git('rev-parse', ['rev-parse', '--verify', 'HEAD']).trim()
+  ]
+}
+
+// Puts back the checkout switchToBranch replaced. Forced, since only this
+// action wrote to the tracked files after a switch from a clean checkout.
+function restoreCheckout(target, branch) {
+  try {
+    git('checkout', ['checkout', '--quiet', '--force', ...target, '--'])
+    core.debug(`Checkout restored from branch: ${branch}`)
+  } catch (error) {
+    throw new Error(
+      `Error restoring the checkout after branch ${branch}: ${error.message}. The workspace is still on ${branch}: do not run later steps on it`
+    )
+  }
+}
+
+// `checkout -B` moves an existing local branch to origin's. That is only safe
+// when nothing is lost: the local branch must already be part of origin's.
+function assertNoLocalOnlyCommits(branch, ref, tracking) {
+  try {
+    git('rev-parse', ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`])
+  } catch (error) {
+    if (error.status === 1) return // no local branch
+    throw error
+  }
+  try {
+    git('merge-base', ['merge-base', '--is-ancestor', ref, tracking])
+  } catch (error) {
+    if (error.status !== 1) throw error
+    throw new Error(
+      `the local branch ${branch} has commits that are not on origin. Push or delete it before this step`
+    )
+  }
+}
+
+// Checks out the `branch` input, as it is on origin, so the display file and
+// the cards are read, written and committed there. It must already exist:
+// a branch is never created. Returns the function that restores the original
+// checkout, to call once the push is done or has failed, so that later steps
+// of the job never run the target branch's code.
+function switchToBranch(branch, token = '') {
+  try {
+    // Checked again before git sees it, then git has the last word.
+    if (branch === '') {
+      throw new Error('branch must be a valid git branch name, got: ""')
+    }
+    validateBranchNameField(branch, 'branch')
+    // Pull request code may have run before this step and changed the git
+    // config the token would then go through.
+    const event = process.env.GITHUB_EVENT_NAME || ''
+    if (event.startsWith('pull_request')) {
+      throw new Error(
+        `the branch input cannot be used in a ${event} workflow. Run it on schedule, push or workflow_dispatch`
+      )
+    }
+    git('check-ref-format', ['check-ref-format', '--branch', branch])
+    const ref = `refs/heads/${branch}`
+    // Keep the checked out branch, and any commit made on it by an earlier
+    // step: the push then behaves as without the input.
+    const switching = currentBranchRef() !== ref
+    // The restore discards changes to tracked files, so there must be none.
+    if (
+      switching &&
+      git('status', ['status', '--porcelain', '--untracked-files=no']) !== ''
+    ) {
+      throw new Error(
+        'the workspace has uncommitted changes to tracked files. Commit or discard them before this step: the original checkout is restored afterwards'
+      )
+    }
+    const auth = pushAuth(token, originFetchAndPushUrls())
+    if (!remoteHasBranch(ref, auth)) {
+      throw new Error(
+        `branch ${branch} does not exist on origin. Create it first: this action never creates a branch`
+      )
+    }
+    // A shallow checkout stays shallow instead of fetching all the history.
+    const shallow =
+      git('rev-parse', ['rev-parse', '--is-shallow-repository']).trim() ===
+      'true'
+    const tracking = `refs/remotes/origin/${branch}`
+    git(
+      'fetch',
+      [
+        ...auth.noHooks,
+        'fetch',
+        '--quiet',
+        '--no-tags',
+        '--no-recurse-submodules',
+        ...(shallow ? ['--depth=1'] : []),
+        'origin',
+        `+${ref}:${tracking}`
+      ],
+      auth
+    )
+    if (!switching) return () => {}
+    assertNoLocalOnlyCommits(branch, ref, tracking)
+    const original = checkoutTarget()
+    // Ignored files are overwritten by default: an earlier step's build output
+    // that the target branch tracks would be replaced, then deleted by the
+    // restore. Fail instead.
+    git('checkout', [
+      'checkout',
+      '--quiet',
+      '--no-overwrite-ignore',
+      '-B',
+      branch,
+      tracking,
+      '--'
+    ])
+    core.debug(`Checked out branch: ${branch}`)
+    return () => restoreCheckout(original, branch)
+  } catch (error) {
+    throw new Error(`Error switching to branch ${branch}: ${error.message}`)
+  }
+}
+
 function updateStatsOnFile(displayFile, dataContent) {
   try {
     const filePath = displayFilePath(displayFile)
@@ -376,7 +561,7 @@ function commitMessage(template, displayFile) {
 }
 
 // Commits only the display file and the given card files, then pushes them to
-// the branch the workflow runs on.
+// the checked out branch: the one the workflow runs on, or the `branch` input.
 function pushUpdatedFile(
   displayFile,
   cardFiles = [],
@@ -453,6 +638,7 @@ function pushUpdatedFile(
 module.exports = {
   updateStatsOnFile,
   pushUpdatedFile,
+  switchToBranch,
   commitMessage,
   DEFAULT_COMMIT_MESSAGE,
   workspacePath,

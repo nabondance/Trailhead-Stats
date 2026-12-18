@@ -10,6 +10,7 @@ const core = require('@actions/core')
 const {
   updateStatsOnFile,
   pushUpdatedFile,
+  switchToBranch,
   workspacePath,
   linkFromDisplayFile
 } = require('../src/updateFile')
@@ -31,7 +32,8 @@ const ENV_KEYS = [
   'GIT_CONFIG_VALUE_0',
   'GITHUB_TOKEN',
   'INPUT_TOKEN',
-  'GIT_SSL_NO_VERIFY'
+  'GIT_SSL_NO_VERIFY',
+  'GITHUB_EVENT_NAME'
 ]
 const savedEnv = Object.fromEntries(ENV_KEYS.map(k => [k, process.env[k]]))
 
@@ -61,6 +63,8 @@ beforeEach(() => {
   delete process.env.GITHUB_TOKEN
   delete process.env.INPUT_TOKEN
   delete process.env.GIT_SSL_NO_VERIFY
+  // CI runs these tests in a pull_request workflow.
+  delete process.env.GITHUB_EVENT_NAME
 
   run(tmp, 'init', '-q', '--bare', '-b', 'main', remote)
   run(tmp, 'init', '-q', '-b', 'main', ws)
@@ -119,6 +123,17 @@ describe('updateStatsOnFile', () => {
     )
   })
 
+  it('refuses a display-file reached through a symlink into .git', () => {
+    const config = path.join(ws, '.git', 'description')
+    fs.writeFileSync(config, TAGGED)
+    fs.symlinkSync('.git', path.join(ws, 'docs'))
+
+    expect(() => updateStatsOnFile('docs/description', 'x')).toThrow(
+      'display-file must not point inside the .git folder, got: docs/description'
+    )
+    expect(fs.readFileSync(config, 'utf8')).toBe(TAGGED)
+  })
+
   it('refuses a display-file reached through a symlink out of the repository', () => {
     fs.mkdirSync(path.join(tmp, 'elsewhere'))
     fs.writeFileSync(path.join(tmp, 'elsewhere', 'README.md'), TAGGED)
@@ -142,6 +157,54 @@ describe('workspacePath', () => {
     expect(() => workspacePath(p, 'card-path')).toThrow(
       `card-path must stay inside the repository, got: ${p}`
     )
+  })
+
+  it.each(['.git', '.git/refs/heads', './.git/new/dir', 'a/../.git/hooks'])(
+    'rejects the .git folder: %s',
+    p => {
+      expect(() => workspacePath(p, 'card-path')).toThrow(
+        `card-path must not point inside the .git folder, got: ${p}`
+      )
+    }
+  )
+
+  it.each(['cards', 'cards/TScard-light.png', 'cards/new/dir'])(
+    'rejects a symlink into .git, as a branch could commit it: %s',
+    p => {
+      fs.symlinkSync('.git/refs/heads', path.join(ws, 'cards'))
+
+      expect(() => workspacePath(p, 'card-path')).toThrow(
+        `card-path must not point inside the .git folder, got: ${p}`
+      )
+    }
+  )
+
+  it('rejects a git dir moved out of .git', () => {
+    // `git init --separate-git-dir` inside the workspace: .git is a file.
+    const inside = path.join(ws, 'gitdir')
+    run(ws, 'init', '-q', `--separate-git-dir=${inside}`)
+    fs.symlinkSync('gitdir/refs', path.join(ws, 'cards'))
+
+    expect(() => workspacePath('cards', 'card-path')).toThrow(
+      'card-path must not point inside the .git folder, got: cards'
+    )
+  })
+
+  it.each(['.github', '.gitignore', 'x/.git-cards', '.gitx'])(
+    'accepts a name that only starts like .git: %s',
+    p => {
+      expect(workspacePath(p, 'card-path')).toBe(path.resolve(ws, p))
+    }
+  )
+
+  it('still guards .git outside a repository', () => {
+    fs.rmSync(path.join(ws, '.git'), { recursive: true, force: true })
+    fs.mkdirSync(path.join(ws, '.git'))
+
+    expect(() => workspacePath('.git/x', 'card-path')).toThrow(
+      'card-path must not point inside the .git folder, got: .git/x'
+    )
+    expect(workspacePath('images', 'card-path')).toBe(path.join(ws, 'images'))
   })
 })
 
@@ -1001,5 +1064,480 @@ describe('pushUpdatedFile', () => {
       expect(message).not.toContain(basic)
       expect(message).not.toContain('extraheader')
     })
+  })
+})
+
+describe('switchToBranch', () => {
+  const STATS_README =
+    'Stats branch\n<!--TH_Stats:start-->\nold\n<!--TH_Stats:end-->\n'
+  const commit = (cwd, message) =>
+    run(
+      cwd,
+      '-c',
+      'user.name=t',
+      '-c',
+      'user.email=t@t',
+      'commit',
+      '-qm',
+      message
+    )
+  const head = () => run(ws, 'symbolic-ref', '--short', 'HEAD')
+  const remoteBranchFiles = branch =>
+    run(remote, 'ls-tree', '-r', '--name-only', branch).split('\n')
+
+  // Creates the branch on origin only, as a fresh checkout of main sees it.
+  function seedRemoteBranch(branch, files) {
+    run(ws, 'checkout', '-q', '-b', branch)
+    for (const [file, content] of Object.entries(files)) write(file, content)
+    run(ws, 'add', '.')
+    commit(ws, `seed ${branch}`)
+    run(ws, 'push', '-q', 'origin', branch)
+    run(ws, 'checkout', '-q', 'main')
+    run(ws, 'branch', '-q', '-D', branch)
+    run(ws, 'update-ref', '-d', `refs/remotes/origin/${branch}`)
+  }
+
+  it('updates the file and the cards on that branch only', () => {
+    seedRemoteBranch('stats', { 'README.md': STATS_README })
+
+    const restore = switchToBranch('stats')
+    expect(head()).toBe('stats')
+    updateStatsOnFile('README.md', 'new stats')
+    write('images/TScard-light.png', 'light')
+    write('images/TScard-dark.png', 'dark')
+    pushUpdatedFile('README.md', [
+      'images/TScard-light.png',
+      'images/TScard-dark.png'
+    ])
+    restore()
+
+    // The workspace is back on main, as checked out.
+    expect(head()).toBe('main')
+    expect(fs.readFileSync(path.join(ws, 'README.md'), 'utf8')).toBe(TAGGED)
+    expect(fs.existsSync(path.join(ws, 'images'))).toBe(false)
+    expect(run(ws, 'status', '--porcelain')).toBe('')
+    expect(run(remote, 'log', '--format=%an|%s', '-1', 'stats')).toBe(
+      'Trailhead-Stats|Update Trailhead Stats in README.md'
+    )
+    expect(run(remote, 'show', 'stats:README.md')).toBe(
+      'Stats branch\n<!--TH_Stats:start-->\nnew stats\n<!--TH_Stats:end-->'
+    )
+    expect(remoteBranchFiles('stats').sort()).toEqual([
+      'README.md',
+      'images/TScard-dark.png',
+      'images/TScard-light.png'
+    ])
+    // main is untouched.
+    expect(remoteLog()).toBe('t|init')
+    expect(remoteBranchFiles('main')).toEqual(['README.md'])
+  })
+
+  it('fails before any change when the branch does not exist', () => {
+    write('junk.txt', 'untracked')
+
+    expect(() => switchToBranch('nope')).toThrow(
+      'Error switching to branch nope: branch nope does not exist on origin. Create it first: this action never creates a branch'
+    )
+    expect(head()).toBe('main')
+    expect(run(ws, 'status', '--porcelain')).toBe('?? junk.txt')
+    expect(run(remote, 'for-each-ref', '--format=%(refname)')).toBe(
+      'refs/heads/main'
+    )
+  })
+
+  it('reports an unreachable origin as a git error', () => {
+    fs.rmSync(remote, { recursive: true, force: true })
+
+    expect(() => switchToBranch('stats')).toThrow(
+      /^Error switching to branch stats: git ls-remote failed: /
+    )
+    expect(head()).toBe('main')
+  })
+
+  it('reads the branch with the token input, through the environment', () => {
+    seedRemoteBranch('stats', { 'README.md': STATS_README })
+    const token = 'ghs_secret123'
+    const basic = Buffer.from(`x-access-token:${token}`).toString('base64')
+    run(ws, 'remote', 'set-url', 'origin', 'https://github.com/o/r.git')
+    // Keep the HTTPS URL, and deliver the real calls to the bare remote.
+    const spy = jest
+      .spyOn(childProcess, 'execFileSync')
+      .mockImplementation((cmd, args, options) =>
+        realExecFileSync(
+          cmd,
+          args.includes('ls-remote') || args.includes('fetch')
+            ? args.map(arg => (arg === 'origin' ? remote : arg))
+            : args,
+          options
+        )
+      )
+
+    switchToBranch('stats', token)
+
+    const network = spy.mock.calls.filter(
+      ([, args]) => args.includes('ls-remote') || args.includes('fetch')
+    )
+    spy.mockRestore()
+    expect(network).toHaveLength(2)
+    for (const [, args, options] of network) {
+      expect(args.join(' ')).not.toContain(basic)
+      expect(options.env).toMatchObject({
+        GIT_CONFIG_KEY_1: 'http.https://github.com/.extraheader',
+        GIT_CONFIG_VALUE_1: `AUTHORIZATION: basic ${basic}`
+      })
+    }
+    expect(head()).toBe('stats')
+  })
+
+  describe('when the fetch URL differs from the push URL', () => {
+    const token = 'ghs_secret123'
+    const networkCalls = spy =>
+      spy.mock.calls.filter(
+        ([, args]) => args.includes('ls-remote') || args.includes('fetch')
+      )
+
+    beforeEach(() => {
+      seedRemoteBranch('stats', { 'README.md': STATS_README })
+      run(
+        ws,
+        'remote',
+        'set-url',
+        '--push',
+        'origin',
+        'https://github.com/o/r.git'
+      )
+    })
+
+    it.each([
+      [
+        'http://github.com/o/r.git',
+        'the token input only works with an HTTPS remote, but origin uses plain HTTP'
+      ],
+      [
+        'https://elsewhere.example.com/o/r.git',
+        'the token input only applies to https://github.com, but origin is on another host'
+      ]
+    ])('refuses the token for a fetch URL %s', (url, message) => {
+      run(ws, 'remote', 'set-url', 'origin', url)
+      const spy = jest.spyOn(childProcess, 'execFileSync')
+
+      expect(() => switchToBranch('stats', token)).toThrow(
+        `Error switching to branch stats: ${message}`
+      )
+      expect(networkCalls(spy)).toEqual([])
+      spy.mockRestore()
+      expect(head()).toBe('main')
+    })
+
+    it('refuses the token when TLS is off for the fetch URL only', () => {
+      // Same host, but sslVerify is off for the fetch URL's path only.
+      run(ws, 'remote', 'set-url', 'origin', 'https://github.com/o/fetch.git')
+      run(
+        ws,
+        'config',
+        'http.https://github.com/o/fetch.git.sslVerify',
+        'false'
+      )
+      const spy = jest.spyOn(childProcess, 'execFileSync')
+
+      expect(() => switchToBranch('stats', token)).toThrow(
+        'Error switching to branch stats: refusing to send the token with TLS verification disabled (http.sslVerify)'
+      )
+      expect(networkCalls(spy)).toEqual([])
+      spy.mockRestore()
+    })
+
+    it('leaves an env token unused when the fetch URL does not qualify', () => {
+      // The fetch URL is the local bare remote: no header may go there.
+      run(ws, 'remote', 'set-url', 'origin', remote)
+      run(
+        ws,
+        'remote',
+        'set-url',
+        '--push',
+        'origin',
+        'https://github.com/o/r.git'
+      )
+      process.env.GITHUB_TOKEN = token
+      const spy = jest.spyOn(childProcess, 'execFileSync')
+
+      switchToBranch('stats')()
+
+      const calls = networkCalls(spy)
+      spy.mockRestore()
+      expect(calls).toHaveLength(2)
+      for (const [, , options] of calls) {
+        expect(JSON.stringify(options.env)).not.toContain('extraheader')
+      }
+      expect(core.setSecret).not.toHaveBeenCalled()
+    })
+  })
+
+  it('does not take a branch whose name only ends like the input', () => {
+    seedRemoteBranch('feature/stats', { 'README.md': STATS_README })
+
+    expect(() => switchToBranch('stats')).toThrow(
+      'branch stats does not exist on origin'
+    )
+    expect(head()).toBe('main')
+  })
+
+  it.each(['--force', '-b', 'a b', 'a..b', '@{-1}', 'HEAD', '@', ''])(
+    'rejects the invalid name %j before running git on it',
+    branch => {
+      const spy = jest.spyOn(childProcess, 'execFileSync')
+
+      expect(() => switchToBranch(branch)).toThrow(
+        /^Error switching to branch .*: branch must be a valid git branch name/
+      )
+      expect(spy).not.toHaveBeenCalled()
+      spy.mockRestore()
+      expect(head()).toBe('main')
+    }
+  )
+
+  it.each(['pull_request', 'pull_request_target', 'pull_request_review'])(
+    'refuses a %s workflow before running git or using a token',
+    event => {
+      seedRemoteBranch('stats', { 'README.md': STATS_README })
+      run(ws, 'checkout', '-q', '--detach')
+      process.env.GITHUB_EVENT_NAME = event
+      const spy = jest.spyOn(childProcess, 'execFileSync')
+
+      expect(() => switchToBranch('stats', 'ghs_secret123')).toThrow(
+        `Error switching to branch stats: the branch input cannot be used in a ${event} workflow. Run it on schedule, push or workflow_dispatch`
+      )
+      expect(spy).not.toHaveBeenCalled()
+      spy.mockRestore()
+      expect(core.setSecret).not.toHaveBeenCalled()
+    }
+  )
+
+  it.each(['push', 'schedule', 'workflow_dispatch'])(
+    'accepts a %s workflow',
+    event => {
+      seedRemoteBranch('stats', { 'README.md': STATS_README })
+      process.env.GITHUB_EVENT_NAME = event
+
+      switchToBranch('stats')()
+
+      expect(head()).toBe('main')
+    }
+  )
+
+  it('never force-pushes over a branch that moved meanwhile, and restores', () => {
+    seedRemoteBranch('stats', { 'README.md': STATS_README })
+    const restore = switchToBranch('stats')
+    // Someone else pushes to the branch after the fetch.
+    const other = path.join(tmp, 'other')
+    run(tmp, 'clone', '-q', '-b', 'stats', remote, other)
+    fs.writeFileSync(path.join(other, 'other.txt'), 'other')
+    run(other, 'add', '.')
+    commit(other, 'other')
+    run(other, 'push', '-q', 'origin', 'stats')
+
+    updateStatsOnFile('README.md', 'new stats')
+    expect(() => pushUpdatedFile('README.md', [])).toThrow(
+      /^Error pushing changes: git push failed: /
+    )
+    expect(run(remote, 'log', '--format=%s', '-1', 'stats')).toBe('other')
+
+    // A failed run still goes back to main, without the uncommitted update.
+    restore()
+    expect(head()).toBe('main')
+    expect(fs.readFileSync(path.join(ws, 'README.md'), 'utf8')).toBe(TAGGED)
+    expect(run(ws, 'status', '--porcelain')).toBe('')
+  })
+
+  it.each([
+    ['modified', () => write('README.md', 'local edit')],
+    [
+      'staged',
+      () => {
+        write('README.md', 'local edit')
+        run(ws, 'add', 'README.md')
+      }
+    ]
+  ])(
+    'refuses %s tracked files before any network call, and keeps them',
+    (_kind, change) => {
+      seedRemoteBranch('stats', { 'README.md': STATS_README })
+      change()
+      fs.rmSync(remote, { recursive: true, force: true })
+
+      expect(() => switchToBranch('stats')).toThrow(
+        'Error switching to branch stats: the workspace has uncommitted changes to tracked files'
+      )
+      expect(head()).toBe('main')
+      expect(fs.readFileSync(path.join(ws, 'README.md'), 'utf8')).toBe(
+        'local edit'
+      )
+    }
+  )
+
+  it('keeps untracked files across the switch and the restore', () => {
+    seedRemoteBranch('stats', { 'README.md': STATS_README })
+    write('notes.txt', 'mine')
+
+    switchToBranch('stats')()
+
+    expect(head()).toBe('main')
+    expect(fs.readFileSync(path.join(ws, 'notes.txt'), 'utf8')).toBe('mine')
+  })
+
+  it('refuses to overwrite ignored files that the branch tracks', () => {
+    seedRemoteBranch('stats', {
+      'README.md': STATS_README,
+      '_site/index.html': 'branch copy'
+    })
+    // An earlier step's build output, ignored on the checked out branch.
+    fs.appendFileSync(path.join(ws, '.git', 'info', 'exclude'), '_site/\n')
+    write('_site/index.html', 'build output')
+
+    expect(() => switchToBranch('stats')).toThrow(
+      'Error switching to branch stats'
+    )
+    expect(head()).toBe('main')
+    expect(fs.readFileSync(path.join(ws, '_site', 'index.html'), 'utf8')).toBe(
+      'build output'
+    )
+  })
+
+  it('fails loudly when the checkout cannot be restored', () => {
+    seedRemoteBranch('stats', { 'README.md': STATS_README })
+    const restore = switchToBranch('stats')
+    run(ws, 'branch', '-q', '-D', 'main')
+
+    expect(() => restore()).toThrow(
+      /^Error restoring the checkout after branch stats: git checkout failed: .*The workspace is still on stats: do not run later steps on it$/s
+    )
+  })
+
+  it('keeps the checked out branch and its commits when it is the target', () => {
+    write('README.md', 'local commit')
+    run(ws, 'add', '.')
+    commit(ws, 'local')
+    const local = run(ws, 'rev-parse', 'HEAD')
+
+    // Uncommitted changes are fine: nothing is switched or restored.
+    write('README.md', 'uncommitted')
+
+    const restore = switchToBranch('main')
+    restore()
+
+    expect(head()).toBe('main')
+    expect(run(ws, 'rev-parse', 'HEAD')).toBe(local)
+    expect(fs.readFileSync(path.join(ws, 'README.md'), 'utf8')).toBe(
+      'uncommitted'
+    )
+  })
+
+  it('restores a detached HEAD to the same commit', () => {
+    seedRemoteBranch('stats', { 'README.md': STATS_README })
+    run(ws, 'checkout', '-q', '--detach')
+    const original = run(ws, 'rev-parse', 'HEAD')
+
+    const restore = switchToBranch('stats')
+    expect(head()).toBe('stats')
+    updateStatsOnFile('README.md', 'new stats')
+    pushUpdatedFile('README.md', [])
+    restore()
+
+    expect(run(remote, 'show', 'stats:README.md')).toContain('new stats')
+    expect(() => run(ws, 'symbolic-ref', '-q', 'HEAD')).toThrow()
+    expect(run(ws, 'rev-parse', 'HEAD')).toBe(original)
+  })
+
+  it('refuses a local branch with commits that are not on origin', () => {
+    seedRemoteBranch('stats', { 'README.md': STATS_README })
+    // An earlier step committed on a local stats branch, never pushed.
+    run(ws, 'checkout', '-q', '-b', 'stats')
+    write('local.txt', 'local work')
+    run(ws, 'add', '.')
+    commit(ws, 'local work')
+    const local = run(ws, 'rev-parse', 'HEAD')
+    run(ws, 'checkout', '-q', 'main')
+
+    expect(() => switchToBranch('stats')).toThrow(
+      'Error switching to branch stats: the local branch stats has commits that are not on origin. Push or delete it before this step'
+    )
+    expect(head()).toBe('main')
+    expect(run(ws, 'rev-parse', 'refs/heads/stats')).toBe(local)
+  })
+
+  it.each([
+    ['rev-parse', args => args.some(arg => arg.endsWith('^{commit}'))],
+    ['merge-base', args => args.includes('merge-base')]
+  ])(
+    'reports a real git error from %s instead of guessing',
+    (label, matches) => {
+      seedRemoteBranch('stats', { 'README.md': STATS_README })
+      run(ws, 'branch', 'stats', 'main')
+      const spy = jest
+        .spyOn(childProcess, 'execFileSync')
+        .mockImplementation((cmd, args, options) => {
+          if (matches(args)) {
+            throw Object.assign(new Error('boom'), {
+              status: 128,
+              stderr: 'fatal: broken'
+            })
+          }
+          return realExecFileSync(cmd, args, options)
+        })
+
+      expect(() => switchToBranch('stats')).toThrow(
+        `Error switching to branch stats: git ${label} failed: fatal: broken`
+      )
+      spy.mockRestore()
+      expect(head()).toBe('main')
+    }
+  )
+
+  it('moves a local branch that is behind origin forward', () => {
+    seedRemoteBranch('stats', { 'README.md': STATS_README })
+    run(ws, 'fetch', '-q', 'origin', 'stats')
+    run(ws, 'branch', 'stats', 'FETCH_HEAD~1')
+
+    switchToBranch('stats')
+
+    expect(run(ws, 'rev-parse', 'HEAD')).toBe(run(remote, 'rev-parse', 'stats'))
+  })
+
+  it('resets a stale local branch to the one on origin', () => {
+    seedRemoteBranch('stats', { 'README.md': STATS_README })
+    run(ws, 'branch', 'stats', 'main')
+
+    switchToBranch('stats')
+
+    expect(run(ws, 'rev-parse', 'HEAD')).toBe(run(remote, 'rev-parse', 'stats'))
+  })
+
+  it('keeps a shallow checkout shallow', () => {
+    seedRemoteBranch('stats', { 'README.md': STATS_README })
+    // Two commits on the branch, so a full fetch would bring both.
+    const seeder = path.join(tmp, 'seeder')
+    run(tmp, 'clone', '-q', '-b', 'stats', remote, seeder)
+    fs.writeFileSync(path.join(seeder, 'more.txt'), 'more')
+    run(seeder, 'add', '.')
+    commit(seeder, 'more')
+    run(seeder, 'push', '-q', 'origin', 'stats')
+    const shallow = path.join(tmp, 'shallow')
+    run(
+      tmp,
+      'clone',
+      '-q',
+      '--depth=1',
+      '-b',
+      'main',
+      `file://${remote}`,
+      shallow
+    )
+    process.env.GITHUB_WORKSPACE = shallow
+
+    switchToBranch('stats')
+
+    expect(run(shallow, 'symbolic-ref', '--short', 'HEAD')).toBe('stats')
+    expect(run(shallow, 'rev-parse', '--is-shallow-repository')).toBe('true')
+    expect(run(shallow, 'rev-list', '--count', 'HEAD')).toBe('1')
   })
 })

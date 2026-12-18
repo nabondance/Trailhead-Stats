@@ -28,6 +28,7 @@ describe('Input Validation Tests', () => {
     inputs.outputOnly = false
     inputs.noCommit = false
     inputs.token = ''
+    inputs.branch = ''
     inputs.commitMessage = 'Update Trailhead Stats in {file}'
     inputs.darkStyle = 'dimmed'
     inputs.showSkill = 'visible'
@@ -741,6 +742,28 @@ describe('Input Validation Tests', () => {
       expect(() => inputs.validateToken()).toThrow('token must be a string')
       expect(() => inputs.validateToken()).not.toThrow('123')
     })
+  })
+
+  describe('validateBranch', () => {
+    it('accepts an empty branch, meaning the checked out one', () => {
+      inputs.branch = ''
+      expect(() => inputs.validateBranch()).not.toThrow()
+    })
+
+    it('accepts a branch name', () => {
+      inputs.branch = 'gh-pages'
+      expect(() => inputs.validateBranch()).not.toThrow()
+    })
+
+    it.each(['--force', 'a b', 'a..b', '@{-1}', 'HEAD'])(
+      'rejects %j',
+      branch => {
+        inputs.branch = branch
+        expect(() => inputs.validateBranch()).toThrow(
+          'branch must be a valid git branch name'
+        )
+      }
+    )
   })
 
   // Test for validateAllInputs with valid inputs

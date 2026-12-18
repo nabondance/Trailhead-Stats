@@ -104,6 +104,7 @@ daily. It is also available as a file to copy:
 | `no-commit`          | Debug      | Set to true to not commit the modification.                                                          | `false`                            |
 | `token`              | Config     | Token used to push. Empty uses the `actions/checkout` credentials; set a PAT for a protected branch. |                                    |
 | `commit-message`     | Config     | Message of the commit. `{file}` is replaced with the display file path. See Commit message.          | `Update Trailhead Stats in {file}` |
+| `branch`             | Config     | Existing branch to commit to, instead of the checked out one. See Writing to another branch.         |                                    |
 
 ### Commit message
 
@@ -119,6 +120,35 @@ with:
 
 The message must be a single line (no line breaks or control characters) of at
 most 256 characters. Leading and trailing spaces are trimmed.
+
+### Writing to another branch
+
+By default the stats are committed to the branch the workflow checked out. Set
+`branch` to commit them to another branch of the same repository instead, for
+example to keep the daily commits off `main` or to update a `gh-pages` site.
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  display-type: 'card'
+  branch: 'gh-pages'
+```
+
+- The branch must already exist on `origin`, with the display file and its tags.
+  The action never creates a branch and never force-pushes.
+- The action fetches the branch itself, so the default `actions/checkout`
+  (shallow, one branch) is enough. The job still needs `contents: write`, and a
+  protected target branch needs a `token` allowed to push to it.
+- The display file and the card images are read, written and committed on that
+  branch only. Your other branches are not touched.
+- The branch is checked out for this step only. Once the push is done, or if the
+  step fails, the original checkout is restored, so later steps of the job never
+  run the code of that branch. If it cannot be restored, the step fails.
+- It is refused in `pull_request*` workflows, where pull request code may
+  already have run. Use `schedule`, `push` or `workflow_dispatch`.
+- The workspace must have no uncommitted changes to tracked files, otherwise the
+  step fails before any file is written. With `no-commit`, the updated file is
+  discarded when the checkout is restored.
 
 ## Outputs
 
