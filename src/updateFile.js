@@ -510,7 +510,18 @@ function switchToBranch(branch, token = '') {
     if (!switching) return () => {}
     assertNoLocalOnlyCommits(branch, ref, tracking)
     const original = checkoutTarget()
-    git('checkout', ['checkout', '--quiet', '-B', branch, tracking, '--'])
+    // Ignored files are overwritten by default: an earlier step's build output
+    // that the target branch tracks would be replaced, then deleted by the
+    // restore. Fail instead.
+    git('checkout', [
+      'checkout',
+      '--quiet',
+      '--no-overwrite-ignore',
+      '-B',
+      branch,
+      tracking,
+      '--'
+    ])
     core.debug(`Checked out branch: ${branch}`)
     return () => restoreCheckout(original, branch)
   } catch (error) {

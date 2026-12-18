@@ -1385,6 +1385,24 @@ describe('switchToBranch', () => {
     expect(fs.readFileSync(path.join(ws, 'notes.txt'), 'utf8')).toBe('mine')
   })
 
+  it('refuses to overwrite ignored files that the branch tracks', () => {
+    seedRemoteBranch('stats', {
+      'README.md': STATS_README,
+      '_site/index.html': 'branch copy'
+    })
+    // An earlier step's build output, ignored on the checked out branch.
+    fs.appendFileSync(path.join(ws, '.git', 'info', 'exclude'), '_site/\n')
+    write('_site/index.html', 'build output')
+
+    expect(() => switchToBranch('stats')).toThrow(
+      'Error switching to branch stats'
+    )
+    expect(head()).toBe('main')
+    expect(fs.readFileSync(path.join(ws, '_site', 'index.html'), 'utf8')).toBe(
+      'build output'
+    )
+  })
+
   it('fails loudly when the checkout cannot be restored', () => {
     seedRemoteBranch('stats', { 'README.md': STATS_README })
     const restore = switchToBranch('stats')
