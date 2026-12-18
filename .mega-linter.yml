@@ -24,6 +24,7 @@ DISABLE_LINTERS:
   - MARKDOWN_MARKDOWN_TABLE_FORMATTER # Disable because of conflict with prettier way to handle tables
   - REPOSITORY_SECRETLINT # Disable checks of secrets in repository
   - REPOSITORY_TRIVY # Disable because of low warning on deps
+  - REPOSITORY_GRYPE # osv-scanner finds the same lockfile vulnerabilities, and grype downloads its database on every run (~100s)
   - REPOSITORY_DEVSKIM # Disable because
   - JAVASCRIPT_STANDARD # Disable because of conflict with prettier
 
