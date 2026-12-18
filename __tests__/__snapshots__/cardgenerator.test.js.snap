@@ -152,7 +152,8 @@ exports[`cardGenerator Tests Snapshot testing should match the snapshot 1`] = `
                         <div>
                             <h1>Triple Star Ranger</h1>
                             <p><b>481</b> Badges,
-                            <b>185 400</b> Points</p>
+                            <b>185 400</b> Points,
+                            <b>45</b> Trails</p>
                         </div>
                     </div>
                     <div class="card-content">

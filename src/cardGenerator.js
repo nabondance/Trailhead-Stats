@@ -283,7 +283,8 @@ function generateHtmlContent(data, inputs, styleTheme) {
                         <div>
                             <h1>${escapeHtml(data.rank)}</h1>
                             <p><b>${escapeHtml(data.nbBadges?.toLocaleString('fr'))}</b> Badge${data.nbBadges > 1 ? 's' : ''},
-                            <b>${escapeHtml(data.points?.toLocaleString('fr'))}</b> Points</p>
+                            <b>${escapeHtml(data.points?.toLocaleString('fr'))}</b> Points,
+                            <b>${escapeHtml(data.trails?.toLocaleString('fr'))}</b> Trail${data.trails > 1 ? 's' : ''}</p>
                         </div>
                     </div>
                     <div class="card-content">

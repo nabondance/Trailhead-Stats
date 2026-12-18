@@ -176,7 +176,8 @@ exports[`golden output: empty profile renders the dark card html 1`] = `
                         <div>
                             <h1>Scout</h1>
                             <p><b>0</b> Badge,
-                            <b>0</b> Points</p>
+                            <b>0</b> Points,
+                            <b>0</b> Trail</p>
                         </div>
                     </div>
                     <div class="card-content">
@@ -352,7 +353,8 @@ exports[`golden output: empty profile renders the light card html 1`] = `
                         <div>
                             <h1>Scout</h1>
                             <p><b>0</b> Badge,
-                            <b>0</b> Points</p>
+                            <b>0</b> Points,
+                            <b>0</b> Trail</p>
                         </div>
                     </div>
                     <div class="card-content">
@@ -587,7 +589,8 @@ exports[`golden output: full profile renders the dark card html 1`] = `
                         <div>
                             <h1>Ranger</h1>
                             <p><b>321</b> Badges,
-                            <b>123 456</b> Points</p>
+                            <b>123 456</b> Points,
+                            <b>42</b> Trails</p>
                         </div>
                     </div>
                     <div class="card-content">
@@ -802,7 +805,8 @@ exports[`golden output: full profile renders the light card html 1`] = `
                         <div>
                             <h1>Ranger</h1>
                             <p><b>321</b> Badges,
-                            <b>123 456</b> Points</p>
+                            <b>123 456</b> Points,
+                            <b>42</b> Trails</p>
                         </div>
                     </div>
                     <div class="card-content">

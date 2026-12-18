@@ -418,6 +418,7 @@ describe('cardGenerator Tests', () => {
           rankIcon: evil,
           nbBadges: evil,
           points: evil,
+          trails: evil,
           lastBadge: evil,
           lastEarnedStamp: evil,
           skillPointsDetails: [{ name: evil, points: evil }],
