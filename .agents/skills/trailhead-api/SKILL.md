@@ -45,6 +45,10 @@ ever returned.
   absent. Not retried.
 - **Pagination:** a failed page fails the whole fetch, and a cursor that does
   not advance throws.
+- **Cancellation:** every fetcher takes an optional `AbortSignal`. `run()`
+  shares one per run and aborts it on the first failure, so the other fetches
+  stop their request, retry wait and paging without warnings, and that first
+  failure is the error reported.
 
 ## Debugging
 
