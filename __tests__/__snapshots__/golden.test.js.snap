@@ -43,7 +43,7 @@ exports[`golden output: empty profile renders the dark card html 1`] = `
   body {
     font-family: Arial, sans-serif;
     font-size: 20px;
-    background-color: var(--color-background);
+    background-color: transparent;
     color: var(--color-text);
     display: flex;
     justify-content: center;
@@ -53,7 +53,7 @@ exports[`golden output: empty profile renders the dark card html 1`] = `
   }
   .card {
     background-color: var(--color-background);
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 20px;
     width: 800px;
   }
@@ -219,7 +219,7 @@ exports[`golden output: empty profile renders the light card html 1`] = `
   body {
     font-family: Arial, sans-serif;
     font-size: 20px;
-    background-color: var(--color-background);
+    background-color: transparent;
     color: var(--color-text);
     display: flex;
     justify-content: center;
@@ -229,7 +229,7 @@ exports[`golden output: empty profile renders the light card html 1`] = `
   }
   .card {
     background-color: var(--color-background);
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 20px;
     width: 800px;
   }
@@ -454,7 +454,7 @@ exports[`golden output: full profile renders the dark card html 1`] = `
   body {
     font-family: Arial, sans-serif;
     font-size: 20px;
-    background-color: var(--color-background);
+    background-color: transparent;
     color: var(--color-text);
     display: flex;
     justify-content: center;
@@ -464,7 +464,7 @@ exports[`golden output: full profile renders the dark card html 1`] = `
   }
   .card {
     background-color: var(--color-background);
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 20px;
     width: 800px;
   }
@@ -669,7 +669,7 @@ exports[`golden output: full profile renders the light card html 1`] = `
   body {
     font-family: Arial, sans-serif;
     font-size: 20px;
-    background-color: var(--color-background);
+    background-color: transparent;
     color: var(--color-text);
     display: flex;
     justify-content: center;
@@ -679,7 +679,7 @@ exports[`golden output: full profile renders the light card html 1`] = `
   }
   .card {
     background-color: var(--color-background);
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 20px;
     width: 800px;
   }
