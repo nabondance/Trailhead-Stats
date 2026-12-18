@@ -134,6 +134,15 @@ function originUrls() {
     .filter(Boolean)
 }
 
+// `git ls-remote` and `git fetch` use the fetch URLs, which can differ.
+function originFetchAndPushUrls() {
+  const fetchUrls = git('remote', ['remote', 'get-url', '--all', 'origin'])
+    .split('\n')
+    .map(url => url.trim())
+    .filter(Boolean)
+  return [...new Set([...fetchUrls, ...originUrls()])]
+}
+
 // Git traces would write the Authorization header to a file or the log.
 function withoutGitTraces(env) {
   return Object.fromEntries(
@@ -217,14 +226,14 @@ function assertEnvConfigSupported() {
 }
 
 // An injected token must not go through a connection that skips TLS checks.
-function assertTlsVerified() {
+function assertTlsVerified(urls) {
   const refuse = source => {
     throw new Error(
       `refusing to send the token with TLS verification disabled (${source})`
     )
   }
   if ('GIT_SSL_NO_VERIFY' in process.env) refuse('GIT_SSL_NO_VERIFY')
-  for (const origin of originUrls()) {
+  for (const origin of urls) {
     // The value that applies to this remote, whatever other hosts are set to.
     let verify = ''
     try {
@@ -285,8 +294,8 @@ function assertNotLfs(paths) {
 // actions/checkout persisted credentials (including a PAT given to checkout);
 // else a GITHUB_TOKEN set in the step env, as v2 used it. An explicit token
 // that cannot apply is an error; an env token is just left unused.
-function pushToken(token) {
-  const problem = originUrls().map(tokenProblem).find(Boolean)
+function pushToken(token, urls) {
+  const problem = urls.map(tokenProblem).find(Boolean)
   if (token) {
     if (problem) throw new Error(problem)
     return token
@@ -298,12 +307,13 @@ function pushToken(token) {
 // A token replaces any persisted Authorization header: an empty value resets
 // git's header list, then ours is added. Passed through the environment, so it
 // never shows up in a command line or an error. Hooks are disabled for the
-// whole commit and push, since they could reach the token.
-function pushAuth(inputToken) {
-  const token = pushToken(inputToken)
+// whole commit and push, since they could reach the token. Every URL the
+// token may go to is checked: the push URLs by default.
+function pushAuth(inputToken, urls = originUrls()) {
+  const token = pushToken(inputToken, urls)
   if (!token) return { env: process.env, secrets: [], noHooks: [] }
   assertEnvConfigSupported()
-  assertTlsVerified()
+  assertTlsVerified(urls)
   const basic = Buffer.from(`x-access-token:${token}`).toString('base64')
   core.setSecret(token)
   core.setSecret(basic)
@@ -427,7 +437,7 @@ function switchToBranch(branch, token = '') {
         'the workspace has uncommitted changes to tracked files. Commit or discard them before this step: the original checkout is restored afterwards'
       )
     }
-    const auth = pushAuth(token)
+    const auth = pushAuth(token, originFetchAndPushUrls())
     if (!remoteHasBranch(ref, auth)) {
       throw new Error(
         `branch ${branch} does not exist on origin. Create it first: this action never creates a branch`

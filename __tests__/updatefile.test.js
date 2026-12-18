@@ -1076,6 +1076,90 @@ describe('switchToBranch', () => {
     expect(head()).toBe('stats')
   })
 
+  describe('when the fetch URL differs from the push URL', () => {
+    const token = 'ghs_secret123'
+    const networkCalls = spy =>
+      spy.mock.calls.filter(
+        ([, args]) => args.includes('ls-remote') || args.includes('fetch')
+      )
+
+    beforeEach(() => {
+      seedRemoteBranch('stats', { 'README.md': STATS_README })
+      run(
+        ws,
+        'remote',
+        'set-url',
+        '--push',
+        'origin',
+        'https://github.com/o/r.git'
+      )
+    })
+
+    it.each([
+      [
+        'http://github.com/o/r.git',
+        'the token input only works with an HTTPS remote, but origin uses plain HTTP'
+      ],
+      [
+        'https://elsewhere.example.com/o/r.git',
+        'the token input only applies to https://github.com, but origin is on another host'
+      ]
+    ])('refuses the token for a fetch URL %s', (url, message) => {
+      run(ws, 'remote', 'set-url', 'origin', url)
+      const spy = jest.spyOn(childProcess, 'execFileSync')
+
+      expect(() => switchToBranch('stats', token)).toThrow(
+        `Error switching to branch stats: ${message}`
+      )
+      expect(networkCalls(spy)).toEqual([])
+      spy.mockRestore()
+      expect(head()).toBe('main')
+    })
+
+    it('refuses the token when TLS is off for the fetch URL only', () => {
+      // Same host, but sslVerify is off for the fetch URL's path only.
+      run(ws, 'remote', 'set-url', 'origin', 'https://github.com/o/fetch.git')
+      run(
+        ws,
+        'config',
+        'http.https://github.com/o/fetch.git.sslVerify',
+        'false'
+      )
+      const spy = jest.spyOn(childProcess, 'execFileSync')
+
+      expect(() => switchToBranch('stats', token)).toThrow(
+        'Error switching to branch stats: refusing to send the token with TLS verification disabled (http.sslVerify)'
+      )
+      expect(networkCalls(spy)).toEqual([])
+      spy.mockRestore()
+    })
+
+    it('leaves an env token unused when the fetch URL does not qualify', () => {
+      // The fetch URL is the local bare remote: no header may go there.
+      run(ws, 'remote', 'set-url', 'origin', remote)
+      run(
+        ws,
+        'remote',
+        'set-url',
+        '--push',
+        'origin',
+        'https://github.com/o/r.git'
+      )
+      process.env.GITHUB_TOKEN = token
+      const spy = jest.spyOn(childProcess, 'execFileSync')
+
+      switchToBranch('stats')()
+
+      const calls = networkCalls(spy)
+      spy.mockRestore()
+      expect(calls).toHaveLength(2)
+      for (const [, , options] of calls) {
+        expect(JSON.stringify(options.env)).not.toContain('extraheader')
+      }
+      expect(core.setSecret).not.toHaveBeenCalled()
+    })
+  })
+
   it('does not take a branch whose name only ends like the input', () => {
     seedRemoteBranch('feature/stats', { 'README.md': STATS_README })
 
