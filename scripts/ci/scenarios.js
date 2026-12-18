@@ -82,6 +82,13 @@ const SCENARIOS = [
     inputs: { 'show-skill-number': '2' }
   },
   {
+    id: 'skill-number-1',
+    title: 'Top skill only',
+    profile: 'full',
+    theme: 'light',
+    inputs: { 'show-skill-number': '1' }
+  },
+  {
     id: 'colors-hash',
     title: 'Custom skill colors with #',
     profile: 'full',

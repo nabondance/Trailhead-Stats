@@ -315,4 +315,36 @@ describe('Validators', () => {
       expect(gitAccepts).toBe(valid.includes(name))
     })
   })
+
+  describe('validateSingleLineField', () => {
+    it('returns the trimmed value', () => {
+      expect(
+        validators.validateSingleLineField(' msg ', 'Test Field', 10)
+      ).toBe('msg')
+    })
+
+    it('rejects a non-string value', () => {
+      expect(() =>
+        validators.validateSingleLineField(1, 'Test Field', 10)
+      ).toThrow('Test Field must be a string')
+    })
+
+    it('rejects an empty value after trim', () => {
+      expect(() =>
+        validators.validateSingleLineField(' \n ', 'Test Field', 10)
+      ).toThrow('Test Field must not be empty.')
+    })
+
+    it('rejects a line break inside the value', () => {
+      expect(() =>
+        validators.validateSingleLineField('a\nb', 'Test Field', 10)
+      ).toThrow('Test Field must be a single line')
+    })
+
+    it('rejects a value over the max length', () => {
+      expect(() =>
+        validators.validateSingleLineField('abcd', 'Test Field', 3)
+      ).toThrow('Test Field must be at most 3 characters, got 4.')
+    })
+  })
 })

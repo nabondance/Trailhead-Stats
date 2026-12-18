@@ -99,13 +99,40 @@ describe('run', () => {
       'README.md',
       expect.stringContaining('Rank')
     )
-    // Text mode commits the display file only, with the token input.
+    // Text mode commits the display file only, with the token input and the
+    // default commit message.
     expect(updateFile.pushUpdatedFile).toHaveBeenCalledWith(
       'README.md',
       [],
-      'gh-token'
+      'gh-token',
+      'Update Trailhead Stats in {file}'
     )
     expect(core.setOutput).toHaveBeenCalledWith('stats', expect.any(String))
+  })
+
+  it('commits with the commit-message input', async () => {
+    setInputs({ 'commit-message': '  chore: stats for {file}  ' })
+
+    await main.run()
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    expect(updateFile.pushUpdatedFile).toHaveBeenCalledWith(
+      'README.md',
+      [],
+      'gh-token',
+      'chore: stats for {file}'
+    )
+  })
+
+  it('writes nothing when commit-message has a line break', async () => {
+    setInputs({ 'commit-message': 'one\ntwo' })
+
+    await main.run()
+
+    expect(core.setFailed).toHaveBeenCalledWith(
+      expect.stringContaining('commit-message must be a single line')
+    )
+    expectNothingWritten()
   })
 
   it('renders a card without writing when output-only is set', async () => {
@@ -128,7 +155,8 @@ describe('run', () => {
     expect(updateFile.pushUpdatedFile).toHaveBeenCalledWith(
       'README.md',
       ['images/TScard-light.png', 'images/TScard-dark.png'],
-      'gh-token'
+      'gh-token',
+      'Update Trailhead Stats in {file}'
     )
   })
 
@@ -185,7 +213,10 @@ describe('run', () => {
 
     // All seven calls are in flight while none has resolved yet.
     for (const name of FETCHERS) {
-      expect(getStats[name]).toHaveBeenCalledWith('thUsername')
+      expect(getStats[name]).toHaveBeenCalledWith(
+        'thUsername',
+        expect.any(AbortSignal)
+      )
     }
     expect(updateFile.updateStatsOnFile).not.toHaveBeenCalled()
 
@@ -217,6 +248,74 @@ describe('run', () => {
       expectNothingWritten()
     }
   )
+
+  it('passes every fetch one signal that stays open on success', async () => {
+    setInputs()
+
+    await main.run()
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    const signals = FETCHERS.map(name => getStats[name].mock.calls[0][1])
+    expect(signals[0]).toBeInstanceOf(AbortSignal)
+    expect(new Set(signals).size).toBe(1)
+    expect(signals[0].aborted).toBe(false)
+  })
+
+  it.each(FETCHERS)(
+    'aborts the other fetches and reports the failure of %s',
+    async name => {
+      setInputs()
+      // The others end only when aborted, rejecting with the AbortError.
+      FETCHERS.forEach(other =>
+        getStats[other].mockImplementation(
+          (_username, signal) =>
+            new Promise((_resolve, reject) => {
+              signal.addEventListener('abort', () => reject(signal.reason))
+            })
+        )
+      )
+      getStats[name].mockRejectedValue(
+        new Error('Could not fetch Trailhead data: boom')
+      )
+
+      await main.run()
+
+      for (const other of FETCHERS) {
+        expect(getStats[other].mock.calls[0][1].aborted).toBe(true)
+      }
+      expect(core.setFailed).toHaveBeenCalledTimes(1)
+      expect(core.setFailed).toHaveBeenCalledWith(
+        'Could not fetch Trailhead data: boom'
+      )
+      expectNothingWritten()
+    }
+  )
+
+  it('reports the first failure, not one that follows the abort', async () => {
+    setInputs()
+    // Every other fetch fails as soon as it is aborted, with its own error.
+    FETCHERS.forEach(other =>
+      getStats[other].mockImplementation(
+        (_username, signal) =>
+          new Promise((_resolve, reject) => {
+            signal.addEventListener('abort', () =>
+              reject(new Error(`${other} failed after the abort`))
+            )
+          })
+      )
+    )
+    getStats.fetchTrailblazerSkillsInfo.mockRejectedValue(
+      new Error('Could not fetch Trailhead skills: boom')
+    )
+
+    await main.run()
+
+    expect(core.setFailed).toHaveBeenCalledTimes(1)
+    expect(core.setFailed).toHaveBeenCalledWith(
+      'Could not fetch Trailhead skills: boom'
+    )
+    expectNothingWritten()
+  })
 
   it('writes nothing when the rank stats are null', async () => {
     setInputs()

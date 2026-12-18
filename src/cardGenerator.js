@@ -8,6 +8,7 @@ const {
   getSkillBackgroundColor
 } = require('./cardCss')
 const { escapeHtml } = require('./escape')
+const { resolveBrowserPath } = require('./browserPath')
 
 const CARD_THEMES = ['light', 'dark']
 
@@ -97,8 +98,10 @@ async function createCardAsPng(htmlContent, outputPath) {
 
   // Launch a headless browser. Cold Chromium starts on shared runners can
   // exceed puppeteer's 30 s default, so allow longer and retry once.
+  const executablePath = resolveBrowserPath()
+  core.debug(`Browser: ${executablePath}`)
   const launchOptions = {
-    executablePath: '/usr/bin/chromium-browser',
+    executablePath,
     args: ['--no-sandbox', '--disable-setuid-sandbox'],
     timeout: 90000
   }
@@ -138,10 +141,13 @@ async function createCardAsPng(htmlContent, outputPath) {
     const cardSelector = '.card'
     const card = await page.$(cardSelector)
     if (!card) throw new Error(`${cardSelector} not found in the card HTML`)
-    // Scrolling into view waits on a page script, and scripts are disabled
+    // Scrolling into view waits on a page script, and scripts are disabled.
+    // The page background is transparent and omitted, so the card's rounded
+    // corners stay transparent in the PNG.
     await card.screenshot({
       path: outputPath,
       type: 'png',
+      omitBackground: true,
       scrollIntoView: false
     })
   } finally {
@@ -173,8 +179,9 @@ function generateHtmlContent(data, inputs, styleTheme) {
     const thresholds = calculateThresholds(topSkills)
 
     // Calculate logarithmic values and normalize them
-    const logMin = Math.log(minSkillPoints)
-    const logMax = Math.log(maxSkillPoints)
+    const logMin = logPoints(minSkillPoints)
+    const logMax = logPoints(maxSkillPoints)
+    const logRange = logMax - logMin
     const minWidth = 200
     const maxWidth = 800
 
@@ -186,10 +193,14 @@ function generateHtmlContent(data, inputs, styleTheme) {
     skillsBarChartHtml += '<div class="skills-bar-chart">'
     skillsBarChartHtml += topSkills
       .map(skill => {
-        const logValue = Math.log(skill.points)
+        // With no range (one skill shown, or equal points) every bar is a
+        // top skill, so it gets the full width.
         const normalizedWidth =
-          minWidth +
-          ((logValue - logMin) / (logMax - logMin)) * (maxWidth - minWidth)
+          logRange > 0
+            ? minWidth +
+              ((logPoints(skill.points) - logMin) / logRange) *
+                (maxWidth - minWidth)
+            : maxWidth
 
         // Use dynamic color based on thresholds
         const skillColor = getSkillBackgroundColor(
@@ -272,7 +283,8 @@ function generateHtmlContent(data, inputs, styleTheme) {
                         <div>
                             <h1>${escapeHtml(data.rank)}</h1>
                             <p><b>${escapeHtml(data.nbBadges?.toLocaleString('fr'))}</b> Badge${data.nbBadges > 1 ? 's' : ''},
-                            <b>${escapeHtml(data.points?.toLocaleString('fr'))}</b> Points</p>
+                            <b>${escapeHtml(data.points?.toLocaleString('fr'))}</b> Points,
+                            <b>${escapeHtml(data.trails?.toLocaleString('fr'))}</b> Trail${data.trails > 1 ? 's' : ''}</p>
                         </div>
                     </div>
                     <div class="card-content">
@@ -300,12 +312,22 @@ function generateHtmlContent(data, inputs, styleTheme) {
   return htmlContent
 }
 
+// Log of skill points for the bar scale. A skill with 0 points counts as 1, so
+// its log stays finite and it is drawn as the smallest bar.
+function logPoints(points) {
+  return Math.log(Math.max(points, 1))
+}
+
 function calculateThresholds(topSkills) {
-  const points = topSkills.map(skill => skill.points)
-  const logPoints = points.map(point => Math.log(point))
-  const maxLogPoints = Math.max(...logPoints)
-  const minLogPoints = Math.min(...logPoints)
+  const logs = topSkills.map(skill => logPoints(skill.points))
+  const maxLogPoints = Math.max(...logs)
+  const minLogPoints = Math.min(...logs)
   const logRange = maxLogPoints - minLogPoints
+  // With no range every shown skill is a top skill, so all get the high color
+  // (exp(log(x)) is not always exactly x, which made the color unpredictable).
+  if (!(logRange > 0)) {
+    return { threshold1: -Infinity, threshold2: -Infinity }
+  }
   const threshold1 = Math.exp(minLogPoints + logRange / 3)
   const threshold2 = Math.exp(minLogPoints + (2 * logRange) / 3)
   return { threshold1, threshold2 }

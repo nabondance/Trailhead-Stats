@@ -1,29 +1,12 @@
 // Renders card HTML to PNG the way src/cardGenerator.js createCardAsPng does
 // (scripts off, only Trailhead and data: images load), but with one browser
 // for many cards and a record of anything the page complained about.
-const fs = require('fs')
 const puppeteer = require('puppeteer-core')
 const { isAllowedImageUrl } = require('../../../src/cardGenerator')
-
-const CHROME_CANDIDATES = [
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/usr/bin/chromium-browser',
-  '/usr/bin/chromium',
-  '/usr/bin/google-chrome',
-  '/opt/homebrew/bin/chromium'
-]
-
-function findBrowser(env = process.env, exists = fs.existsSync) {
-  return [env.CHROME_PATH, ...CHROME_CANDIDATES].find(
-    file => file && exists(file)
-  )
-}
+const { findBrowser, resolveBrowserPath } = require('../../../src/browserPath')
 
 async function launchBrowser() {
-  const executablePath = findBrowser()
-  if (!executablePath) {
-    throw new Error('No Chrome found. Set CHROME_PATH to a Chrome binary.')
-  }
+  const executablePath = resolveBrowserPath()
   return puppeteer.launch({
     executablePath,
     args:
@@ -82,7 +65,12 @@ async function renderCardPng(browser, html, file, { timeout = 60000 } = {}) {
     const card = await page.$('.card')
     if (!card) throw new Error('.card not found in the card HTML')
     const box = await card.boundingBox()
-    await card.screenshot({ path: file, type: 'png', scrollIntoView: false })
+    await card.screenshot({
+      path: file,
+      type: 'png',
+      omitBackground: true,
+      scrollIntoView: false
+    })
     return {
       width: Math.round(box.width),
       height: Math.round(box.height),

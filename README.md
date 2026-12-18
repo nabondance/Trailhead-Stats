@@ -91,19 +91,35 @@ daily. It is also available as a file to copy:
 
 ## Inputs
 
-| Input Name           | Kind       | Description                                                                                          | Default     |
-| -------------------- | ---------- | ---------------------------------------------------------------------------------------------------- | ----------- |
-| `trailhead-username` | Required   | The username on Trailhead.                                                                           | `username`  |
-| `display-file`       | Config     | The file to update for displaying the Trailhead stats.                                               | `README.md` |
-| `file-format`        | Config     | Format of the file. Options: `md`, `html`.                                                           | `md`        |
-| `card-path`          | Config     | Folder path to save the card                                                                         | `images`    |
-| `display-type`       | Preference | The type of display output. Options: `text`, `card`, `output`.                                       | `text`      |
-| `dark-style`         | Preference | The kind of dark theme. Options: `dimmed`, `dark`, `high-contrast`                                   | `dimmed`    |
-| `show-*`             | Preference | On a card, customize the element. See Card Display customization.                                    |             |
-| `output-only`        | Debug      | Set to true to only output without modifying the file.                                               | `false`     |
-| `no-commit`          | Debug      | Set to true to not commit the modification.                                                          | `false`     |
-| `token`              | Config     | Token used to push. Empty uses the `actions/checkout` credentials; set a PAT for a protected branch. |             |
-| `branch`             | Config     | Existing branch to commit to, instead of the checked out one. See Writing to another branch.         |             |
+| Input Name           | Kind       | Description                                                                                          | Default                            |
+| -------------------- | ---------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `trailhead-username` | Required   | The username on Trailhead.                                                                           | `username`                         |
+| `display-file`       | Config     | The file to update for displaying the Trailhead stats.                                               | `README.md`                        |
+| `file-format`        | Config     | Format of the file. Options: `md`, `html`.                                                           | `md`                               |
+| `card-path`          | Config     | Folder path to save the card                                                                         | `images`                           |
+| `display-type`       | Preference | The type of display output. Options: `text`, `card`, `output`.                                       | `text`                             |
+| `dark-style`         | Preference | The kind of dark theme. Options: `dimmed`, `dark`, `high-contrast`                                   | `dimmed`                           |
+| `show-*`             | Preference | On a card, customize the element. See Card Display customization.                                    |                                    |
+| `output-only`        | Debug      | Set to true to only output without modifying the file.                                               | `false`                            |
+| `no-commit`          | Debug      | Set to true to not commit the modification.                                                          | `false`                            |
+| `token`              | Config     | Token used to push. Empty uses the `actions/checkout` credentials; set a PAT for a protected branch. |                                    |
+| `commit-message`     | Config     | Message of the commit. `{file}` is replaced with the display file path. See Commit message.          | `Update Trailhead Stats in {file}` |
+| `branch`             | Config     | Existing branch to commit to, instead of the checked out one. See Writing to another branch.         |                                    |
+
+### Commit message
+
+`commit-message` sets the message of the commit that updates your file. The
+`{file}` placeholder is replaced with the path of `display-file`, relative to
+the repository, so the default gives `Update Trailhead Stats in README.md`.
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  commit-message: 'docs: refresh Trailhead stats in {file}'
+```
+
+The message must be a single line (no line breaks or control characters) of at
+most 256 characters. Leading and trailing spaces are trimmed.
 
 ### Writing to another branch
 
@@ -224,6 +240,34 @@ Theses features doesn't require any configuration, they are fully automatic
   the user.
 - If all the custom skill colors aren't set, it will use the specified theme or
   default theme if none.
+
+### Card browser
+
+From v3, the card is rendered by a headless Chrome or Chromium found on the
+runner. On `ubuntu-latest` there is nothing to set up. The action uses the first
+of:
+
+1. the `PUPPETEER_EXECUTABLE_PATH` environment variable,
+2. the `CHROME_PATH` environment variable,
+3. the first existing usual install path: `/usr/bin/chromium-browser`,
+   `/usr/bin/chromium`, `/usr/bin/google-chrome`,
+   `/usr/bin/google-chrome-stable`, then the default macOS and Windows Chrome
+   locations.
+
+A variable pointing at a missing file, a folder or a non-executable file is
+skipped. If no browser is found, the step fails with the list of paths tried. On
+another runner, install Chrome and point the action at it:
+
+```yaml
+- uses: browser-actions/setup-chrome@v1
+  id: setup-chrome
+- uses: nabondance/trailhead-stats@v3
+  env:
+    CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+  with:
+    trailhead-username: 'your-username'
+    display-type: 'card'
+```
 
 ### Card UI display examples
 

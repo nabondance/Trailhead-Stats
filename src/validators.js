@@ -100,8 +100,31 @@ function validateBranchNameField(field, fieldName) {
   return field
 }
 
+// A one-line text such as a commit message: returned trimmed. Line breaks and
+// other control characters are rejected rather than collapsed, so the result
+// is exactly what the user wrote.
+function validateSingleLineField(field, fieldName, maxLength) {
+  validateStringField(field, fieldName)
+  const value = field.trim()
+  if (value === '') {
+    throw new Error(`${fieldName} must not be empty.`)
+  }
+  if (/[\u0000-\u001f\u007f]/.test(value)) {
+    throw new Error(
+      `${fieldName} must be a single line, without line breaks or control characters.`
+    )
+  }
+  if (value.length > maxLength) {
+    throw new Error(
+      `${fieldName} must be at most ${maxLength} characters, got ${value.length}.`
+    )
+  }
+  return value
+}
+
 module.exports = {
   validateRequiredField,
+  validateSingleLineField,
   validateStringField,
   validateSecretStringField,
   validateIntegerField,

@@ -28,7 +28,25 @@ class TrailheadApiError extends Error {
   }
 }
 
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
+// Waits `ms`, or rejects with the abort reason as soon as `signal` aborts, so
+// a cancelled fetch does not sit out its retry delay.
+function sleep(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason)
+      return
+    }
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(signal.reason)
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
+}
 
 function describeFetchError(error) {
   if (error?.name === 'TimeoutError') {
@@ -63,11 +81,24 @@ function configureProxy(env = process.env) {
 
 let proxyConfigured = false
 
-async function postGraphql(endpoint, query, variables) {
+// `signal` is optional: when it aborts, the request stops and rejects with its
+// reason, which is not retried.
+async function postGraphql(endpoint, query, variables, signal) {
   if (!proxyConfigured) {
     proxyConfigured = true
     configureProxy()
   }
+  // One controller per request, aborted by the timeout or by `signal`. Linked
+  // by hand: AbortSignal.any can lose its link to `signal` once garbage
+  // collected, and then the request would not be cancelled.
+  const controller = new AbortController()
+  const timer = setTimeout(() => {
+    controller.abort(
+      new DOMException('The operation timed out.', 'TimeoutError')
+    )
+  }, retryConfig.timeoutMs)
+  const cancel = () => controller.abort(signal.reason)
+  signal?.addEventListener('abort', cancel, { once: true })
   let body
   try {
     // The timeout covers the response and reading its body.
@@ -75,7 +106,7 @@ async function postGraphql(endpoint, query, variables) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query, variables }),
-      signal: AbortSignal.timeout(retryConfig.timeoutMs)
+      signal: controller.signal
     })
     if (!response.ok) {
       response.body?.cancel().catch(() => {})
@@ -89,9 +120,13 @@ async function postGraphql(endpoint, query, variables) {
     }
     body = await response.json()
   } catch (error) {
+    if (signal?.aborted) throw signal.reason
     if (error instanceof TrailheadApiError) throw error
     // Network errors, timeouts and unparsable bodies are all retried.
     throw new TrailheadApiError(`request failed: ${describeFetchError(error)}`)
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', cancel)
   }
 
   // GraphQL errors come back with HTTP 200, so they need their own check.
@@ -114,12 +149,24 @@ async function postGraphql(endpoint, query, variables) {
 
 // One request, retried with backoff. `validate` throws when the payload is
 // incomplete (for example `trailheadStats: null`) and returns what to keep.
-async function request(label, username, endpoint, query, variables, validate) {
+// Once `signal` aborts, it stops quietly: no further attempt, wait or warning,
+// and it rejects with the abort reason.
+async function request(
+  label,
+  username,
+  endpoint,
+  query,
+  variables,
+  validate,
+  signal
+) {
   const attempts = retryConfig.delaysMs.length + 1
   for (let attempt = 1; ; attempt++) {
+    signal?.throwIfAborted()
     try {
-      return validate(await postGraphql(endpoint, query, variables))
+      return validate(await postGraphql(endpoint, query, variables, signal))
     } catch (error) {
+      if (signal?.aborted) throw signal.reason
       if (error.retryable === false || attempt >= attempts) {
         const tries = attempt > 1 ? ` after ${attempt} attempts` : ''
         throw new Error(
@@ -130,7 +177,7 @@ async function request(label, username, endpoint, query, variables, validate) {
       core.warning(
         `Trailhead ${label} for "${username}": ${error.message}. Retrying in ${delay} ms (${attempt + 1}/${attempts}).`
       )
-      await sleep(delay)
+      await sleep(delay, signal)
     }
   }
 }
@@ -178,7 +225,9 @@ async function fetchAllPages(fetchPage) {
   return { first, edges, pageInfo }
 }
 
-async function fetchTrailblazerRankInfo(trailheadUsername) {
+// Every fetcher takes an optional AbortSignal. Aborting it cancels the
+// request in flight, any retry wait and the remaining pages.
+async function fetchTrailblazerRankInfo(trailheadUsername, signal) {
   const data = await request(
     'rank',
     trailheadUsername,
@@ -190,12 +239,13 @@ async function fetchTrailblazerRankInfo(trailheadUsername) {
       if (!stats) throw incomplete('trailheadStats')
       if (!stats.rank?.title) throw incomplete('trailheadStats.rank')
       return payload
-    }
+    },
+    signal
   )
   return { data }
 }
 
-async function fetchAwards(trailheadUsername, label, filter) {
+async function fetchAwards(trailheadUsername, label, filter, signal) {
   const { first, edges, pageInfo } = await fetchAllPages(after =>
     request(
       label,
@@ -214,7 +264,8 @@ async function fetchAwards(trailheadUsername, label, filter) {
         if (!profile.trailheadStats) throw incomplete('trailheadStats')
         if (!hasPage(profile.earnedAwards)) throw incomplete('earnedAwards')
         return { profile, connection: profile.earnedAwards }
-      }
+      },
+      signal
     )
   )
   return {
@@ -228,19 +279,19 @@ async function fetchAwards(trailheadUsername, label, filter) {
   }
 }
 
-async function fetchTrailblazerBadgesInfo(trailheadUsername) {
-  return fetchAwards(trailheadUsername, 'badges')
+async function fetchTrailblazerBadgesInfo(trailheadUsername, signal) {
+  return fetchAwards(trailheadUsername, 'badges', undefined, signal)
 }
 
-async function fetchTrailblazerSuperBadgesInfo(trailheadUsername) {
-  return fetchAwards(trailheadUsername, 'superbadges', 'SUPERBADGE')
+async function fetchTrailblazerSuperBadgesInfo(trailheadUsername, signal) {
+  return fetchAwards(trailheadUsername, 'superbadges', 'SUPERBADGE', signal)
 }
 
-async function fetchTrailblazerEventBadgesInfo(trailheadUsername) {
-  return fetchAwards(trailheadUsername, 'event badges', 'EVENT')
+async function fetchTrailblazerEventBadgesInfo(trailheadUsername, signal) {
+  return fetchAwards(trailheadUsername, 'event badges', 'EVENT', signal)
 }
 
-async function fetchTrailblazerCertifsInfo(trailheadUsername) {
+async function fetchTrailblazerCertifsInfo(trailheadUsername, signal) {
   const profile = await request(
     'certifications',
     trailheadUsername,
@@ -253,7 +304,8 @@ async function fetchTrailblazerCertifsInfo(trailheadUsername) {
         throw incomplete('credential.certifications')
       }
       return p
-    }
+    },
+    signal
   )
   return {
     data: {
@@ -271,7 +323,7 @@ async function fetchTrailblazerCertifsInfo(trailheadUsername) {
   }
 }
 
-async function fetchTrailblazerSkillsInfo(trailheadUsername) {
+async function fetchTrailblazerSkillsInfo(trailheadUsername, signal) {
   const profile = await request(
     'skills',
     trailheadUsername,
@@ -282,7 +334,8 @@ async function fetchTrailblazerSkillsInfo(trailheadUsername) {
       const p = publicProfile(payload)
       if (!Array.isArray(p.earnedSkills)) throw incomplete('earnedSkills')
       return p
-    }
+    },
+    signal
   )
   return {
     data: {
@@ -295,7 +348,7 @@ async function fetchTrailblazerSkillsInfo(trailheadUsername) {
   }
 }
 
-async function fetchTrailblazerEarnedStampsInfo(trailheadUsername) {
+async function fetchTrailblazerEarnedStampsInfo(trailheadUsername, signal) {
   const { edges, pageInfo } = await fetchAllPages(after =>
     request(
       'stamps',
@@ -312,7 +365,8 @@ async function fetchTrailblazerEarnedStampsInfo(trailheadUsername) {
       payload => {
         if (!hasPage(payload.earnedStamps)) throw incomplete('earnedStamps')
         return { connection: payload.earnedStamps }
-      }
+      },
+      signal
     )
   )
   return { data: { earnedStamps: { edges, pageInfo } } }

@@ -19,7 +19,7 @@ exports[`cardGenerator Tests Snapshot testing should match the snapshot 1`] = `
   body {
     font-family: Arial, sans-serif;
     font-size: 20px;
-    background-color: var(--color-background);
+    background-color: transparent;
     color: var(--color-text);
     display: flex;
     justify-content: center;
@@ -29,7 +29,7 @@ exports[`cardGenerator Tests Snapshot testing should match the snapshot 1`] = `
   }
   .card {
     background-color: var(--color-background);
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 20px;
     width: 800px;
   }
@@ -152,7 +152,8 @@ exports[`cardGenerator Tests Snapshot testing should match the snapshot 1`] = `
                         <div>
                             <h1>Triple Star Ranger</h1>
                             <p><b>481</b> Badges,
-                            <b>185 400</b> Points</p>
+                            <b>185 400</b> Points,
+                            <b>45</b> Trails</p>
                         </div>
                     </div>
                     <div class="card-content">

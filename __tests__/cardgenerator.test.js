@@ -8,6 +8,7 @@ const {
 } = require('../src/cardGenerator')
 const core = require('@actions/core')
 const puppeteer = require('puppeteer-core')
+const { resolveBrowserPath } = require('../src/browserPath')
 
 // Mocking Puppeteer
 jest.mock('puppeteer-core', () => ({
@@ -30,6 +31,11 @@ jest.mock('puppeteer-core', () => ({
 
 // Mocking @actions/core
 jest.mock('@actions/core')
+
+// The browser path is resolved from the host, so pin it for these tests
+jest.mock('../src/browserPath', () => ({
+  resolveBrowserPath: jest.fn(() => '/usr/bin/chromium-browser')
+}))
 
 // Shaped like puppeteer's TimeoutError, which the mock does not export
 function timeoutError(message) {
@@ -298,6 +304,31 @@ describe('cardGenerator Tests', () => {
       )
     })
 
+    it('launches the resolved browser with the sandbox flags', async () => {
+      puppeteer.launch.mockClear()
+      resolveBrowserPath.mockReturnValueOnce('/opt/chrome/chrome')
+
+      await generateCard(mockData, mockInputs, 'light')
+
+      expect(puppeteer.launch).toHaveBeenCalledWith({
+        executablePath: '/opt/chrome/chrome',
+        args: ['--no-sandbox', '--disable-setuid-sandbox'],
+        timeout: 90000
+      })
+    })
+
+    it('fails without launching when no browser is found', async () => {
+      puppeteer.launch.mockClear()
+      resolveBrowserPath.mockImplementationOnce(() => {
+        throw new Error('No Chrome or Chromium found to render the card.')
+      })
+
+      await expect(generateCard(mockData, mockInputs, 'light')).rejects.toThrow(
+        'No Chrome or Chromium found'
+      )
+      expect(puppeteer.launch).not.toHaveBeenCalled()
+    })
+
     it('retries a timed-out card render once on the same page', async () => {
       core.warning.mockClear()
       const setContent = jest
@@ -321,6 +352,20 @@ describe('cardGenerator Tests', () => {
       expect(core.warning).toHaveBeenCalledWith(
         'Card render timed out, retrying once: Navigation timeout of 90000 ms exceeded'
       )
+    })
+
+    it('screenshots the card without the page background', async () => {
+      const { screenshot } = mockBrowser(jest.fn().mockResolvedValue(null))
+
+      await generateCard(mockData, mockInputs, 'dark')
+
+      // Transparent PNG corners outside the card's border-radius
+      expect(screenshot).toHaveBeenCalledWith({
+        path: 'path/to/TScard-dark.png',
+        type: 'png',
+        omitBackground: true,
+        scrollIntoView: false
+      })
     })
 
     it('does not retry a card render that fails for another reason', async () => {
@@ -373,6 +418,7 @@ describe('cardGenerator Tests', () => {
           rankIcon: evil,
           nbBadges: evil,
           points: evil,
+          trails: evil,
           lastBadge: evil,
           lastEarnedStamp: evil,
           skillPointsDetails: [{ name: evil, points: evil }],
@@ -551,6 +597,7 @@ describe('cardGenerator Tests', () => {
         'show-skill-custom-color-low': '#0000FF',
         'output-only': 'true',
         'no-commit': 'true',
+        'commit-message': 'Update Trailhead Stats in {file}',
         'dark-style': 'dimmed',
         'show-skill': 'visible',
         'show-certification': 'detail',
@@ -580,5 +627,84 @@ describe('cardGenerator Tests', () => {
       }
       expect(html).not.toMatch(/background-color: (FF0000|00FF00);/)
     })
+  })
+})
+
+// A bar width or color computed over a zero point range used to render
+// `width: NaNpx`: one skill shown, or every shown skill with equal points.
+describe('skill bars with a zero point range', () => {
+  const { displayStats } = require('../src/displayStats')
+  const { fixtureInputs, fullProfile } = require('./fixtures/trailhead')
+  const { getSkillColorMap } = require('../src/cardCss')
+
+  const withSkills = earnedSkills =>
+    fullProfile().map(response =>
+      response?.data?.profile?.earnedSkills
+        ? { data: { profile: { earnedSkills } } }
+        : response
+    )
+
+  async function renderBars(profile, inputOverrides = {}) {
+    const inputs = { ...fixtureInputs, ...inputOverrides }
+    const data = await displayStats(
+      { ...inputs, displayType: 'output' },
+      ...profile
+    )
+    const html = generateHtmlContent(data, inputs, 'light')
+    const bars = [
+      ...html.matchAll(
+        /class="skill-bar" style="width: ([^;]*)px; background-color: ([^;]+);/g
+      )
+    ].map(([, width, color]) => ({ width: Number(width), color }))
+    return { html, bars }
+  }
+
+  const high = getSkillColorMap('light', fixtureInputs).get('high')
+
+  it('draws one full-width bar for show-skill-number 1', async () => {
+    const { html, bars } = await renderBars(fullProfile(), {
+      showSkillNumber: 1
+    })
+    expect(html).not.toContain('NaN')
+    expect(bars).toEqual([{ width: 800, color: high }])
+  })
+
+  it('draws one full-width bar for a profile with a single skill', async () => {
+    const { html, bars } = await renderBars(
+      withSkills([{ skill: { name: 'Apex' }, earnedPointsSum: 12000 }])
+    )
+    expect(html).not.toContain('NaN')
+    expect(bars).toEqual([{ width: 800, color: high }])
+  })
+
+  it('draws equal full-width bars when every skill has the same points', async () => {
+    const { html, bars } = await renderBars(
+      withSkills(
+        ['Apex', 'Flow', 'Security'].map(name => ({
+          skill: { name },
+          earnedPointsSum: 12000
+        }))
+      )
+    )
+    expect(html).not.toContain('NaN')
+    expect(bars).toEqual(Array(3).fill({ width: 800, color: high }))
+  })
+
+  it('keeps the log scale between 200 and 800 when skills differ', async () => {
+    const { bars } = await renderBars(fullProfile())
+    expect(bars.map(bar => bar.width)).toEqual([800, expect.any(Number), 200])
+    expect(bars[1].width).toBeGreaterThan(200)
+    expect(bars[1].width).toBeLessThan(800)
+  })
+
+  it('treats a skill with 0 points as the smallest bar', async () => {
+    const { html, bars } = await renderBars(
+      withSkills([
+        { skill: { name: 'Apex' }, earnedPointsSum: 12000 },
+        { skill: { name: 'Flow' }, earnedPointsSum: 0 }
+      ])
+    )
+    expect(html).not.toContain('NaN')
+    expect(bars.map(bar => bar.width)).toEqual([800, 200])
   })
 })

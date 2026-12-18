@@ -18,6 +18,31 @@ const {
 } = require('./getStats')
 
 /**
+ * Runs the fetches concurrently with one shared AbortSignal. The first failure
+ * aborts the others, so they stop retrying and paging, and it is the error
+ * that is thrown, never the AbortErrors that follow it.
+ * @param {Array<(signal: AbortSignal) => Promise<any>>} fetches
+ * @returns {Promise<any[]>} The results, in order.
+ */
+async function fetchAllOrNone(fetches) {
+  const controller = new AbortController()
+  let firstError
+  return Promise.all(
+    fetches.map(async start => {
+      try {
+        return await start(controller.signal)
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          firstError = error
+          controller.abort()
+        }
+        throw firstError
+      }
+    })
+  )
+}
+
+/**
  * The main function for the action.
  * @returns {Promise<void>} Resolves when the action is complete.
  */
@@ -40,14 +65,14 @@ async function run() {
       thCertifs,
       thSkills,
       thEarnedStamps
-    ] = await Promise.all([
-      fetchTrailblazerRankInfo(username),
-      fetchTrailblazerBadgesInfo(username),
-      fetchTrailblazerSuperBadgesInfo(username),
-      fetchTrailblazerEventBadgesInfo(username),
-      fetchTrailblazerCertifsInfo(username),
-      fetchTrailblazerSkillsInfo(username),
-      fetchTrailblazerEarnedStampsInfo(username)
+    ] = await fetchAllOrNone([
+      signal => fetchTrailblazerRankInfo(username, signal),
+      signal => fetchTrailblazerBadgesInfo(username, signal),
+      signal => fetchTrailblazerSuperBadgesInfo(username, signal),
+      signal => fetchTrailblazerEventBadgesInfo(username, signal),
+      signal => fetchTrailblazerCertifsInfo(username, signal),
+      signal => fetchTrailblazerSkillsInfo(username, signal),
+      signal => fetchTrailblazerEarnedStampsInfo(username, signal)
     ])
     core.debug(`All stats received.`)
 
@@ -80,7 +105,8 @@ async function run() {
         pushUpdatedFile(
           inputs.displayFile,
           inputs.displayType === 'card' ? cardFiles(inputs.cardPath) : [],
-          inputs.token
+          inputs.token,
+          inputs.commitMessage
         )
       }
     }

@@ -12,7 +12,6 @@ APPLY_FIXES: none
 # ENABLE:
 
 DISABLE:
-  - COPYPASTE # Disable checks of excessive copy-pastes
   - SPELL # Disable checks of spelling mistakes
 
 # If you use ENABLE_LINTERS variable, all other linters will be disabled by
@@ -25,9 +24,9 @@ DISABLE_LINTERS:
   - MARKDOWN_MARKDOWN_TABLE_FORMATTER # Disable because of conflict with prettier way to handle tables
   - REPOSITORY_SECRETLINT # Disable checks of secrets in repository
   - REPOSITORY_TRIVY # Disable because of low warning on deps
+  - REPOSITORY_GRYPE # osv-scanner finds the same lockfile vulnerabilities, and grype downloads its database on every run (~100s)
   - REPOSITORY_DEVSKIM # Disable because
   - JAVASCRIPT_STANDARD # Disable because of conflict with prettier
-  - REPOSITORY_TRUFFLEHOG # Disable because of symlink issues
 
 # JavaScript configuration
 JAVASCRIPT_ES_FILTER_REGEX_EXCLUDE: '(dist)' # Filter out files to lint

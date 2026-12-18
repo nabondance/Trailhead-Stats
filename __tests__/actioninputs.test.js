@@ -29,6 +29,7 @@ describe('Input Validation Tests', () => {
     inputs.noCommit = false
     inputs.token = ''
     inputs.branch = ''
+    inputs.commitMessage = 'Update Trailhead Stats in {file}'
     inputs.darkStyle = 'dimmed'
     inputs.showSkill = 'visible'
     inputs.showCertification = 'detail'
@@ -409,6 +410,58 @@ describe('Input Validation Tests', () => {
     })
   })
 
+  describe('validateCommitMessage', () => {
+    it('keeps the default message', () => {
+      inputs.validateCommitMessage()
+      expect(inputs.commitMessage).toBe('Update Trailhead Stats in {file}')
+    })
+
+    it('trims the message', () => {
+      inputs.commitMessage = '  chore: stats  '
+      inputs.validateCommitMessage()
+      expect(inputs.commitMessage).toBe('chore: stats')
+    })
+
+    it.each(['', '   '])('rejects an empty message (%j)', message => {
+      inputs.commitMessage = message
+      expect(() => inputs.validateCommitMessage()).toThrow(
+        'commit-message must not be empty.'
+      )
+    })
+
+    it.each(['one\ntwo', 'one\r\ntwo', 'one\rtwo', 'tab\there', 'nul\u0000'])(
+      'rejects a multi-line or control character message (%j)',
+      message => {
+        inputs.commitMessage = message
+        expect(() => inputs.validateCommitMessage()).toThrow(
+          'commit-message must be a single line'
+        )
+      }
+    )
+
+    it('accepts 256 characters and rejects 257', () => {
+      inputs.commitMessage = 'a'.repeat(256)
+      expect(() => inputs.validateCommitMessage()).not.toThrow()
+      inputs.commitMessage = 'a'.repeat(257)
+      expect(() => inputs.validateCommitMessage()).toThrow(
+        'commit-message must be at most 256 characters, got 257.'
+      )
+    })
+
+    it.each([
+      '--amend',
+      '-m x',
+      `it's "quoted"`,
+      '$(touch pwned)',
+      '`touch pwned`',
+      '; rm -rf / #'
+    ])('accepts an injection-shaped message as plain text (%s)', message => {
+      inputs.commitMessage = message
+      inputs.validateCommitMessage()
+      expect(inputs.commitMessage).toBe(message)
+    })
+  })
+
   // Tests for darkStyle
   describe('validateDarkStyle', () => {
     it('should throw an error if darkStyle is not a valid value', () => {
@@ -784,6 +837,14 @@ describe('Input Validation Tests', () => {
 
       expect(() => inputs.validateInputs()).toThrow(
         'Error during inputs validation: no-commit must be a boolean, got string: notABoolean'
+      )
+    })
+
+    it('should throw for a multi-line commit-message', () => {
+      inputs.commitMessage = 'one\ntwo'
+
+      expect(() => inputs.validateInputs()).toThrow(
+        'Error during inputs validation: commit-message must be a single line'
       )
     })
 
