@@ -71,7 +71,7 @@
   },
   "dependencies": {
     "@actions/core": "^2.0.3",
-    "puppeteer-core": "^26.1.0"
+    "puppeteer-core": "^26.3.0"
   },
   "devDependencies": {
     "@babel/core": "^7.29.17",
