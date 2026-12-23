@@ -1,0 +1,104 @@
+# Counts the repositories that use this action and stores the result for the
+# "used by" badge of the README. GitHub has no API for this count, so it is
+# read from the public dependents page. shields.io reads `used-by.json` on the
+# orphan `badges` branch, which keeps these commits out of main. If the page
+# cannot be read, the run fails and the badge keeps its last value.
+---
+name: Used by badge
+
+on: # yamllint disable-line
+  schedule:
+    - cron: '43 5 * * 1'
+  workflow_dispatch:
+  # The first run on main creates the `badges` branch.
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/used-by-badge.yml
+      - scripts/ci/used-by-badge.js
+  # Only counts, never publishes.
+  pull_request:
+    paths:
+      - .github/workflows/used-by-badge.yml
+      - scripts/ci/used-by-badge.js
+
+permissions: {}
+
+jobs:
+  count:
+    name: Count repositories
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      badge: ${{ steps.count.outputs.badge }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: Read the dependents page
+        id: count
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          badge="$(node scripts/ci/used-by-badge.js "$REPO")"
+          echo "$badge"
+          echo "badge=$badge" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish the badge
+    needs: count
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: used-by-badge-publish
+      cancel-in-progress: false
+
+    steps:
+      - name: Commit the count to the badges branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: badges
+          FILE: used-by.json
+          BADGE: ${{ needs.count.outputs.badge }}
+        run: |
+          set -euo pipefail
+          tree="$(jq -n --arg path "$FILE" --arg content "$BADGE" \
+            '{tree: [{path: $path, mode: "100644", type: "blob", content: $content}]}' \
+            | gh api "repos/$REPO/git/trees" --input - --jq .sha)"
+          parent="$(gh api "repos/$REPO/git/matching-refs/heads/$BRANCH" \
+            --jq ".[] | select(.ref == \"refs/heads/$BRANCH\") | .object.sha")"
+          message="$(jq -r '"Used by \(.message)"' <<< "$BADGE")"
+          if [ -z "$parent" ]; then
+            commit="$(gh api "repos/$REPO/git/commits" \
+              -f "message=$message" -f "tree=$tree" --jq .sha)"
+            gh api "repos/$REPO/git/refs" \
+              -f "ref=refs/heads/$BRANCH" -f "sha=$commit" --silent
+          else
+            current="$(gh api "repos/$REPO/git/commits/$parent" --jq .tree.sha)"
+            if [ "$current" = "$tree" ]; then
+              echo "The count has not changed."
+              exit 0
+            fi
+            commit="$(gh api "repos/$REPO/git/commits" -f "message=$message" \
+              -f "tree=$tree" -f "parents[]=$parent" --jq .sha)"
+            gh api -X PATCH "repos/$REPO/git/refs/heads/$BRANCH" \
+              -f "sha=$commit" --silent
+          fi
+          echo "$message ($commit)."

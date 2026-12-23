@@ -4,6 +4,7 @@
 [![MegaLinter](https://github.com/nabondance/Trailhead-Stats/actions/workflows/mega-linter.yml/badge.svg)](https://github.com/nabondance/Trailhead-Stats/actions/workflows/mega-linter.yml)
 ![CI](https://github.com/nabondance/Trailhead-Stats/actions/workflows/ci.yml/badge.svg)
 [![codecov](https://codecov.io/gh/nabondance/Trailhead-Stats/branch/main/graph/badge.svg)](https://codecov.io/gh/nabondance/Trailhead-Stats)
+[![Used by](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnabondance%2FTrailhead-Stats%2Fbadges%2Fused-by.json)](https://github.com/nabondance/Trailhead-Stats/network/dependents)
 
 <img src="images/readme/THS_logo.svg" alt="Trailhead Stats Logo" width="200">
 
