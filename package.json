@@ -1,7 +1,7 @@
 {
   "name": "trailhead-stats",
   "description": "This action put your specified Trailhead profile stats in your profile readme",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "author": "nabondance",
   "private": false,
   "type": "module",

@@ -72233,8 +72233,68 @@ executablePath,
 launch, } = puppeteer;
 /* harmony default export */ const puppeteer_core = (puppeteer);
 //# sourceMappingURL=puppeteer-core.js.map
+;// ./src/browserPath.js
+// Finds the Chrome or Chromium binary that renders the card. puppeteer-core
+// ships no browser, so the path comes from the environment or from the usual
+// install locations, the GitHub ubuntu runner's one first.
+
+
+const BROWSER_ENV_VARS = ['PUPPETEER_EXECUTABLE_PATH', 'CHROME_PATH']
+
+const BROWSER_CANDIDATES = [
+  '/usr/bin/chromium-browser',
+  '/usr/bin/chromium',
+  '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome-stable',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/opt/homebrew/bin/chromium',
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'
+]
+
+// Every path to try, in order: the env vars that are set, then the candidates.
+function browserCandidates(env = process.env) {
+  const fromEnv = BROWSER_ENV_VARS.map(name => env[name]).filter(Boolean)
+  return [...fromEnv, ...BROWSER_CANDIDATES]
+}
+
+// A launchable browser is a regular file, executable outside Windows. A folder
+// (a .app bundle, an install directory) would only fail later at spawn.
+function isExecutableFile(file) {
+  try {
+    if (!external_fs_["default"].statSync(file).isFile()) return false
+    if (process.platform !== 'win32') external_fs_["default"].accessSync(file, external_fs_["default"].constants.X_OK)
+    return true
+  } catch {
+    return false
+  }
+}
+
+// The first path that is a launchable file, or undefined.
+function findBrowser(env = process.env, exists = isExecutableFile) {
+  return browserCandidates(env).find(file => exists(file))
+}
+
+// The first launchable path, or an error naming what was tried and the fix.
+function resolveBrowserPath(env = process.env, exists = isExecutableFile) {
+  const found = findBrowser(env, exists)
+  if (found) return found
+
+  const fromEnv = BROWSER_ENV_VARS.filter(name => env[name]).map(
+    name => `${name}=${env[name]}`
+  )
+  const tried = [...fromEnv, ...BROWSER_CANDIDATES].join(', ')
+  throw new Error(
+    `No Chrome or Chromium found to render the card. Tried: ${tried}. ` +
+      'Install one (for example with browser-actions/setup-chrome) and set ' +
+      'CHROME_PATH or PUPPETEER_EXECUTABLE_PATH to its binary.'
+  )
+}
+
+
+
 ;// ./src/cardCss.js
-function generateCss(styleTheme, darkStyle) {
+function generateCss(styleTheme, darkStyle, cardBackground = 'theme') {
   let colorBackground
   let colorText
   let colorTextSkill
@@ -72275,6 +72335,9 @@ function generateCss(styleTheme, darkStyle) {
       }
       break
   }
+
+  // Only the card itself: the detail blocks, text and lines keep the theme.
+  if (cardBackground === 'transparent') colorBackground = 'transparent'
 
   const style = `
   <style>
@@ -72514,68 +72577,1021 @@ function escapeMarkdown(value) {
 
 
 
-;// ./src/browserPath.js
-// Finds the Chrome or Chromium binary that renders the card. puppeteer-core
-// ships no browser, so the path comes from the environment or from the usual
-// install locations, the GitHub ubuntu runner's one first.
+;// ./src/card/header.js
 
 
-const BROWSER_ENV_VARS = ['PUPPETEER_EXECUTABLE_PATH', 'CHROME_PATH']
-
-const BROWSER_CANDIDATES = [
-  '/usr/bin/chromium-browser',
-  '/usr/bin/chromium',
-  '/usr/bin/google-chrome',
-  '/usr/bin/google-chrome-stable',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/opt/homebrew/bin/chromium',
-  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'
-]
-
-// Every path to try, in order: the env vars that are set, then the candidates.
-function browserCandidates(env = process.env) {
-  const fromEnv = BROWSER_ENV_VARS.map(name => env[name]).filter(Boolean)
-  return [...fromEnv, ...BROWSER_CANDIDATES]
+function headerSection(data) {
+  return `<div class="card-header">
+                        <img src="${escapeHtml(data.rankIcon)}" alt="Rank Logo" class="rank-logo">
+                        <div>
+                            <h1>${escapeHtml(data.rank)}</h1>
+                            <p><b>${escapeHtml(data.nbBadges?.toLocaleString('fr'))}</b> Badge${data.nbBadges > 1 ? 's' : ''},
+                            <b>${escapeHtml(data.points?.toLocaleString('fr'))}</b> Points,
+                            <b>${escapeHtml(data.trails?.toLocaleString('fr'))}</b> Trail${data.trails > 1 ? 's' : ''}</p>
+                        </div>
+                    </div>`
 }
 
-// A launchable browser is a regular file, executable outside Windows. A folder
-// (a .app bundle, an install directory) would only fail later at spawn.
-function isExecutableFile(file) {
-  try {
-    if (!external_fs_["default"].statSync(file).isFile()) return false
-    if (process.platform !== 'win32') external_fs_["default"].accessSync(file, external_fs_["default"].constants.X_OK)
-    return true
-  } catch {
-    return false
+
+
+;// ./src/rankStatus.js
+// The Agentblazer level and the progress to the next rank, from the
+// `trailheadStats` of the rank query. Used by the card, which must also run in
+// a browser: relative imports only.
+
+// The highest level earned in the current edition, or null. The API also flags
+// the level in progress as active, so an active level is not always earned.
+function currentAgentblazer(levels) {
+  if (!Array.isArray(levels)) return null
+  const [best] = levels
+    .filter(
+      level =>
+        level?.statusName === 'Agentblazer' &&
+        level.active === true &&
+        (level.completedAt || level.progress >= 100) &&
+        Number.isFinite(level.level)
+    )
+    .sort((a, b) => b.level - a.level)
+  if (!best) return null
+  return {
+    title: best.title,
+    level: best.level,
+    edition: best.edition,
+    // The round medal. The `imageUrl` of the API is a wide banner.
+    imageUrl: best.medalImageUrl
   }
 }
 
-// The first path that is a launchable file, or undefined.
-function findBrowser(env = process.env, exists = isExecutableFile) {
-  return browserCandidates(env).find(file => exists(file))
+// For example `Legend 2026`.
+function agentblazerLabel({ title, level, edition }) {
+  return [title || `Level ${level}`, edition].filter(Boolean).join(' ')
 }
 
-// The first launchable path, or an error naming what was tried and the fix.
-function resolveBrowserPath(env = process.env, exists = isExecutableFile) {
-  const found = findBrowser(env, exists)
-  if (found) return found
+// What is left before the next rank, or null at the top rank and when the API
+// does not give both requirements. A rank needs its points and its badges, so
+// the progress (0 to 1) since the current rank is the lesser of the two.
+function nextRankProgress(stats) {
+  const { rank, nextRank, earnedPointsSum, earnedBadgesCount } = stats
+  if (!nextRank?.title) return null
+  const { requiredPointsSum, requiredBadgesCount } = nextRank
+  const values = [
+    earnedPointsSum,
+    earnedBadgesCount,
+    requiredPointsSum,
+    requiredBadgesCount
+  ]
+  if (!values.every(Number.isFinite)) return null
+  return {
+    title: nextRank.title,
+    points: Math.max(requiredPointsSum - earnedPointsSum, 0),
+    badges: Math.max(requiredBadgesCount - earnedBadgesCount, 0),
+    progress: Math.min(
+      share(earnedPointsSum, rank?.requiredPointsSum, requiredPointsSum),
+      share(earnedBadgesCount, rank?.requiredBadgesCount, requiredBadgesCount)
+    )
+  }
+}
 
-  const fromEnv = BROWSER_ENV_VARS.filter(name => env[name]).map(
-    name => `${name}=${env[name]}`
+function share(earned, from, to) {
+  if (earned >= to) return 1
+  const start = Number.isFinite(from) && from < to ? from : 0
+  return Math.max((earned - start) / (to - start), 0)
+}
+
+// For example `12 000 points and 15 badges to go`.
+function nextRankRemaining({ points, badges }) {
+  const parts = [
+    [points, 'point'],
+    [badges, 'badge']
+  ]
+    .filter(([count]) => count > 0)
+    .map(
+      ([count, name]) =>
+        `${count.toLocaleString('fr')} ${name}${count > 1 ? 's' : ''}`
+    )
+  // Trailhead can take a moment to grant a rank once it is reached.
+  return parts.length > 0 ? `${parts.join(' and ')} to go` : 'Requirements met'
+}
+
+
+
+;// ./src/card/agentblazer.js
+
+
+
+// Only emitted with the block, so the default card keeps the same CSS.
+const css = `
+                    <style>
+                      .agentblazer {
+                        display: flex;
+                        align-items: center;
+                        font-size: 24px;
+                        font-weight: bold;
+                        margin: 10px 0;
+                        overflow-wrap: anywhere;
+                      }
+                      .agentblazer-medal {
+                        max-width: 80px;
+                        max-height: 80px;
+                        margin-right: 10px;
+                      }
+                    </style>`
+
+function agentblazerSection(data, inputs) {
+  if (inputs.showAgentblazer !== 'visible' || !data.agentblazer) return ''
+  const { imageUrl } = data.agentblazer
+  // With an empty alt and no fixed size, a medal that fails to load takes no
+  // room instead of showing a broken image.
+  const medal = imageUrl
+    ? `<img src="${escapeHtml(imageUrl)}" alt="" class="agentblazer-medal">`
+    : ''
+  return `${css}
+                    <div class="agentblazer">${medal}<span>Agentblazer ${escapeHtml(agentblazerLabel(data.agentblazer))}</span></div>`
+}
+
+
+
+;// ./src/card/nextRank.js
+
+
+
+// Only emitted with the block, so the default card keeps the same CSS. The
+// outline keeps an empty bar visible on every background.
+const nextRank_css = color => `
+                    <style>
+                      .next-rank {
+                        margin: 10px 0 15px;
+                        overflow-wrap: anywhere;
+                      }
+                      .next-rank-text {
+                        display: flex;
+                        flex-wrap: wrap;
+                        justify-content: space-between;
+                        column-gap: 20px;
+                        margin-bottom: 8px;
+                      }
+                      .next-rank-bar {
+                        box-sizing: border-box;
+                        height: 20px;
+                        padding: 3px;
+                        border: 1px solid var(--color-line);
+                        border-radius: 10px;
+                      }
+                      .next-rank-fill {
+                        height: 100%;
+                        border-radius: 6px;
+                        background-color: ${color};
+                      }
+                    </style>`
+
+function nextRankSection(data, inputs, styleTheme) {
+  if (inputs.showNextRank !== 'visible' || !data.nextRank) return ''
+  const { title, progress } = data.nextRank
+  // Rounded down: only a reached rank fills the bar.
+  const width = Math.floor(progress * 1000) / 10
+  return `${nextRank_css(styleTheme === 'dark' ? '#54AEFF' : '#0969DA')}
+                    <div class="next-rank">
+                        <div class="next-rank-text">
+                            <span>Next rank: <b>${escapeHtml(title)}</b></span>
+                            <span>${escapeHtml(nextRankRemaining(data.nextRank))}</span>
+                        </div>
+                        <div class="next-rank-bar"><div class="next-rank-fill" style="width: ${width}%;"></div></div>
+                    </div>`
+}
+
+
+
+;// ./src/card/moreTile.js
+// The "+X" tile that ends a list of icons, in the shape of the icons it follows:
+// same outline, same size and same border, in a 100 by 100 box.
+
+// The border of the badges and superbadges. Certifications have none, and get
+// the same one.
+const BORDER = 4.5
+const STAMP_BORDER = 5.5
+
+const between = ([ax, ay], [bx, by], share) =>
+  [ax + (bx - ax) * share, ay + (by - ay) * share].map(value =>
+    Number(value.toFixed(1))
   )
-  const tried = [...fromEnv, ...BROWSER_CANDIDATES].join(', ')
-  throw new Error(
-    `No Chrome or Chromium found to render the card. Tried: ${tried}. ` +
-      'Install one (for example with browser-actions/setup-chrome) and set ' +
-      'CHROME_PATH or PUPPETEER_EXECUTABLE_PATH to its binary.'
+
+// A polygon whose corners are rounded over `share` of each side.
+function roundedPolygon(points, share) {
+  const corners = points.map((point, index) => {
+    const start = between(point, points.at(index - 1), share)
+    const end = between(point, points[(index + 1) % points.length], share)
+    return `${start.join(' ')}Q${point.join(' ')} ${end.join(' ')}`
+  })
+  return `M${corners.join('L')}z`
+}
+
+// The edge of a stamp: a half circle is cut out at every step.
+function perforatedRectangle(left, top, columns, rows, step) {
+  const quarter = step / 4
+  const side = (count, dx, dy) => {
+    const flat = `l${dx * quarter} ${dy * quarter}`
+    const hole = `a${quarter} ${quarter} 0 0 0 ${dx * 2 * quarter} ${dy * 2 * quarter}`
+    return `${flat}${hole}${flat}`.repeat(count)
+  }
+  return `M${left} ${top}${side(columns, 1, 0)}${side(rows, 0, 1)}${side(columns, -1, 0)}${side(rows, 0, -1)}z`
+}
+
+const circle = radius =>
+  `M50 ${50 - radius}a${radius} ${radius} 0 0 1 0 ${2 * radius}a${radius} ${radius} 0 0 1 0-${2 * radius}z`
+
+// The same polygon, `inset` closer to the center than its sides, which are about
+// `apothem` away from it.
+const shrunk = (points, inset, apothem) =>
+  points.map(point => between(point, [50, 50], inset / apothem))
+
+const HEXAGON = [
+  [50, -1.5],
+  [95, 25],
+  [95, 75],
+  [50, 101.5],
+  [5, 75],
+  [5, 25]
+]
+const HEPTAGON = [
+  [26.5, 1],
+  [73.5, 1],
+  [100, 35.7],
+  [90.3, 79.6],
+  [50, 99],
+  [9.7, 79.6],
+  [0, 35.7]
+]
+
+// The outline of each icon, and the one of what its border surrounds.
+const SHAPES = {
+  badge: { outer: circle(49.5), inner: circle(49.5 - BORDER) },
+  superbadge: {
+    outer: roundedPolygon(HEXAGON, 0.16),
+    inner: roundedPolygon(shrunk(HEXAGON, BORDER, 45), 0.12)
+  },
+  certification: {
+    outer: roundedPolygon(HEPTAGON, 0.12),
+    inner: roundedPolygon(shrunk(HEPTAGON, BORDER, 47), 0.09),
+    middle: 48
+  },
+  stamp: {
+    outer: perforatedRectangle(7, 0.8, 14, 16, 6.16),
+    inner: roundedPolygon(
+      [
+        [7 + STAMP_BORDER, 0.8 + STAMP_BORDER],
+        [93 - STAMP_BORDER, 0.8 + STAMP_BORDER],
+        [93 - STAMP_BORDER, 99.2 - STAMP_BORDER],
+        [7 + STAMP_BORDER, 99.2 - STAMP_BORDER]
+      ],
+      0.05
+    )
+  }
+}
+
+// An inline SVG scales with the class of the icons it follows, and needs no CSS
+// of its own. It is opaque, as it can overlap the icon before it.
+function moreTile(text, shape, className) {
+  const { outer, inner, middle = 50 } = SHAPES[shape]
+  const fontSize = Math.min(36, Math.floor(120 / text.length))
+  return `<svg viewBox="0 0 100 100" role="img" aria-label="${text}" class="${className}">
+              <path d="${outer}" style="fill: var(--color-block)"/>
+              <path d="${outer}${inner}" style="fill: var(--color-line); fill-opacity: 0.25; fill-rule: evenodd"/>
+              <text x="50" y="${middle}" dy="0.36em" text-anchor="middle" style="fill: var(--color-text); font-size: ${fontSize}px; font-weight: bold">${text}</text>
+            </svg>`
+}
+
+
+
+;// ./src/card/display.js
+
+
+
+// Optional CSS a section sets on the logo of one item.
+function logoStyle(detail) {
+  return detail.logoStyle ? ` style="${escapeHtml(detail.logoStyle)}"` : ''
+}
+
+const hasIconField = detail => detail.iconUrl !== undefined
+
+// The items to draw, and the number the "+X" tile shows: 0 without a tile. The
+// title counts every item, even one that has no icon to draw, so X does too and
+// both add up. The tile needs a drawable item that the limit leaves out.
+function limitItems(details, limit, isDrawable = detail => detail.iconUrl) {
+  if (!(limit > 0)) return { shown: details.filter(hasIconField), hidden: 0 }
+  const drawable = details.filter(isDrawable)
+  if (drawable.length <= limit) return { shown: drawable, hidden: 0 }
+  return { shown: drawable.slice(0, limit), hidden: details.length - limit }
+}
+
+const moreText = hidden => `+${hidden.toLocaleString('fr')}`
+
+// The logos of the `icon` and `table` displays. The "+X" tile is placed like one
+// more logo, so it overlaps the last one with `icon`.
+function makeLogoDisplay(display, details, name, limit, shape) {
+  if (!(details?.length > 0)) return ''
+  const { shown, hidden } = limitItems(details, limit)
+  const logos = shown.map(
+    detail => `
+          <div class="${display}">
+            <img src="${escapeHtml(detail.iconUrl)}" alt="${escapeHtml(detail.title)}" class="${display}-logo"${logoStyle(detail)}>
+          </div>`
   )
+  if (hidden > 0) {
+    logos.push(`
+          <div class="${display}">
+            ${moreTile(moreText(hidden), shape, `${display}-logo`)}
+          </div>`)
+  }
+  return `<h2>${details.length.toLocaleString('fr')} ${name}:</h2><div class="${display}-container">${logos.join('')}</div>`
+}
+
+// The title and the rest are two columns of the row. A section sets longStatus
+// to wrap them together, as one sentence.
+function detailText(detail) {
+  return `<b>${escapeHtml(detail?.title)}</b>${detail?.status ? `&nbsp;-&nbsp;` + escapeHtml(detail.status) : ''}${detail?.kind ? `&nbsp;-&nbsp;` + escapeHtml(detail.kind) : ''}`
+}
+
+function makeDetailDisplay(details, name, limit) {
+  let detailHtml = ''
+  const detailsLength = details?.length
+  if (detailsLength > 0) {
+    // A row has a text, so it is drawn even when its icon is empty.
+    const { shown, hidden } = limitItems(details, limit, hasIconField)
+    detailHtml = `<h2>${detailsLength?.toLocaleString('fr')} ${name}:</h2>`
+    detailHtml += shown
+      .map(
+        detail => `
+      <div class="detail">
+        <img src="${escapeHtml(detail.iconUrl)}" alt="${escapeHtml(detail.title)}" class="detail-logo"${logoStyle(detail)}>
+        ${detail.longStatus ? `<span>${detailText(detail)}</span>` : detailText(detail)}
+      </div>`
+      )
+      .join('')
+    if (hidden > 0) {
+      detailHtml += `
+      <div class="detail" style="justify-content: center; padding: 15px 5px">
+        <b>${moreText(hidden)}</b>
+      </div>`
+    }
+  }
+
+  return detailHtml
+}
+
+function makeNumberDisplay(details, name) {
+  let numberHtml = ''
+  const detailsLength = details?.length
+  if (detailsLength > 0) {
+    numberHtml = `<h2>${detailsLength?.toLocaleString('fr')} ${name}</h2>`
+  }
+
+  return numberHtml
+}
+
+// `shape` is the one of the icons, for the "+X" tile: see moreTile.js.
+function selectHtmlDisplay(displayType, details, name, limit, shape) {
+  // Pluralize name if there are multiple
+  if (details?.length > 1) {
+    name = name + 's'
+  }
+  // Select correct display based on display type
+  switch (displayType) {
+    case 'icon':
+    case 'table':
+      return makeLogoDisplay(displayType, details, name, limit, shape)
+    case 'detail':
+      return makeDetailDisplay(details, name, limit)
+    case 'number':
+      return makeNumberDisplay(details, name)
+    default:
+      return ''
+  }
+}
+
+
+
+;// ./src/card/certifications.js
+
+
+const DIMMED_STYLES = {
+  expired: 'filter: grayscale(1)',
+  retired: 'opacity: 0.5'
+}
+// Icons overlap, so the previous logo would show through a retired one. The
+// shadows fill its shape with the card background: the same look, but opaque.
+const RETIRED_ICON_STYLE = `filter: opacity(0.5)${' drop-shadow(0 0 0 var(--color-background))'.repeat(3)}`
+
+// The certifications in display order, with the style of their logo.
+function certificationList(data, inputs, displayType) {
+  const modes = {
+    expired: inputs.certificationExpired,
+    retired: inputs.certificationRetired
+  }
+  const shown = (data.certificationsDetails ?? []).filter(cert =>
+    isShown(cert, inputs)
+  )
+  return sortCertifications(shown, inputs.certificationSort).map(cert => {
+    const group = certificationGroup(cert)
+    const dueStatus =
+      inputs.showCertificationMaintenance === 'visible' &&
+      maintenanceStatus(cert)
+    return {
+      ...cert,
+      ...(dueStatus && { status: dueStatus, longStatus: true }),
+      logoStyle:
+        modes[group] === 'dimmed' ? dimmedStyle(group, displayType) : undefined
+    }
+  })
+}
+
+function certificationsSection(data, inputs) {
+  return selectHtmlDisplay(
+    inputs.showCertification,
+    certificationList(data, inputs, inputs.showCertification),
+    'Certification',
+    inputs.showCertificationLimit,
+    'certification'
+  )
+}
+
+function dimmedStyle(group, displayType) {
+  return group === 'retired' && displayType === 'icon'
+    ? RETIRED_ICON_STYLE
+    : DIMMED_STYLES[group]
+}
+
+// A certification is in one group at most. Trailhead also sets an expiry date
+// on some active and retired ones, so that date says nothing here.
+function certificationGroup(cert) {
+  if (cert.status === 'Retired') return 'retired'
+  if (cert.expired || cert.status === 'Expired') return 'expired'
+  return undefined
+}
+
+function isShown(cert, inputs) {
+  const group = certificationGroup(cert)
+  if (group === 'expired') return inputs.certificationExpired !== 'hidden'
+  if (group === 'retired') return inputs.certificationRetired !== 'hidden'
+  return true
+}
+
+// The title of the latest certification that the card does not hide. Nothing when
+// it hides them all.
+function lastCertification(data, inputs) {
+  const all = data.certificationsDetails ?? []
+  const shown = all.filter(cert => isShown(cert, inputs))
+  if (shown.length === all.length) return data.lastCertif
+  return sortCertifications(shown, 'newest')[0]?.title
+}
+
+function sortCertifications(certifications, order) {
+  if (order !== 'newest' && order !== 'oldest') return certifications
+  const direction = order === 'newest' ? -1 : 1
+  return [...certifications].sort((a, b) => {
+    const timeA = dayTime(a.dateCompleted)
+    const timeB = dayTime(b.dateCompleted)
+    // A missing date is last in both directions.
+    if (timeA === null || timeB === null) {
+      return (timeA === null) - (timeB === null)
+    }
+    return direction * (timeA - timeB)
+  })
+}
+
+// Active and retired certifications have a maintenance date too, so only the
+// status tells that it is due. Null when there is no due date to show.
+function maintenanceStatus(cert) {
+  if (cert.status !== 'Maintenance Due') return null
+  const time = dayTime(cert.maintenanceDueDate)
+  if (time === null) return null
+  const date = new Date(time).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC'
+  })
+  // Non-breaking spaces keep the date on one line.
+  return `Maintenance due by ${date.replaceAll(' ', '\u00a0')}`
+}
+
+// The UTC time of a Trailhead day, or null without a valid one. Trailhead does
+// not pad its dates (2027-3-3), and Date.parse reads those as local time, which
+// would shift the day with the time zone of the runner.
+function dayTime(value) {
+  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/.exec(value ?? '')
+  if (!match) return null
+  const [year, month, day] = match.slice(1).map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
+  // Date.UTC turns February 31 into March 3.
+  const valid = date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  return valid ? date.getTime() : null
+}
+
+
+
+;// ./src/card/latest.js
+
+
+
+function latestSection(data, inputs) {
+  let headingHtml = ''
+  if (
+    inputs.showBadgeLatest == 'visible' ||
+    inputs.showCertificationLatest == 'visible' ||
+    inputs.showSuperBadgeLatest == 'visible' ||
+    inputs.showEventBadgeLatest == 'visible' ||
+    inputs.showStampLatest == 'visible'
+  ) {
+    headingHtml = `<h2>Latest Achievements:</h2>`
+  }
+
+  const lines = `${makeLatestHtml('Last Certification', lastCertification(data, inputs), inputs.showCertificationLatest)}
+                        ${makeLatestHtml('Last Badge', data.lastBadge, inputs.showBadgeLatest)}
+                        ${makeLatestHtml('Last Superbadge', data.lastSuperBadge, inputs.showSuperBadgeLatest)}
+                        ${makeLatestHtml('Last Event Badge', data.lastEventBadge, inputs.showEventBadgeLatest)}
+                        ${makeLatestHtml('Last Stamp', data.lastEarnedStamp, inputs.showStampLatest)}`
+  // The card hides the only line there was: no heading then. A profile without
+  // any achievement keeps it.
+  if (
+    inputs.showCertificationLatest == 'visible' &&
+    data.lastCertif &&
+    !lines.includes('<p>')
+  ) {
+    headingHtml = ''
+  }
+
+  return `${headingHtml}
+                        ${lines}`
+}
+
+function makeLatestHtml(propertyLabel, propertyValue, propertyShow) {
+  if (
+    propertyShow == 'visible' &&
+    propertyValue !== null &&
+    propertyValue !== undefined
+  ) {
+    return `<p>${propertyLabel}: ${escapeHtml(propertyValue)}</p>`
+  }
+  return ''
+}
+
+
+
+;// ./src/card/skills.js
+
+
+
+function skillsSection(data, inputs, styleTheme) {
+  const numberTopSkills = inputs.showSkillNumber
+  let skillsBarChartHtml = ``
+  if (inputs.showSkill == 'visible' && data.skillPointsDetails) {
+    const skills = topSkills(data.skillPointsDetails, numberTopSkills)
+
+    // Generate the HTML for the skills bar chart
+    skillsBarChartHtml = `<h2>Top ${numberTopSkills?.toLocaleString('fr')} Skill${numberTopSkills > 1 ? 's' : ''}:</h2>`
+    skillsBarChartHtml += '<div class="skills-bar-chart">'
+    skillsBarChartHtml += skillBars(skills, inputs, styleTheme, 200, 800)
+    skillsBarChartHtml += '</div>'
+  }
+
+  return skillsBarChartHtml
+}
+
+function topSkills(skills, number) {
+  // Sort a copy by points, descending: the stats output reads the same data
+  return [...skills].sort((a, b) => b.points - a.points).slice(0, number)
+}
+
+// One bar per skill, between minWidth and maxWidth pixels.
+function skillBars(skills, inputs, styleTheme, minWidth, maxWidth) {
+  // Find the maximum and minimum skill points
+  const maxSkillPoints = Math.max(...skills.map(skill => skill.points))
+  const minSkillPoints = Math.min(...skills.map(skill => skill.points))
+
+  // Dynamically calculate thresholds
+  const thresholds = calculateThresholds(skills)
+
+  // Calculate logarithmic values and normalize them
+  const logMin = logPoints(minSkillPoints)
+  const logMax = logPoints(maxSkillPoints)
+  const logRange = logMax - logMin
+
+  // Get the skill color map
+  const skillColorsMap = getSkillColorMap(styleTheme, inputs)
+
+  return skills
+    .map(skill => {
+      // With no range (one skill shown, or equal points) every bar is a
+      // top skill, so it gets the full width.
+      const normalizedWidth =
+        logRange > 0
+          ? minWidth +
+            ((logPoints(skill.points) - logMin) / logRange) *
+              (maxWidth - minWidth)
+          : maxWidth
+
+      // Use dynamic color based on thresholds
+      const skillColor = getSkillBackgroundColor(
+        skill.points,
+        thresholds,
+        skillColorsMap
+      )
+      return `
+      <div class="skill-container">
+        <div class="skill-bar" style="width: ${normalizedWidth}px; background-color: ${skillColor};">
+          <span class="skill-name">${escapeHtml(skill.name)}</span>
+          <span class="skill-points">${escapeHtml(skill.points.toLocaleString('fr'))}</span>
+        </div>
+      </div>`
+    })
+    .join('')
+}
+
+// Log of skill points for the bar scale. A skill with 0 points counts as 1, so
+// its log stays finite and it is drawn as the smallest bar.
+function logPoints(points) {
+  return Math.log(Math.max(points, 1))
+}
+
+function calculateThresholds(topSkills) {
+  const logs = topSkills.map(skill => logPoints(skill.points))
+  const maxLogPoints = Math.max(...logs)
+  const minLogPoints = Math.min(...logs)
+  const logRange = maxLogPoints - minLogPoints
+  // With no range every shown skill is a top skill, so all get the high color
+  // (exp(log(x)) is not always exactly x, which made the color unpredictable).
+  if (!(logRange > 0)) {
+    return { threshold1: -Infinity, threshold2: -Infinity }
+  }
+  const threshold1 = Math.exp(minLogPoints + logRange / 3)
+  const threshold2 = Math.exp(minLogPoints + (2 * logRange) / 3)
+  return { threshold1, threshold2 }
+}
+
+
+
+;// ./src/card/badges.js
+
+
+function badgesSection(data, inputs) {
+  return selectHtmlDisplay(
+    inputs.showBadge,
+    data.badgeDetails,
+    'Badge',
+    inputs.showBadgeLimit,
+    'badge'
+  )
+}
+
+
+
+;// ./src/card/superbadges.js
+
+
+function superBadgesSection(data, inputs) {
+  return selectHtmlDisplay(
+    inputs.showSuperBadge,
+    data.superBadgeDetails,
+    'Superbadge',
+    inputs.showSuperBadgeLimit,
+    'superbadge'
+  )
+}
+
+
+
+;// ./src/card/eventBadges.js
+
+
+function eventBadgesSection(data, inputs) {
+  return selectHtmlDisplay(
+    inputs.showEventBadge,
+    data.eventBadgeDetails,
+    'Event Badge',
+    inputs.showEventBadgeLimit,
+    'badge'
+  )
+}
+
+
+
+;// ./src/card/stamps.js
+
+
+const FDE_API_NAME = /^agentforce-fde-level-(\d+)-(\d{4})$/
+const IR_API_NAME = /^(.+)-ir-(\d{4})$/
+
+function stampsSection(data, inputs) {
+  if (inputs.showStampGroup !== 'category') {
+    return selectHtmlDisplay(
+      inputs.showStamp,
+      data.earnedStampsDetails,
+      'Stamp',
+      inputs.showStampLimit,
+      'stamp'
+    )
+  }
+
+  const { fde, ir, event, other } = groupStamps(data.earnedStampsDetails ?? [])
+  const list = (stamps, name) =>
+    selectHtmlDisplay(
+      inputs.showStamp,
+      stamps,
+      name,
+      inputs.showStampLimit,
+      'stamp'
+    )
+  return [
+    list(fde, 'Agentforce FDE Stamp'),
+    list(ir, 'Implementation Ready Stamp'),
+    list(event, 'Event Stamp'),
+    list(other, 'Other Stamp')
+  ].join('')
+}
+
+// Keeps the highest FDE level and the latest year of each Implementation Ready
+// product. A stamp that matches no category goes to `other`, never away.
+function groupStamps(stamps) {
+  const fde = []
+  const ir = []
+  const event = []
+  const other = []
+  for (const stamp of stamps) {
+    const fdeMatch = FDE_API_NAME.exec(stamp.apiName)
+    const irMatch = IR_API_NAME.exec(stamp.apiName)
+    if (fdeMatch) {
+      const [, level, year] = fdeMatch
+      fde.push({ stamp, level: Number(level), year: Number(year) })
+    } else if (irMatch) {
+      const [, product, year] = irMatch
+      ir.push({ stamp, product, year: Number(year) })
+    } else if (/^EVENT/.test(stamp.stampKind)) {
+      event.push(stamp)
+    } else {
+      other.push(stamp)
+    }
+  }
+
+  const topLevel = keepHighest(fde, 'level')
+  const latestIr = ir.filter(
+    ({ product, year }) =>
+      !ir.some(item => item.product === product && item.year > year)
+  )
+  return {
+    fde: keepHighest(topLevel, 'year').map(({ stamp }) => stamp),
+    ir: latestIr.map(({ stamp }) => stamp),
+    event,
+    other
+  }
+}
+
+function keepHighest(items, key) {
+  const highest = Math.max(...items.map(item => item[key]))
+  return items.filter(item => item[key] === highest)
+}
+
+
+
+;// ./src/card/compact.js
+// The `card-layout: compact` card: a landscape summary with a fixed content.
+
+
+
+
+
+
+const NUMBER_SKILLS = 3
+// Two lines of icons at most without a limit from the user, so that the card
+// keeps its landscape shape. The "+X" tile takes the last place.
+const ICONS_PER_LINE = 6
+const MAX_ICONS = 2 * ICONS_PER_LINE
+const CONTENT_WIDTH = 410
+const ICON_GAP = 10
+
+const compact_css = `
+                <style>
+                  .card.compact {
+                    box-sizing: border-box;
+                    width: 840px;
+                    min-height: 280px;
+                    padding: 24px;
+                    display: flex;
+                    line-height: 1.2;
+                  }
+                  .compact-rank {
+                    box-sizing: border-box;
+                    flex: none;
+                    width: 226px;
+                    padding-right: 24px;
+                    margin-right: 24px;
+                    border-right: 1px solid var(--color-line);
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    text-align: center;
+                  }
+                  .compact-rank img {
+                    max-width: 190px;
+                    max-height: 160px;
+                    margin-bottom: 14px;
+                  }
+                  .compact-rank h1 {
+                    max-width: 100%;
+                    margin: 0;
+                    font-size: 30px;
+                    overflow-wrap: anywhere;
+                  }
+                  .compact-content {
+                    flex: 1;
+                    min-width: 0;
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: center;
+                    gap: 24px;
+                  }
+                  .compact-line {
+                    display: flex;
+                    align-items: center;
+                  }
+                  .compact-figure {
+                    flex: none;
+                    width: 132px;
+                    white-space: nowrap;
+                  }
+                  .compact-figure b {
+                    display: block;
+                    font-size: 34px;
+                  }
+                  .compact-line .compact-figure + .compact-figure {
+                    width: 205px;
+                  }
+                  .compact-only .compact-line {
+                    justify-content: space-between;
+                  }
+                  .compact-only .compact-line .compact-figure {
+                    width: auto;
+                    font-size: 26px;
+                  }
+                  .compact-only .compact-figure b {
+                    font-size: 52px;
+                  }
+                  .compact .skills-bar-chart {
+                    display: grid;
+                    gap: 6px;
+                  }
+                  .compact .skill-bar {
+                    height: 34px;
+                    line-height: 34px;
+                  }
+                  .compact .skill-name {
+                    min-width: 0;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                    padding: 0 10px;
+                  }
+                  .compact .skill-points {
+                    flex: none;
+                    padding-right: 10px;
+                  }
+                  .compact-icons {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: ${ICON_GAP}px;
+                  }
+                  .compact-icon {
+                    width: var(--icon-size);
+                    height: var(--icon-size);
+                    object-fit: contain;
+                  }
+                </style>`
+
+const formatNumber = value => escapeHtml(value.toLocaleString('fr'))
+
+function figure(value, label) {
+  return `<div class="compact-figure"><b>${value}</b>${label}</div>`
+}
+
+function countFigure(count, name, plural = count > 1) {
+  if (count === undefined || count === null) return ''
+  return figure(formatNumber(count), `${name}${plural ? 's' : ''}`)
+}
+
+function statsLine(data) {
+  return `<div class="compact-line">${countFigure(data.nbBadges, 'Badge')}${countFigure(data.points, 'Point', true)}${countFigure(data.trails, 'Trail')}</div>`
+}
+
+function skillsLine(data, inputs, styleTheme) {
+  if (inputs.showSkill !== 'visible') return ''
+  const complete = (data.skillPointsDetails ?? []).filter(
+    skill => skill.name && Number.isFinite(skill.points)
+  )
+  const skills = topSkills(complete, NUMBER_SKILLS)
+  if (skills.length === 0) return ''
+  const bars = skillBars(skills, inputs, styleTheme, 260, CONTENT_WIDTH)
+  return `
+                        <div class="compact-line">${figure(`Top ${skills.length}`, `Skill${skills.length > 1 ? 's' : ''}`)}
+                          <div class="skills-bar-chart">${bars}</div>
+                        </div>`
+}
+
+function certificationsLine(data, inputs) {
+  if (inputs.showCertification === 'hidden') return ''
+  // The icons do not overlap here, as in the table display.
+  const certifications = certificationList(data, inputs, 'table')
+  if (certifications.length === 0) return ''
+
+  const drawable = certifications.filter(cert => cert.iconUrl).length
+  const limit =
+    inputs.showCertificationLimit ||
+    (drawable > MAX_ICONS ? MAX_ICONS - 1 : MAX_ICONS)
+  const { shown, hidden } = limitItems(certifications, limit)
+  const places = shown.length + (hidden > 0 ? 1 : 0)
+  // A few icons are drawn larger.
+  const perLine = places < ICONS_PER_LINE ? ICONS_PER_LINE - 1 : ICONS_PER_LINE
+  const size = (CONTENT_WIDTH - (perLine - 1) * ICON_GAP) / perLine
+  const icons = shown.map(
+    cert => `
+                            <img src="${escapeHtml(cert.iconUrl)}" alt="" class="compact-icon"${cert.logoStyle ? ` style="${escapeHtml(cert.logoStyle)}"` : ''}>`
+  )
+  if (hidden > 0) {
+    icons.push(moreTile(moreText(hidden), 'certification', 'compact-icon'))
+  }
+  return `
+                        <div class="compact-line">${countFigure(certifications.length, 'Certification')}
+                          <div class="compact-icons" style="--icon-size: ${size}px">${icons.join('')}</div>
+                        </div>`
+}
+
+function compactCard(data, inputs, styleTheme) {
+  const details =
+    skillsLine(data, inputs, styleTheme) + certificationsLine(data, inputs)
+  const rankIcon = data.rankIcon
+    ? `<img src="${escapeHtml(data.rankIcon)}" alt="">`
+    : ''
+  return `${compact_css}
+                <div class="card compact${details ? '' : ' compact-only'}">
+                    <div class="compact-rank">${rankIcon}<h1>${escapeHtml(data.rank ?? '')}</h1></div>
+                    <div class="compact-content">
+                        ${statsLine(data)}${details}
+                    </div>
+                </div>`
+}
+
+
+
+;// ./src/card/html.js
+// The HTML of the card. Everything under src/card/, and what it imports, must
+// also run in a browser: no Node module, no package.
+
+
+
+
+
+
+
+
+
+
+
+
+
+function generateHtmlContent(data, inputs, styleTheme) {
+  return `
+        <html>
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>Trailhead Stats Card</title>
+                ${generateCss(styleTheme, inputs.darkStyle, inputs.cardBackground)}
+            </head>
+            <body>
+                ${
+                  inputs.cardLayout === 'compact'
+                    ? compactCard(data, inputs, styleTheme)
+                    : `<div class="card">
+                    ${headerSection(data)}${agentblazerSection(data, inputs)}${nextRankSection(data, inputs, styleTheme)}
+                    <div class="card-content">
+                        ${latestSection(data, inputs)}
+
+                        ${skillsSection(data, inputs, styleTheme)}
+                        ${certificationsSection(data, inputs)}
+                        ${badgesSection(data, inputs)}
+                        ${superBadgesSection(data, inputs)}
+                        ${eventBadgesSection(data, inputs)}
+                        ${stampsSection(data, inputs)}
+                    </div>
+                </div>`
+                }
+            </body>
+        </html>
+    `
 }
 
 
 
 ;// ./src/cardGenerator.js
-
 
 
 
@@ -72656,6 +73672,8 @@ async function generateCard(dataToFormat, inputs, styleTheme) {
   core_debug('Inputs:', inputs)
   core_debug('Style theme:', styleTheme)
   core_debug('Card full path:', cardFullPath)
+  core_debug(htmlContent)
+  core_debug('SHA-256 Hash:', hashHtml(htmlContent))
 
   // Create the card as a PNG image
   await createCardAsPng(htmlContent, cardFullPath)
@@ -72728,287 +73746,6 @@ async function createCardAsPng(htmlContent, outputPath) {
   }
 }
 
-function generateHtmlContent(data, inputs, styleTheme) {
-  // Define the HTML structure with inline CSS for styling
-  const style = generateCss(styleTheme, inputs.darkStyle)
-  const numberTopSkills = inputs.showSkillNumber
-
-  // Generate the skills bar chart HTML
-  let skillsBarChartHtml = ``
-  if (inputs.showSkill == 'visible' && data.skillPointsDetails) {
-    // Sort a copy by points, descending: the stats output reads the same data
-    const sortedSkills = [...data.skillPointsDetails].sort(
-      (a, b) => b.points - a.points
-    )
-
-    // Slice to get top N skills
-    const topSkills = sortedSkills.slice(0, numberTopSkills)
-
-    // Find the maximum and minimum skill points in the selected top skills
-    const maxSkillPoints = Math.max(...topSkills.map(skill => skill.points))
-    const minSkillPoints = Math.min(...topSkills.map(skill => skill.points))
-
-    // Dynamically calculate thresholds
-    const thresholds = calculateThresholds(topSkills)
-
-    // Calculate logarithmic values and normalize them
-    const logMin = logPoints(minSkillPoints)
-    const logMax = logPoints(maxSkillPoints)
-    const logRange = logMax - logMin
-    const minWidth = 200
-    const maxWidth = 800
-
-    // Get the skill color map
-    const skillColorsMap = getSkillColorMap(styleTheme, inputs)
-
-    // Generate the HTML for the skills bar chart
-    skillsBarChartHtml = `<h2>Top ${numberTopSkills?.toLocaleString('fr')} Skill${numberTopSkills > 1 ? 's' : ''}:</h2>`
-    skillsBarChartHtml += '<div class="skills-bar-chart">'
-    skillsBarChartHtml += topSkills
-      .map(skill => {
-        // With no range (one skill shown, or equal points) every bar is a
-        // top skill, so it gets the full width.
-        const normalizedWidth =
-          logRange > 0
-            ? minWidth +
-              ((logPoints(skill.points) - logMin) / logRange) *
-                (maxWidth - minWidth)
-            : maxWidth
-
-        // Use dynamic color based on thresholds
-        const skillColor = getSkillBackgroundColor(
-          skill.points,
-          thresholds,
-          skillColorsMap
-        )
-        return `
-      <div class="skill-container">
-        <div class="skill-bar" style="width: ${normalizedWidth}px; background-color: ${skillColor};">
-          <span class="skill-name">${escapeHtml(skill.name)}</span>
-          <span class="skill-points">${escapeHtml(skill.points.toLocaleString('fr'))}</span>
-        </div>
-      </div>`
-      })
-      .join('')
-
-    skillsBarChartHtml += '</div>'
-  }
-
-  // Generate the HTML for latest achievements
-  let latestAchievementsHtml = ''
-  if (
-    inputs.showBadgeLatest == 'visible' ||
-    inputs.showCertificationLatest == 'visible' ||
-    inputs.showSuperBadgeLatest == 'visible' ||
-    inputs.showEventBadgeLatest == 'visible' ||
-    inputs.showStampLatest == 'visible'
-  ) {
-    latestAchievementsHtml = `<h2>Latest Achievements:</h2>`
-  }
-
-  // Generate the certifications HTML
-  let certificationsHtml = selectHtmlDisplay(
-    inputs.showCertification,
-    data.certificationsDetails,
-    'Certification'
-  )
-
-  // Generate the badge HTML
-  let badgesHtml = selectHtmlDisplay(
-    inputs.showBadge,
-    data.badgeDetails,
-    'Badge'
-  )
-
-  // Generate the superbadge HTML
-  let superBadgesHtml = selectHtmlDisplay(
-    inputs.showSuperBadge,
-    data.superBadgeDetails,
-    'Superbadge'
-  )
-
-  // Generate the event badge HTML
-  let eventBadgesHtml = selectHtmlDisplay(
-    inputs.showEventBadge,
-    data.eventBadgeDetails,
-    'Event Badge'
-  )
-
-  // Generate the earned stamps HTML
-  let earnedStampsHtml = selectHtmlDisplay(
-    inputs.showStamp,
-    data.earnedStampsDetails,
-    'Stamp'
-  )
-
-  const htmlContent = `
-        <html>
-            <head>
-                <meta charset="UTF-8">
-                <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                <title>Trailhead Stats Card</title>
-                ${style}
-            </head>
-            <body>
-                <div class="card">
-                    <div class="card-header">
-                        <img src="${escapeHtml(data.rankIcon)}" alt="Rank Logo" class="rank-logo">
-                        <div>
-                            <h1>${escapeHtml(data.rank)}</h1>
-                            <p><b>${escapeHtml(data.nbBadges?.toLocaleString('fr'))}</b> Badge${data.nbBadges > 1 ? 's' : ''},
-                            <b>${escapeHtml(data.points?.toLocaleString('fr'))}</b> Points,
-                            <b>${escapeHtml(data.trails?.toLocaleString('fr'))}</b> Trail${data.trails > 1 ? 's' : ''}</p>
-                        </div>
-                    </div>
-                    <div class="card-content">
-                        ${latestAchievementsHtml}
-                        ${makeLatestHtml('Last Certification', data.lastCertif, inputs.showCertificationLatest)}
-                        ${makeLatestHtml('Last Badge', data.lastBadge, inputs.showBadgeLatest)}
-                        ${makeLatestHtml('Last Superbadge', data.lastSuperBadge, inputs.showSuperBadgeLatest)}
-                        ${makeLatestHtml('Last Event Badge', data.lastEventBadge, inputs.showEventBadgeLatest)}
-                        ${makeLatestHtml('Last Stamp', data.lastEarnedStamp, inputs.showStampLatest)}
-
-                        ${skillsBarChartHtml}
-                        ${certificationsHtml}
-                        ${badgesHtml}
-                        ${superBadgesHtml}
-                        ${eventBadgesHtml}
-                        ${earnedStampsHtml}
-                    </div>
-                </div>
-            </body>
-        </html>
-    `
-  core_debug(htmlContent)
-  const hash = hashHtml(htmlContent)
-  core_debug('SHA-256 Hash:', hash)
-  return htmlContent
-}
-
-// Log of skill points for the bar scale. A skill with 0 points counts as 1, so
-// its log stays finite and it is drawn as the smallest bar.
-function logPoints(points) {
-  return Math.log(Math.max(points, 1))
-}
-
-function calculateThresholds(topSkills) {
-  const logs = topSkills.map(skill => logPoints(skill.points))
-  const maxLogPoints = Math.max(...logs)
-  const minLogPoints = Math.min(...logs)
-  const logRange = maxLogPoints - minLogPoints
-  // With no range every shown skill is a top skill, so all get the high color
-  // (exp(log(x)) is not always exactly x, which made the color unpredictable).
-  if (!(logRange > 0)) {
-    return { threshold1: -Infinity, threshold2: -Infinity }
-  }
-  const threshold1 = Math.exp(minLogPoints + logRange / 3)
-  const threshold2 = Math.exp(minLogPoints + (2 * logRange) / 3)
-  return { threshold1, threshold2 }
-}
-
-function makeIconDisplay(details, name) {
-  let iconDisplayHtml = ''
-  const detailsLength = details?.length
-  if (detailsLength > 0) {
-    iconDisplayHtml = `<h2>${detailsLength?.toLocaleString('fr')} ${name}:</h2>`
-    iconDisplayHtml += `<div class="icon-container">`
-    iconDisplayHtml += details
-      .filter(detail => detail.iconUrl !== undefined)
-      .map(
-        detail => `
-          <div class="icon">
-            <img src="${escapeHtml(detail.iconUrl)}" alt="${escapeHtml(detail.title)}" class="icon-logo">
-          </div>`
-      )
-      .join('')
-    iconDisplayHtml += '</div>'
-  }
-
-  return iconDisplayHtml
-}
-
-function makeTableDisplay(details, name) {
-  let iconDisplayHtml = ''
-  const detailsLength = details?.length
-  if (detailsLength > 0) {
-    iconDisplayHtml = `<h2>${detailsLength?.toLocaleString('fr')} ${name}:</h2>`
-    iconDisplayHtml += `<div class="table-container">`
-    iconDisplayHtml += details
-      .filter(detail => detail.iconUrl !== undefined)
-      .map(
-        detail => `
-          <div class="table">
-            <img src="${escapeHtml(detail.iconUrl)}" alt="${escapeHtml(detail.title)}" class="table-logo">
-          </div>`
-      )
-      .join('')
-    iconDisplayHtml += '</div>'
-  }
-
-  return iconDisplayHtml
-}
-
-function makeDetailDisplay(details, name) {
-  let detailHtml = ''
-  const detailsLength = details?.length
-  if (detailsLength > 0) {
-    detailHtml = `<h2>${detailsLength?.toLocaleString('fr')} ${name}:</h2>`
-    detailHtml += details
-      .filter(detail => detail.iconUrl !== undefined)
-      .map(
-        detail => `
-      <div class="detail">
-        <img src="${escapeHtml(detail.iconUrl)}" alt="${escapeHtml(detail.title)}" class="detail-logo">
-        <b>${escapeHtml(detail?.title)}</b>${detail?.status ? `&nbsp;-&nbsp;` + escapeHtml(detail.status) : ''}${detail?.kind ? `&nbsp;-&nbsp;` + escapeHtml(detail.kind) : ''}
-      </div>`
-      )
-      .join('')
-  }
-
-  return detailHtml
-}
-
-function makeNumberDisplay(details, name) {
-  let numberHtml = ''
-  const detailsLength = details?.length
-  if (detailsLength > 0) {
-    numberHtml = `<h2>${detailsLength?.toLocaleString('fr')} ${name}</h2>`
-  }
-
-  return numberHtml
-}
-
-function selectHtmlDisplay(displayType, details, name) {
-  // Pluralize name if there are multiple
-  if (details?.length > 1) {
-    name = name + 's'
-  }
-  // Select correct display based on display type
-  switch (displayType) {
-    case 'icon':
-      return makeIconDisplay(details, name)
-    case 'table':
-      return makeTableDisplay(details, name)
-    case 'detail':
-      return makeDetailDisplay(details, name)
-    case 'number':
-      return makeNumberDisplay(details, name)
-    default:
-      return ''
-  }
-}
-
-function makeLatestHtml(propertyLabel, propertyValue, propertyShow) {
-  if (
-    propertyShow == 'visible' &&
-    propertyValue !== null &&
-    propertyValue !== undefined
-  ) {
-    return `<p>${propertyLabel}: ${escapeHtml(propertyValue)}</p>`
-  }
-  return ''
-}
-
 function hashHtml(htmlContent) {
   return __WEBPACK_EXTERNAL_MODULE_crypto_default__.createHash('sha256').update(htmlContent).digest('hex')
 }
@@ -73043,6 +73780,19 @@ function validateIntegerField(field, fieldName) {
       `${fieldName} must be an integer, got ${typeof field}: ${field}`
     )
   }
+}
+
+// Returns the number, or '' when empty. Checks the whole text: parseInt would
+// read '1.5' as 1.
+function validateOptionalPositiveIntegerField(field, fieldName) {
+  const value = String(field).trim()
+  if (value === '') return ''
+  if (!/^\d+$/.test(value) || Number(value) === 0) {
+    throw new Error(
+      `${fieldName} must be a positive integer or empty, got: ${field}`
+    )
+  }
+  return Number(value)
 }
 
 function validateStringInListField(field, fieldName, validValues) {
@@ -73775,6 +74525,7 @@ function pushUpdatedFile(
 
 
 
+
 // Cards that get committed must stay in the repository. Without a commit, a
 // folder outside it works, e.g. runner.temp for an artifact upload. A path
 // inside it can never escape through a symlink.
@@ -73904,6 +74655,9 @@ function prepareData(
     title: cert.title,
     dateCompleted: cert.dateCompleted,
     status: cert.status.title,
+    expired: cert.status.expired === true,
+    maintenanceDueDate: cert.maintenanceDueDate,
+    dateExpired: cert.dateExpired,
     iconUrl: cert.logoUrl
   }))
   const sortedCertifications = [...certificationsDetails].sort(
@@ -73922,13 +74676,15 @@ function prepareData(
   const earnedStampsDetails = trailheadEarnedStamps?.edges.map(edge => ({
     title: edge.node.name,
     eventDate: edge.node.eventDate,
+    // The location shown to users, never the raw API kind.
     kind:
-      edge.node.kind === 'EVENT_IN_PERSON'
-        ? edge.node?.eventLocation
-        : edge.node.kind === 'EVENT_VIRTUAL'
-          ? 'Virtual'
-          : edge.node.kind,
-    iconUrl: edge.node.iconUrl
+      edge.node.kind === 'EVENT_VIRTUAL'
+        ? 'Virtual'
+        : edge.node.eventLocation || null,
+    iconUrl: edge.node.iconUrl,
+    // Only used to group the stamps on the card.
+    apiName: edge.node.apiName,
+    stampKind: edge.node.kind
   }))
   const sortedEarnedStamps = [...earnedStampsDetails].sort(
     (a, b) => timeOf(b.eventDate) - timeOf(a.eventDate)
@@ -73942,6 +74698,8 @@ function prepareData(
     rankIcon: trailheadStats?.rank.imageUrl,
     points: trailheadStats?.earnedPointsSum,
     trails: trailheadStats?.completedTrailCount,
+    agentblazer: currentAgentblazer(trailheadStats.learnerStatusLevels),
+    nextRank: nextRankProgress(trailheadStats),
     badgeDetails,
     nbBadges: trailheadStats?.earnedBadgesCount,
     lastBadge: badgeDetails[0]?.title,
@@ -73966,17 +74724,31 @@ function prepareData(
 function displayStatsText(inputs, dataToFormat) {
   switch (inputs.fileFormat) {
     case 'md':
-      return displayStatsTextMd(dataToFormat)
+      return displayStatsTextMd(inputs, dataToFormat)
     case 'html':
-      return displayStatsTextHtml(dataToFormat)
+      return displayStatsTextHtml(inputs, dataToFormat)
   }
 }
 
-function displayStatsTextMd(dataToFormat) {
+// The optional lines of the text display: undefined, so left out, when hidden or
+// when there is nothing to show.
+function agentblazerLine(inputs, { agentblazer }) {
+  if (inputs.showAgentblazer !== 'visible' || !agentblazer) return undefined
+  return agentblazerLabel(agentblazer)
+}
+
+function nextRankLine(inputs, { nextRank }) {
+  if (inputs.showNextRank !== 'visible' || !nextRank) return undefined
+  return `${nextRank.title} (${nextRankRemaining(nextRank)})`
+}
+
+function displayStatsTextMd(inputs, dataToFormat) {
   let dataContent = ''
 
   // Add info to the dataContent
   dataContent += appDC('Rank', dataToFormat.rank)
+  dataContent += appDC('Agentblazer', agentblazerLine(inputs, dataToFormat))
+  dataContent += appDC('Next rank', nextRankLine(inputs, dataToFormat))
   dataContent += appDC('Badges', dataToFormat.nbBadges)
   dataContent += appDC('Points', dataToFormat.points)
   dataContent += appDC('Number of trails completed', dataToFormat.trails)
@@ -73995,11 +74767,13 @@ function displayStatsTextMd(dataToFormat) {
   return dataContent
 }
 
-function displayStatsTextHtml(dataToFormat) {
+function displayStatsTextHtml(inputs, dataToFormat) {
   let dataContent = `<ul>`
 
   // Add info to the dataContent
   dataContent += appDChtml('Rank', dataToFormat.rank)
+  dataContent += appDChtml('Agentblazer', agentblazerLine(inputs, dataToFormat))
+  dataContent += appDChtml('Next rank', nextRankLine(inputs, dataToFormat))
   dataContent += appDChtml('Badges', dataToFormat.nbBadges)
   dataContent += appDChtml('Points', dataToFormat.points)
   dataContent += appDChtml('Number of trails completed', dataToFormat.trails)
@@ -74126,14 +74900,24 @@ const CERTIFICATION = {
   title: 'title',
   dateCompleted: 'dateCompleted',
   status: 'status',
+  // Set on active and retired certifications too: only the `Maintenance Due`
+  // status means that maintenance is due.
+  maintenanceDueDate: 'maintenanceDueDate',
+  dateExpired: 'dateExpired',
   iconUrl: 'iconUrl'
 }
 const STAMP = {
   title: 'title',
   eventDate: 'eventDate',
-  // The city of an in-person event, or "Virtual".
+  // Where it was earned, such as a city or "Virtual". Null when unknown.
   location: 'kind',
   iconUrl: 'iconUrl'
+}
+const AGENTBLAZER = {
+  title: 'title',
+  level: 'level',
+  edition: 'edition',
+  imageUrl: 'imageUrl'
 }
 
 const section = (count, latest, items, keys) => ({
@@ -74150,6 +74934,7 @@ function toStatsOutput(username, data) {
     rankIconUrl: data.rankIcon ?? null,
     points: data.points ?? null,
     trails: data.trails ?? null,
+    agentblazer: data.agentblazer ? pick(data.agentblazer, AGENTBLAZER) : null,
     badges: section(data.nbBadges, data.lastBadge, data.badgeDetails, AWARD),
     superbadges: section(
       data.nbSuperBadges,
@@ -74190,6 +74975,8 @@ function toStatsOutput(username, data) {
 const COMMIT_MESSAGE_MAX_LENGTH = 256
 
 const validDarkStyle = ['dimmed', 'dark', 'high-contrast']
+const validCardBackground = ['theme', 'transparent']
+const validCardLayout = ['full', 'compact']
 const validSkillTheme = [
   'default',
   'olympic',
@@ -74200,6 +74987,9 @@ const validSkillTheme = [
 ]
 const validHiddenVisible = ['hidden', 'visible']
 const validDisplayChoice = ['hidden', 'icon', 'table', 'detail', 'number']
+const validStampGroup = ['none', 'category']
+const validCertificationGroup = ['visible', 'dimmed', 'hidden']
+const validCertificationSort = ['default', 'newest', 'oldest']
 
 // Inputs removed in v3. The runner only warns about an unknown input and still
 // passes it, so a v2 `no-commit: true` would otherwise start committing.
@@ -74263,6 +75053,12 @@ class ActionInputs {
     delete process.env.INPUT_TOKEN
     this.branch = getInput('branch', { required: false })
     this.darkStyle = getInput('dark-style', { required: false })
+    this.cardBackground = getInput('card-background', { required: false })
+    this.cardLayout = getInput('card-layout', { required: false })
+    this.showAgentblazer = getInput('show-agentblazer', {
+      required: false
+    })
+    this.showNextRank = getInput('show-next-rank', { required: false })
     this.showSkill = getInput('show-skill', { required: false })
     this.showCertification = getInput('show-certification', {
       required: false
@@ -74270,22 +75066,49 @@ class ActionInputs {
     this.showCertificationLatest = getInput('show-certification-latest', {
       required: false
     })
+    this.showCertificationMaintenance = getInput(
+      'show-certification-maintenance',
+      {
+        required: false
+      }
+    )
+    this.certificationExpired = getInput('certification-expired', {
+      required: false
+    })
+    this.certificationRetired = getInput('certification-retired', {
+      required: false
+    })
+    this.certificationSort = getInput('certification-sort', {
+      required: false
+    })
+    this.showCertificationLimit = getInput('show-certification-limit', {
+      required: false
+    })
     this.showBadge = getInput('show-badge', { required: false })
     this.showBadgeLatest = getInput('show-badge-latest', {
       required: false
     })
+    this.showBadgeLimit = getInput('show-badge-limit', { required: false })
     this.showSuperBadge = getInput('show-superbadge', { required: false })
     this.showSuperBadgeLatest = getInput('show-superbadge-latest', {
+      required: false
+    })
+    this.showSuperBadgeLimit = getInput('show-superbadge-limit', {
       required: false
     })
     this.showEventBadge = getInput('show-event-badge', { required: false })
     this.showEventBadgeLatest = getInput('show-event-badge-latest', {
       required: false
     })
+    this.showEventBadgeLimit = getInput('show-event-badge-limit', {
+      required: false
+    })
     this.showStamp = getInput('show-stamp', { required: false })
     this.showStampLatest = getInput('show-stamp-latest', {
       required: false
     })
+    this.showStampGroup = getInput('show-stamp-group', { required: false })
+    this.showStampLimit = getInput('show-stamp-limit', { required: false })
 
     // Debug
     core_debug('Action inputs:', this)
@@ -74311,17 +75134,31 @@ class ActionInputs {
       this.validateToken()
       this.validateBranch()
       this.validateDarkStyle()
+      this.validateCardBackground()
+      this.validateCardLayout()
+      this.validateShowAgentblazer()
+      this.validateShowNextRank()
       this.validateShowSkill()
       this.validateShowCertification()
       this.validateShowCertificationLatest()
+      this.validateShowCertificationMaintenance()
+      this.validateCertificationExpired()
+      this.validateCertificationRetired()
+      this.validateCertificationSort()
+      this.validateShowCertificationLimit()
       this.validateShowBadge()
       this.validateShowBadgeLatest()
+      this.validateShowBadgeLimit()
       this.validateShowSuperBadge()
       this.validateShowSuperBadgeLatest()
+      this.validateShowSuperBadgeLimit()
       this.validateShowEventBadge()
       this.validateShowEventBadgeLatest()
+      this.validateShowEventBadgeLimit()
       this.validateShowStamp()
       this.validateShowStampLatest()
+      this.validateShowStampGroup()
+      this.validateShowStampLimit()
     } catch (error) {
       throw new Error(`Error during inputs validation: ${error.message}`)
     }
@@ -74445,6 +75282,38 @@ class ActionInputs {
     validateStringInListField(this.darkStyle, 'dark-style', validDarkStyle)
   }
 
+  validateCardBackground() {
+    validateStringField(this.cardBackground, 'card-background')
+    validateStringInListField(
+      this.cardBackground,
+      'card-background',
+      validCardBackground
+    )
+  }
+
+  validateCardLayout() {
+    validateStringField(this.cardLayout, 'card-layout')
+    validateStringInListField(this.cardLayout, 'card-layout', validCardLayout)
+  }
+
+  validateShowAgentblazer() {
+    validateStringField(this.showAgentblazer, 'show-agentblazer')
+    validateStringInListField(
+      this.showAgentblazer,
+      'show-agentblazer',
+      validHiddenVisible
+    )
+  }
+
+  validateShowNextRank() {
+    validateStringField(this.showNextRank, 'show-next-rank')
+    validateStringInListField(
+      this.showNextRank,
+      'show-next-rank',
+      validHiddenVisible
+    )
+  }
+
   validateShowSkill() {
     validateStringField(this.showSkill, 'show-skill')
     validateStringInListField(this.showSkill, 'show-skill', validHiddenVisible)
@@ -74471,6 +75340,52 @@ class ActionInputs {
     )
   }
 
+  validateShowCertificationMaintenance() {
+    validateStringField(
+      this.showCertificationMaintenance,
+      'show-certification-maintenance'
+    )
+    validateStringInListField(
+      this.showCertificationMaintenance,
+      'show-certification-maintenance',
+      validHiddenVisible
+    )
+  }
+
+  validateCertificationExpired() {
+    validateStringField(this.certificationExpired, 'certification-expired')
+    validateStringInListField(
+      this.certificationExpired,
+      'certification-expired',
+      validCertificationGroup
+    )
+  }
+
+  validateCertificationRetired() {
+    validateStringField(this.certificationRetired, 'certification-retired')
+    validateStringInListField(
+      this.certificationRetired,
+      'certification-retired',
+      validCertificationGroup
+    )
+  }
+
+  validateCertificationSort() {
+    validateStringField(this.certificationSort, 'certification-sort')
+    validateStringInListField(
+      this.certificationSort,
+      'certification-sort',
+      validCertificationSort
+    )
+  }
+
+  validateShowCertificationLimit() {
+    this.showCertificationLimit = validateOptionalPositiveIntegerField(
+      this.showCertificationLimit,
+      'show-certification-limit'
+    )
+  }
+
   validateShowBadge() {
     validateStringField(this.showBadge, 'show-badge')
     validateStringInListField(this.showBadge, 'show-badge', validDisplayChoice)
@@ -74482,6 +75397,13 @@ class ActionInputs {
       this.showBadgeLatest,
       'show-badge-latest',
       validHiddenVisible
+    )
+  }
+
+  validateShowBadgeLimit() {
+    this.showBadgeLimit = validateOptionalPositiveIntegerField(
+      this.showBadgeLimit,
+      'show-badge-limit'
     )
   }
 
@@ -74503,6 +75425,13 @@ class ActionInputs {
     )
   }
 
+  validateShowSuperBadgeLimit() {
+    this.showSuperBadgeLimit = validateOptionalPositiveIntegerField(
+      this.showSuperBadgeLimit,
+      'show-superbadge-limit'
+    )
+  }
+
   validateShowEventBadge() {
     validateStringField(this.showEventBadge, 'show-event-badge')
     validateStringInListField(
@@ -74521,6 +75450,13 @@ class ActionInputs {
     )
   }
 
+  validateShowEventBadgeLimit() {
+    this.showEventBadgeLimit = validateOptionalPositiveIntegerField(
+      this.showEventBadgeLimit,
+      'show-event-badge-limit'
+    )
+  }
+
   validateShowStamp() {
     validateStringField(this.showStamp, 'show-stamp')
     validateStringInListField(this.showStamp, 'show-stamp', validDisplayChoice)
@@ -74532,6 +75468,22 @@ class ActionInputs {
       this.showStampLatest,
       'show-stamp-latest',
       validHiddenVisible
+    )
+  }
+
+  validateShowStampGroup() {
+    validateStringField(this.showStampGroup, 'show-stamp-group')
+    validateStringInListField(
+      this.showStampGroup,
+      'show-stamp-group',
+      validStampGroup
+    )
+  }
+
+  validateShowStampLimit() {
+    this.showStampLimit = validateOptionalPositiveIntegerField(
+      this.showStampLimit,
+      'show-stamp-limit'
     )
   }
 }
@@ -74564,6 +75516,17 @@ const GET_TRAILBLAZER_RANK = `
       }
       nextRank {
         ...TrailheadRank
+      }
+      learnerStatusLevels {
+        __typename
+        statusName
+        title
+        level
+        completedAt
+        progress
+        edition
+        medalImageUrl
+        active
       }
     }
   }
@@ -74800,6 +75763,9 @@ fragment EarnedStamp on StampEarned {
 const PROFILE_ENDPOINT = 'https://profile.api.trailhead.com/graphql'
 const MOBILE_ENDPOINT = 'https://mobile.api.trailhead.com/graphql'
 const PAGE_SIZE = 100
+// The API fills at most 50 awards per request: in a larger page, the others come
+// back with `award: null`, so without a title or an icon.
+const AWARD_PAGE_SIZE = 50
 
 // Every fetch fails closed: an error or an incomplete response is retried, then
 // thrown, so a broken card is never rendered or committed. Mutable so tests can
@@ -74870,6 +75836,23 @@ function configureProxy(env = process.env) {
 
 let proxyConfigured = false
 
+// The GraphQL errors that must fail the request. The Agentblazer levels are the
+// only optional data: an error on them alone gives no level instead of failing
+// the run of every user, most of whom do not show it.
+function requiredErrors(body) {
+  const errors = Array.isArray(body?.errors) ? body.errors : []
+  const stats = body?.data?.profile?.trailheadStats
+  const required = errors.filter(
+    e => !(Array.isArray(e?.path) && e.path.includes('learnerStatusLevels'))
+  )
+  if (!stats || required.length > 0 || errors.length === 0) return errors
+  stats.learnerStatusLevels = null
+  warning(
+    `Trailhead could not return the Agentblazer levels, none is shown: ${errors.map(e => e.message).join('; ')}`
+  )
+  return []
+}
+
 // `signal` is optional: when it aborts, the request stops and rejects with its
 // reason, which is not retried.
 async function postGraphql(endpoint, query, variables, signal) {
@@ -74919,8 +75902,8 @@ async function postGraphql(endpoint, query, variables, signal) {
   }
 
   // GraphQL errors come back with HTTP 200, so they need their own check.
-  const errors = body?.errors
-  if (Array.isArray(errors) && errors.length > 0) {
+  const errors = requiredErrors(body)
+  if (errors.length > 0) {
     const notFound = errors.some(e => e.extensions?.code === 'NOT_FOUND')
     const messages = errors.map(e => e.message).join('; ')
     throw new TrailheadApiError(
@@ -75042,7 +76025,7 @@ async function fetchAwards(trailheadUsername, label, filter, signal) {
       PROFILE_ENDPOINT,
       GET_TRAILBLAZER_BADGES,
       {
-        count: PAGE_SIZE,
+        count: AWARD_PAGE_SIZE,
         after,
         ...(filter ? { filter } : {}),
         hasSlug: true,
