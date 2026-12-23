@@ -104,12 +104,13 @@ Common type:
 
 Common scope: `core, deps, ui, config, release, util, auth`
 
-Commit messages drive the releases and the changelog:
+Pull requests are squash merged: the pull request title becomes the only commit
+message on `main`, so write it in this format. These titles drive the releases
+and the changelog:
 
 - `fix:` gives a patch release.
 - `feat:` gives a minor release.
-- A `!` after the type or scope, or a `BREAKING CHANGE:` footer, gives a major
-  release.
+- A `!` after the type or scope gives a major release.
 
 ## License
 

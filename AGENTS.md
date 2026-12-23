@@ -22,7 +22,9 @@ file of the user's repository.
    create repo issues, labels or milestones. Items with `Version` = `v3.0` are
    the roadmap.
 7. **Commits** follow `type(scope): description`. Common scopes: `core`, `deps`,
-   `ui`, `config`, `release`, `util`, `auth`.
+   `ui`, `config`, `release`, `util`, `auth`. PRs are squash merged and the PR
+   title becomes the commit, so it follows the same format, with a `!` for a
+   breaking change.
 
 ## Releases
 
