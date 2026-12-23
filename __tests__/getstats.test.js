@@ -125,8 +125,9 @@ describe('successful fetches keep the v2 return shapes', () => {
         }
       }
     })
+    // 50 is the most awards the API fills per request.
     const variables = after => ({
-      count: 100,
+      count: 50,
       after,
       ...(filter ? { filter } : {}),
       hasSlug: true,
