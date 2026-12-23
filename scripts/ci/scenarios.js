@@ -48,6 +48,20 @@ const SCENARIOS = [
     inputs: { 'dark-style': darkStyle }
   })),
   {
+    id: 'transparent-light',
+    title: 'Transparent background, light',
+    profile: 'full',
+    theme: 'light',
+    inputs: { 'card-background': 'transparent' }
+  },
+  {
+    id: 'transparent-dimmed',
+    title: 'Transparent background, dark (dimmed)',
+    profile: 'full',
+    theme: 'dark',
+    inputs: { 'dark-style': 'dimmed', 'card-background': 'transparent' }
+  },
+  {
     id: 'empty-light',
     title: 'Empty profile, light',
     profile: 'empty',

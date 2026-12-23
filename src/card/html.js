@@ -17,7 +17,7 @@ function generateHtmlContent(data, inputs, styleTheme) {
                 <meta charset="UTF-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
                 <title>Trailhead Stats Card</title>
-                ${generateCss(styleTheme, inputs.darkStyle)}
+                ${generateCss(styleTheme, inputs.darkStyle, inputs.cardBackground)}
             </head>
             <body>
                 <div class="card">

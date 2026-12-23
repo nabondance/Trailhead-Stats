@@ -119,6 +119,7 @@ daily. It is also available as a file to copy:
 | `card-path`          | Config     | Folder path to save the card                                                                         | `images`                           |
 | `display-type`       | Preference | The type of display output. Options: `text`, `card`, `output`.                                       | `text`                             |
 | `dark-style`         | Preference | The kind of dark theme. Options: `dimmed`, `dark`, `high-contrast`                                   | `dimmed`                           |
+| `card-background`    | Preference | The background of both cards. Options: `theme`, `transparent`. See Card theme.                       | `theme`                            |
 | `show-*`             | Preference | On a card, customize the element. See Card Display customization.                                    |                                    |
 | `commit`             | Config     | Commit and push the updated file. `false` updates it in the workspace only.                          | `true`                             |
 | `token`              | Config     | Token used to push. Empty uses the `actions/checkout` credentials; set a PAT for a protected branch. |                                    |
@@ -313,6 +314,19 @@ select using the input `dark-style`:
 | `dimmed`        | <img src="images/readme/theme-dark_dimmed.png" alt="dimmed" height="100"/>               |
 | `dark`          | <img src="images/readme/theme-dark_dark.png" alt="dark" height="100"/>                   |
 | `high-contrast` | <img src="images/readme/theme-dark_high-contrast.png" alt="high-contrast" height="100"/> |
+
+#### Transparent Background
+
+By default, each card has the background color of its theme. Set
+`card-background: transparent` to remove it from both cards, so the page shows
+through:
+
+- Text, lines and skill bars keep the colors of the theme.
+- The blocks of the `detail` display keep their own background. On the dark
+  card, they are the only thing that `dark-style` still changes.
+- Keep the two images that the action writes, one per GitHub theme: a
+  transparent light card is not readable on a dark page, and the other way
+  around.
 
 #### Skill Themes
 

@@ -54,6 +54,7 @@ input to get its default.
 | `display-file`                   | no       | `README.md`                        | path in the repository                                          | File that holds the markers.       |
 | `card-path`                      | no       | `images`                           | folder path                                                     | Where the card images are written. |
 | `dark-style`                     | no       | `dimmed`                           | `dimmed`, `dark`, `high-contrast`                               | Colors of the dark card.           |
+| `card-background`                | no       | `theme`                            | `theme`, `transparent`                                          | Background of both cards.          |
 | `commit`                         | no       | `true`                             | boolean: `true` or `false`                                      | Commit and push.                   |
 | `commit-message`                 | no       | `Update Trailhead Stats in {file}` | one line, at most 256 characters                                | `{file}` is the display file path. |
 | `token`                          | no       |                                    | secret                                                          | Token used to push.                |
@@ -80,8 +81,8 @@ input to get its default.
 
 `display-type`:
 
-- `text`: writes a list of stats in `display-file`. `card-path`, `dark-style`
-  and every `show-*` input have no effect.
+- `text`: writes a list of stats in `display-file`. `card-path`, `dark-style`,
+  `card-background` and every `show-*` input have no effect.
 - `card`: writes `TScard-light.png` and `TScard-dark.png` in `card-path`, and
   links them from `display-file`, with paths relative to that file.
 - `output`: only sets the `stats` output. No file is written, nothing is
@@ -119,6 +120,10 @@ Card elements:
 - Custom colors apply only when all three are set, and then replace
   `show-skill-theme` on both cards. With one or two, the theme is used.
 - `dark-style` changes the dark card only. Both cards are always generated.
+- `card-background: transparent` applies to both cards. `dark-style` then only
+  changes the blocks of the `detail` display, which keep their background. Keep
+  the two images that the action writes: a transparent card is not readable on a
+  page of the other theme.
 
 ## The `stats` output
 

@@ -242,6 +242,7 @@ const fixtureInputs = {
   fileFormat: 'md',
   cardPath: 'images',
   darkStyle: 'dimmed',
+  cardBackground: 'theme',
   commit: false,
   showSkill: 'visible',
   showSkillNumber: 5,

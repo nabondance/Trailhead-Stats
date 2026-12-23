@@ -60,6 +60,52 @@ describe('cardCss Tests', () => {
     }
   )
 
+  describe('card background', () => {
+    const themes = [
+      ['light', ''],
+      ['dark', 'dimmed'],
+      ['dark', 'dark'],
+      ['dark', 'high-contrast']
+    ]
+
+    it.each(themes)(
+      'keeps the theme background by default for %s %s',
+      (styleTheme, darkStyle) => {
+        const css = generateCss(styleTheme, darkStyle)
+
+        expect(css).not.toContain('--color-background: transparent;')
+        expect(generateCss(styleTheme, darkStyle, 'theme')).toBe(css)
+        // Validation rejects other values: none may reach the CSS anyway
+        expect(generateCss(styleTheme, darkStyle, 'red;} body {')).toBe(css)
+      }
+    )
+
+    it.each(themes)(
+      'only changes the card background when transparent for %s %s',
+      (styleTheme, darkStyle) => {
+        const css = generateCss(styleTheme, darkStyle)
+
+        expect(generateCss(styleTheme, darkStyle, 'transparent')).toBe(
+          css.replace(
+            /--color-background: [^;]+;/,
+            '--color-background: transparent;'
+          )
+        )
+      }
+    )
+
+    it('leaves only the detail blocks to dark-style when transparent', () => {
+      const withoutBlock = ['dimmed', 'dark', 'high-contrast'].map(darkStyle =>
+        generateCss('dark', darkStyle, 'transparent').replace(
+          /--color-block: [^;]+;/,
+          ''
+        )
+      )
+
+      expect(new Set(withoutBlock).size).toBe(1)
+    })
+  })
+
   describe('getSkillColorMap function', () => {
     it('should return correct skill color map with custom colors', () => {
       const inputs = {

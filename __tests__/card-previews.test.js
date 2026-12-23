@@ -62,12 +62,12 @@ describe('scenarios', () => {
   })
 
   it('cover every dark style and every fixture profile', () => {
-    const darkStyles = SCENARIOS.map(s => s.inputs['dark-style']).filter(
-      Boolean
+    const darkStyles = new Set(
+      SCENARIOS.map(s => s.inputs['dark-style']).filter(Boolean)
     )
-    expect(darkStyles.sort()).toEqual(['dark', 'dimmed', 'high-contrast'])
+    expect([...darkStyles].sort()).toEqual(['dark', 'dimmed', 'high-contrast'])
     const profiles = new Set(SCENARIOS.map(s => s.profile))
-    expect([...profiles].sort()).toEqual(['empty', 'full', 'hostile', 'stamps'])
+    expect([...profiles].sort()).toEqual(Object.keys(PROFILES).sort())
   })
 
   it.each(SCENARIOS.map(scenario => [scenario.id, scenario]))(
