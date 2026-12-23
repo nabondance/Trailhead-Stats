@@ -1,7 +1,7 @@
 // Finds the Chrome or Chromium binary that renders the card. puppeteer-core
 // ships no browser, so the path comes from the environment or from the usual
 // install locations, the GitHub ubuntu runner's one first.
-const fs = require('fs')
+import fs from 'fs'
 
 const BROWSER_ENV_VARS = ['PUPPETEER_EXECUTABLE_PATH', 'CHROME_PATH']
 
@@ -55,7 +55,7 @@ function resolveBrowserPath(env = process.env, exists = isExecutableFile) {
   )
 }
 
-module.exports = {
+export {
   BROWSER_ENV_VARS,
   BROWSER_CANDIDATES,
   isExecutableFile,

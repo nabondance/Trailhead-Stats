@@ -3,17 +3,18 @@
  * diff here is a change users will see. Update it only when that is intended:
  * bash scripts/agent/golden.sh --update
  */
-const { displayStats, prepareData } = require('../src/displayStats')
-const { toStatsOutput } = require('../src/statsOutput')
-const { generateHtmlContent } = require('../src/cardGenerator')
-const {
+import { describe, expect, it, vi } from 'vitest'
+import { displayStats, prepareData } from '../src/displayStats.js'
+import { toStatsOutput } from '../src/statsOutput.js'
+import { generateHtmlContent } from '../src/cardGenerator.js'
+import {
   fixtureInputs,
   fullProfile,
   emptyProfile
-} = require('./fixtures/trailhead')
+} from './fixtures/trailhead.js'
 
-jest.mock('@actions/core')
-jest.mock('puppeteer-core', () => ({}))
+vi.mock('@actions/core')
+vi.mock('puppeteer-core', () => ({ default: {} }))
 
 const render = (profile, overrides) =>
   displayStats({ ...fixtureInputs, ...overrides }, prepareData(...profile()))

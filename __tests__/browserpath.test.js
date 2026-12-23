@@ -2,15 +2,16 @@
  * Unit tests for src/browserPath.js. The filesystem is injected, so these
  * do not depend on which browser the host has.
  */
-const fs = require('fs')
-const os = require('os')
-const path = require('path')
-const {
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
+import {
   BROWSER_CANDIDATES,
   isExecutableFile,
   findBrowser,
   resolveBrowserPath
-} = require('../src/browserPath')
+} from '../src/browserPath.js'
 
 const only =
   (...files) =>
@@ -38,7 +39,7 @@ describe('findBrowser', () => {
 
   it('skips env vars that are empty or point at a missing file', () => {
     const env = { PUPPETEER_EXECUTABLE_PATH: '', CHROME_PATH: '/missing' }
-    const exists = jest.fn(only('/usr/bin/chromium-browser'))
+    const exists = vi.fn(only('/usr/bin/chromium-browser'))
     expect(findBrowser(env, exists)).toBe('/usr/bin/chromium-browser')
     expect(exists).not.toHaveBeenCalledWith('')
   })

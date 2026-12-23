@@ -1,4 +1,4 @@
-const { isDeepStrictEqual } = require('util')
+import { isDeepStrictEqual } from 'util'
 
 // Finds values that leaked into rendered output as literal text.
 const PATTERNS = [
@@ -57,4 +57,4 @@ function findOutputIssues(output) {
   return issues
 }
 
-module.exports = { findRenderIssues, findOutputIssues }
+export { findRenderIssues, findOutputIssues }

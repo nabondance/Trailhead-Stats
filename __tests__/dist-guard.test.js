@@ -1,11 +1,12 @@
-const { spawnSync } = require('child_process')
-const fs = require('fs')
-const os = require('os')
-const path = require('path')
-const {
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { spawnSync } from 'child_process'
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
+import {
   isBlockedCommand,
   isDistPath
-} = require('../scripts/agent/hooks/dist-guard')
+} from '../scripts/agent/hooks/dist-guard.js'
 
 const root = '/repo'
 const blocked = (command, cwd = root) =>
@@ -185,7 +186,7 @@ describe('dist-guard commands', () => {
 })
 
 describe('dist-guard hook command', () => {
-  const repoRoot = path.resolve(__dirname, '..')
+  const repoRoot = path.resolve(import.meta.dirname, '..')
   const settings = JSON.parse(
     fs.readFileSync(path.join(repoRoot, '.claude/settings.json'), 'utf8')
   )

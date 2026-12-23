@@ -1,7 +1,7 @@
-const fs = require('fs')
-const path = require('path')
+import fs from 'fs'
+import path from 'path'
 
-const ROOT = path.resolve(__dirname, '..', '..', '..')
+const ROOT = path.resolve(import.meta.dirname, '..', '..', '..')
 
 function unquote(value) {
   return value.trim().replace(/^(['"])(.*)\1$/, '$2')
@@ -38,4 +38,4 @@ function readActionInputs(file = path.join(ROOT, 'action.yml')) {
   return inputs
 }
 
-module.exports = { ROOT, readActionInputs }
+export { ROOT, readActionInputs }

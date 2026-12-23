@@ -1,12 +1,12 @@
-const http = require('node:http')
-const core = require('@actions/core')
-const {
+import http from 'node:http'
+import * as core from '@actions/core'
+import {
   GET_TRAILBLAZER_RANK,
   GET_TRAILBLAZER_BADGES,
   GET_TRAILBLAZER_CERTIFS,
   GET_TRAILBLAZER_SKILLS,
   GET_TRAILBLAZER_EARNED_STAMPS
-} = require('./queries')
+} from './queries.js'
 
 const PROFILE_ENDPOINT = 'https://profile.api.trailhead.com/graphql'
 const MOBILE_ENDPOINT = 'https://mobile.api.trailhead.com/graphql'
@@ -372,7 +372,7 @@ async function fetchTrailblazerEarnedStampsInfo(trailheadUsername, signal) {
   return { data: { earnedStamps: { edges, pageInfo } } }
 }
 
-module.exports = {
+export {
   retryConfig,
   configureProxy,
   fetchTrailblazerRankInfo,

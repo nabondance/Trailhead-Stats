@@ -1,7 +1,7 @@
 // Live read-only run: fetches and renders, never calls updateFile.
-const { loadInputs } = require('./lib/inputs')
-const { findRenderIssues, findOutputIssues } = require('./lib/render-issues')
-const {
+import { loadInputs } from './lib/inputs.js'
+import { findRenderIssues, findOutputIssues } from './lib/render-issues.js'
+import {
   fetchTrailblazerRankInfo,
   fetchTrailblazerBadgesInfo,
   fetchTrailblazerSuperBadgesInfo,
@@ -9,10 +9,10 @@ const {
   fetchTrailblazerCertifsInfo,
   fetchTrailblazerSkillsInfo,
   fetchTrailblazerEarnedStampsInfo
-} = require('../../src/getStats')
-const { displayStats, prepareData } = require('../../src/displayStats')
-const { toStatsOutput } = require('../../src/statsOutput')
-const { generateHtmlContent } = require('../../src/cardGenerator')
+} from '../../src/getStats.js'
+import { displayStats, prepareData } from '../../src/displayStats.js'
+import { toStatsOutput } from '../../src/statsOutput.js'
+import { generateHtmlContent } from '../../src/cardGenerator.js'
 
 function fail(problems) {
   console.error(`Smoke: FAIL (${problems.length})`)

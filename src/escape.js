@@ -20,4 +20,4 @@ function escapeMarkdown(value) {
     .replace(/\s*[\r\n]+\s*/g, ' ')
 }
 
-module.exports = { escapeHtml, escapeMarkdown }
+export { escapeHtml, escapeMarkdown }

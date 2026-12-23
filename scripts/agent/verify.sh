@@ -46,7 +46,8 @@ dist_untouched() {
 
 step format format_check
 step lint pnpm run lint
-step tests pnpm exec jest --ci
+# CI=true: a missing snapshot fails instead of being written.
+step tests env CI=true pnpm exec vitest run
 step contract node scripts/agent/action-contract.js
 step build build_to_temp
 step dist dist_untouched

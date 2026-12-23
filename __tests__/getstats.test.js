@@ -1,6 +1,7 @@
-jest.mock('@actions/core')
-const core = require('@actions/core')
-const {
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+vi.mock('@actions/core')
+import * as core from '@actions/core'
+import {
   retryConfig,
   fetchTrailblazerRankInfo,
   fetchTrailblazerBadgesInfo,
@@ -9,7 +10,7 @@ const {
   fetchTrailblazerCertifsInfo,
   fetchTrailblazerSkillsInfo,
   fetchTrailblazerEarnedStampsInfo
-} = require('./../src/getStats')
+} from '../src/getStats.js'
 
 const PROFILE = 'https://profile.api.trailhead.com/graphql'
 const MOBILE = 'https://mobile.api.trailhead.com/graphql'
@@ -87,8 +88,8 @@ const skillsData = {
 const stampsData = connection => ({ earnedStamps: connection })
 
 beforeEach(() => {
-  jest.resetAllMocks()
-  global.fetch = jest.fn()
+  vi.resetAllMocks()
+  global.fetch = vi.fn()
   retryConfig.delaysMs = [0, 0]
   retryConfig.timeoutMs = realTimeoutMs
 })

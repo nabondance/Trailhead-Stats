@@ -1,9 +1,10 @@
 // PreToolUse hook: blocks agent writes to the frozen dist/ folder.
 // It parses shell commands, so quoted text, comments and heredocs never match.
 // This prevents accidents. CI's dist-guard.yml remains the real enforcement.
-const fs = require('fs')
-const os = require('os')
-const path = require('path')
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
+import { fileURLToPath } from 'url'
 
 const MESSAGE =
   'dist/ is frozen: @main users run it, and only release PRs may change it. ' +
@@ -486,7 +487,7 @@ function shouldBlock(event) {
   const cwd = event.cwd || process.cwd()
   const roots = [
     ...new Set([
-      path.resolve(__dirname, '../../..'),
+      path.resolve(import.meta.dirname, '../../..'),
       process.env.CLAUDE_PROJECT_DIR || cwd
     ])
   ]
@@ -503,7 +504,13 @@ function shouldBlock(event) {
   )
 }
 
-if (require.main === module) {
+// Not import.meta.main: it needs Node 24.2, and an older node on PATH would
+// read it as false and let every command through.
+const isEntryPoint =
+  Boolean(process.argv[1]) &&
+  fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
+
+if (isEntryPoint) {
   let event
   try {
     event = JSON.parse(fs.readFileSync(0, 'utf8'))
@@ -516,4 +523,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { isBlockedCommand, isDistPath }
+export { isBlockedCommand, isDistPath }

@@ -185,4 +185,4 @@ const fixtureInputs = {
   showStampLatest: 'visible'
 }
 
-module.exports = { fixtureInputs, fullProfile, emptyProfile, hostileProfile }
+export { fixtureInputs, fullProfile, emptyProfile, hostileProfile }

@@ -11,7 +11,7 @@ file of the user's repository.
    release-please PRs. Never run `pnpm all`, `pnpm bundle` or `pnpm package`. A
    hook blocks them and CI (`dist-guard.yml`) fails any PR touching `dist/`.
 3. **Check with `bash scripts/agent/verify.sh`, not `pnpm test`.** `pnpm test`
-   can exit 0 when Jest fails, and it rewrites the coverage badge.
+   can exit 0 when Vitest fails, and it rewrites the coverage badge.
 4. **Never call `run()` locally.** Unless `display-type` is `output` or `commit`
    is `false`, it commits and pushes. Use `bash scripts/agent/smoke.sh`, which
    cannot write.

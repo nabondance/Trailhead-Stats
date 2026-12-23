@@ -2,18 +2,19 @@
  * run() with the real fetchers over a mocked fetch: the first failure cancels
  * the other fetches, which stop quietly, and it is the error reported.
  */
-const core = require('@actions/core')
-const updateFile = require('../src/updateFile')
-const { retryConfig } = require('../src/getStats')
-const { readActionInputs } = require('../scripts/agent/lib/action-yml')
-const main = require('../src/main')
+import { afterAll, beforeEach, expect, it, vi } from 'vitest'
+import * as core from '@actions/core'
+import * as updateFile from '../src/updateFile.js'
+import { retryConfig } from '../src/getStats.js'
+import { readActionInputs } from '../scripts/agent/lib/action-yml.js'
+import * as main from '../src/main.js'
 
-jest.mock('@actions/core')
-jest.mock('puppeteer-core', () => ({}))
-jest.mock('../src/updateFile', () => ({
-  ...jest.requireActual('../src/updateFile'),
-  updateStatsOnFile: jest.fn(),
-  pushUpdatedFile: jest.fn()
+vi.mock('@actions/core')
+vi.mock('puppeteer-core', () => ({ default: {} }))
+vi.mock('../src/updateFile.js', async importOriginal => ({
+  ...(await importOriginal()),
+  updateStatsOnFile: vi.fn(),
+  pushUpdatedFile: vi.fn()
 }))
 
 const MOBILE = 'https://mobile.api.trailhead.com/graphql'
@@ -36,7 +37,7 @@ afterAll(() => {
 })
 
 beforeEach(() => {
-  jest.clearAllMocks()
+  vi.clearAllMocks()
   const values = {
     ...defaults,
     'trailhead-username': 'thUsername',
@@ -56,7 +57,7 @@ it('cancels the other fetches on the first failure and reports it', async () => 
   const stampsFailed = new Promise(resolve => {
     failStamps = resolve
   })
-  global.fetch = jest.fn(async (url, { signal }) => {
+  global.fetch = vi.fn(async (url, { signal }) => {
     if (global.fetch.mock.calls.length === 1) {
       return new Promise((_resolve, reject) => {
         signal.addEventListener('abort', () => reject(signal.reason))

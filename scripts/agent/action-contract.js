@@ -1,7 +1,7 @@
 // Checks that action.yml, src/actionInputs.js and the README agree.
-const fs = require('fs')
-const path = require('path')
-const { ROOT, readActionInputs } = require('./lib/action-yml')
+import fs from 'fs'
+import path from 'path'
+import { ROOT, readActionInputs } from './lib/action-yml.js'
 
 function parseSourceInputs(source) {
   const inputs = new Map()
@@ -86,7 +86,7 @@ function checkContract() {
   return { problems, count: action.size }
 }
 
-if (require.main === module) {
+if (import.meta.main) {
   const { problems, count } = checkContract()
   if (problems.length > 0) {
     console.error(`Contract: FAIL (${problems.length})`)
@@ -96,4 +96,4 @@ if (require.main === module) {
   console.log(`Contract: OK (${count} inputs)`)
 }
 
-module.exports = { checkContract, parseSourceInputs }
+export { checkContract, parseSourceInputs }

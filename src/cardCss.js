@@ -251,7 +251,7 @@ function getSkillBackgroundColor(points, thresholds, skillColorsMap) {
   return `${skillColorsMap.get('high')}` // High level color
 }
 
-module.exports = {
+export {
   generateCss,
   getSkillColorMap,
   getSkillThemeColors,

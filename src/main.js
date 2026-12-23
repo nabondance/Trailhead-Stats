@@ -1,14 +1,14 @@
-const core = require('@actions/core')
-const { displayStats, prepareData } = require('./displayStats')
-const { toStatsOutput } = require('./statsOutput')
-const { ActionInputs } = require('./actionInputs')
-const {
+import * as core from '@actions/core'
+import { displayStats, prepareData } from './displayStats.js'
+import { toStatsOutput } from './statsOutput.js'
+import { ActionInputs } from './actionInputs.js'
+import {
   updateStatsOnFile,
   pushUpdatedFile,
   switchToBranch
-} = require('./updateFile')
-const { cardFiles } = require('./cardGenerator')
-const {
+} from './updateFile.js'
+import { cardFiles } from './cardGenerator.js'
+import {
   fetchTrailblazerRankInfo,
   fetchTrailblazerBadgesInfo,
   fetchTrailblazerSuperBadgesInfo,
@@ -16,7 +16,7 @@ const {
   fetchTrailblazerCertifsInfo,
   fetchTrailblazerSkillsInfo,
   fetchTrailblazerEarnedStampsInfo
-} = require('./getStats')
+} from './getStats.js'
 
 /**
  * Runs the fetches concurrently with one shared AbortSignal. The first failure
@@ -129,6 +129,4 @@ async function run() {
   }
 }
 
-module.exports = {
-  run
-}
+export { run }

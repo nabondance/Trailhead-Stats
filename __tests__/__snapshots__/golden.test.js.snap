@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`golden output: empty profile renders html text 1`] = `
+exports[`golden output: empty profile > renders html text 1`] = `
 "<ul><li>Rank: Scout</li>
 <li>Badges: 0</li>
 <li>Points: 0</li>
@@ -12,7 +12,7 @@ exports[`golden output: empty profile renders html text 1`] = `
 </ul>"
 `;
 
-exports[`golden output: empty profile renders markdown text 1`] = `
+exports[`golden output: empty profile > renders markdown text 1`] = `
 " Rank: Scout  
  Badges: 0  
  Points: 0  
@@ -24,7 +24,7 @@ exports[`golden output: empty profile renders markdown text 1`] = `
 "
 `;
 
-exports[`golden output: empty profile renders the dark card html 1`] = `
+exports[`golden output: empty profile > renders the dark card html 1`] = `
 "
         <html>
             <head>
@@ -201,7 +201,7 @@ exports[`golden output: empty profile renders the dark card html 1`] = `
     "
 `;
 
-exports[`golden output: empty profile renders the light card html 1`] = `
+exports[`golden output: empty profile > renders the light card html 1`] = `
 "
         <html>
             <head>
@@ -378,7 +378,7 @@ exports[`golden output: empty profile renders the light card html 1`] = `
     "
 `;
 
-exports[`golden output: empty profile returns the v3 JSON output 1`] = `
+exports[`golden output: empty profile > returns the v3 JSON output 1`] = `
 {
   "badges": {
     "count": 0,
@@ -414,7 +414,7 @@ exports[`golden output: empty profile returns the v3 JSON output 1`] = `
 }
 `;
 
-exports[`golden output: full profile renders html text 1`] = `
+exports[`golden output: full profile > renders html text 1`] = `
 "<ul><li>Rank: Ranger</li>
 <li>Badges: 321</li>
 <li>Points: 123456</li>
@@ -431,7 +431,7 @@ exports[`golden output: full profile renders html text 1`] = `
 </ul>"
 `;
 
-exports[`golden output: full profile renders markdown text 1`] = `
+exports[`golden output: full profile > renders markdown text 1`] = `
 " Rank: Ranger  
  Badges: 321  
  Points: 123456  
@@ -448,7 +448,7 @@ exports[`golden output: full profile renders markdown text 1`] = `
 "
 `;
 
-exports[`golden output: full profile renders the dark card html 1`] = `
+exports[`golden output: full profile > renders the dark card html 1`] = `
 "
         <html>
             <head>
@@ -664,7 +664,7 @@ exports[`golden output: full profile renders the dark card html 1`] = `
     "
 `;
 
-exports[`golden output: full profile renders the light card html 1`] = `
+exports[`golden output: full profile > renders the light card html 1`] = `
 "
         <html>
             <head>
@@ -880,7 +880,7 @@ exports[`golden output: full profile renders the light card html 1`] = `
     "
 `;
 
-exports[`golden output: full profile returns the v3 JSON output 1`] = `
+exports[`golden output: full profile > returns the v3 JSON output 1`] = `
 {
   "badges": {
     "count": 321,

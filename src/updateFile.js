@@ -1,8 +1,8 @@
-const core = require('@actions/core')
-const childProcess = require('child_process')
-const fs = require('fs')
-const path = require('path')
-const { validateBranchNameField } = require('./validators')
+import * as core from '@actions/core'
+import childProcess from 'child_process'
+import fs from 'fs'
+import path from 'path'
+import { validateBranchNameField } from './validators.js'
 
 const START_TAG = '<!--TH_Stats:start-->'
 const END_TAG = '<!--TH_Stats:end-->'
@@ -635,7 +635,7 @@ function pushUpdatedFile(
   }
 }
 
-module.exports = {
+export {
   updateStatsOnFile,
   pushUpdatedFile,
   switchToBranch,

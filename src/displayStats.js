@@ -1,23 +1,23 @@
-const core = require('@actions/core')
-const os = require('os')
-const path = require('path')
-const { generateCard, cardFilePath, CARD_THEMES } = require('./cardGenerator')
-const { escapeHtml, escapeMarkdown } = require('./escape')
-const {
+import * as core from '@actions/core'
+import os from 'os'
+import path from 'path'
+import { generateCard, cardFilePath, CARD_THEMES } from './cardGenerator.js'
+import { escapeHtml, escapeMarkdown } from './escape.js'
+import {
   copyFileSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
   renameSync,
   rmSync
-} = require('fs')
-const {
+} from 'fs'
+import {
   workspacePath,
   workspaceRoot,
   isInWorkspace,
   isLexicallyInWorkspace,
   linkFromDisplayFile
-} = require('./updateFile')
+} from './updateFile.js'
 
 // Cards that get committed must stay in the repository. Without a commit, a
 // folder outside it works, e.g. runner.temp for an artifact upload. A path
@@ -353,4 +353,4 @@ function appDChtml(propertyLabel, propertyValue) {
   return ''
 }
 
-module.exports = { displayStats, displayStatsCard, prepareData }
+export { displayStats, displayStatsCard, prepareData }

@@ -1,6 +1,6 @@
 // Fetches every stat the action needs for one public Trailhead profile, the
 // same calls as src/main.js. Throws on a private or missing profile.
-const {
+import {
   fetchTrailblazerRankInfo,
   fetchTrailblazerBadgesInfo,
   fetchTrailblazerSuperBadgesInfo,
@@ -8,7 +8,7 @@ const {
   fetchTrailblazerCertifsInfo,
   fetchTrailblazerSkillsInfo,
   fetchTrailblazerEarnedStampsInfo
-} = require('../../../src/getStats')
+} from '../../../src/getStats.js'
 
 async function fetchLiveStats(username) {
   const rank = await fetchTrailblazerRankInfo(username)
@@ -28,4 +28,4 @@ async function fetchLiveStats(username) {
   ]
 }
 
-module.exports = { fetchLiveStats }
+export { fetchLiveStats }

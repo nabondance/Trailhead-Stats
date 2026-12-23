@@ -67,4 +67,4 @@ function toStatsOutput(username, data) {
   }
 }
 
-module.exports = { toStatsOutput }
+export { toStatsOutput }

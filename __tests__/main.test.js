@@ -1,29 +1,30 @@
 /**
  * run() must fail closed: if any step fails, nothing is written or committed.
  */
-const core = require('@actions/core')
-const getStats = require('../src/getStats')
-const updateFile = require('../src/updateFile')
-const cardGenerator = require('../src/cardGenerator')
-const fs = require('fs')
-const os = require('os')
-const path = require('path')
-const { readActionInputs } = require('../scripts/agent/lib/action-yml')
-const { fullProfile } = require('./fixtures/trailhead')
-const main = require('../src/main')
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as core from '@actions/core'
+import * as getStats from '../src/getStats.js'
+import * as updateFile from '../src/updateFile.js'
+import * as cardGenerator from '../src/cardGenerator.js'
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
+import { readActionInputs } from '../scripts/agent/lib/action-yml.js'
+import { fullProfile } from './fixtures/trailhead.js'
+import * as main from '../src/main.js'
 
-jest.mock('@actions/core')
-jest.mock('puppeteer-core', () => ({}))
-jest.mock('../src/getStats')
-jest.mock('../src/updateFile', () => ({
-  ...jest.requireActual('../src/updateFile'),
-  updateStatsOnFile: jest.fn(),
-  pushUpdatedFile: jest.fn(),
-  switchToBranch: jest.fn()
+vi.mock('@actions/core')
+vi.mock('puppeteer-core', () => ({ default: {} }))
+vi.mock('../src/getStats.js')
+vi.mock('../src/updateFile.js', async importOriginal => ({
+  ...(await importOriginal()),
+  updateStatsOnFile: vi.fn(),
+  pushUpdatedFile: vi.fn(),
+  switchToBranch: vi.fn()
 }))
-jest.mock('../src/cardGenerator', () => ({
-  ...jest.requireActual('../src/cardGenerator'),
-  generateCard: jest.fn()
+vi.mock('../src/cardGenerator.js', async importOriginal => ({
+  ...(await importOriginal()),
+  generateCard: vi.fn()
 }))
 
 const FETCHERS = [
@@ -76,7 +77,7 @@ describe('run', () => {
   })
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'th-main-'))
     process.env.GITHUB_WORKSPACE = workspace
     const profile = fullProfile()
@@ -85,7 +86,7 @@ describe('run', () => {
     // Implementations set by a test survive clearMocks.
     updateFile.updateStatsOnFile.mockReset()
     updateFile.switchToBranch.mockReset()
-    restoreCheckout = jest.fn()
+    restoreCheckout = vi.fn()
     updateFile.switchToBranch.mockReturnValue(restoreCheckout)
   })
 

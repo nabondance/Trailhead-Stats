@@ -2,20 +2,21 @@
  * Runs the real git commands against a throwaway repository and a local bare
  * remote, so what is committed and pushed is checked, not just mocked calls.
  */
-const childProcess = require('child_process')
-const fs = require('fs')
-const os = require('os')
-const path = require('path')
-const core = require('@actions/core')
-const {
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import childProcess from 'child_process'
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
+import * as core from '@actions/core'
+import {
   updateStatsOnFile,
   pushUpdatedFile,
   switchToBranch,
   workspacePath,
   linkFromDisplayFile
-} = require('../src/updateFile')
+} from '../src/updateFile.js'
 
-jest.mock('@actions/core')
+vi.mock('@actions/core')
 
 // Captured before any spy, to call through to the real git.
 const realExecFileSync = childProcess.execFileSync
@@ -50,7 +51,7 @@ const write = (file, content) => {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks()
+  vi.clearAllMocks()
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'th-update-')))
   ws = path.join(tmp, 'ws')
   remote = path.join(tmp, 'remote.git')
@@ -568,7 +569,7 @@ describe('pushUpdatedFile', () => {
     // to the local bare remote.
     beforeEach(() => {
       run(ws, 'remote', 'set-url', 'origin', 'https://github.com/o/r.git')
-      execFileSync = jest
+      execFileSync = vi
         .spyOn(childProcess, 'execFileSync')
         .mockImplementation((cmd, args, options) =>
           realExecFileSync(
@@ -1160,7 +1161,7 @@ describe('switchToBranch', () => {
     const basic = Buffer.from(`x-access-token:${token}`).toString('base64')
     run(ws, 'remote', 'set-url', 'origin', 'https://github.com/o/r.git')
     // Keep the HTTPS URL, and deliver the real calls to the bare remote.
-    const spy = jest
+    const spy = vi
       .spyOn(childProcess, 'execFileSync')
       .mockImplementation((cmd, args, options) =>
         realExecFileSync(
@@ -1219,7 +1220,7 @@ describe('switchToBranch', () => {
       ]
     ])('refuses the token for a fetch URL %s', (url, message) => {
       run(ws, 'remote', 'set-url', 'origin', url)
-      const spy = jest.spyOn(childProcess, 'execFileSync')
+      const spy = vi.spyOn(childProcess, 'execFileSync')
 
       expect(() => switchToBranch('stats', token)).toThrow(
         `Error switching to branch stats: ${message}`
@@ -1238,7 +1239,7 @@ describe('switchToBranch', () => {
         'http.https://github.com/o/fetch.git.sslVerify',
         'false'
       )
-      const spy = jest.spyOn(childProcess, 'execFileSync')
+      const spy = vi.spyOn(childProcess, 'execFileSync')
 
       expect(() => switchToBranch('stats', token)).toThrow(
         'Error switching to branch stats: refusing to send the token with TLS verification disabled (http.sslVerify)'
@@ -1259,7 +1260,7 @@ describe('switchToBranch', () => {
         'https://github.com/o/r.git'
       )
       process.env.GITHUB_TOKEN = token
-      const spy = jest.spyOn(childProcess, 'execFileSync')
+      const spy = vi.spyOn(childProcess, 'execFileSync')
 
       switchToBranch('stats')()
 
@@ -1285,7 +1286,7 @@ describe('switchToBranch', () => {
   it.each(['--force', '-b', 'a b', 'a..b', '@{-1}', 'HEAD', '@', ''])(
     'rejects the invalid name %j before running git on it',
     branch => {
-      const spy = jest.spyOn(childProcess, 'execFileSync')
+      const spy = vi.spyOn(childProcess, 'execFileSync')
 
       expect(() => switchToBranch(branch)).toThrow(
         /^Error switching to branch .*: branch must be a valid git branch name/
@@ -1302,7 +1303,7 @@ describe('switchToBranch', () => {
       seedRemoteBranch('stats', { 'README.md': STATS_README })
       run(ws, 'checkout', '-q', '--detach')
       process.env.GITHUB_EVENT_NAME = event
-      const spy = jest.spyOn(childProcess, 'execFileSync')
+      const spy = vi.spyOn(childProcess, 'execFileSync')
 
       expect(() => switchToBranch('stats', 'ghs_secret123')).toThrow(
         `Error switching to branch stats: the branch input cannot be used in a ${event} workflow. Run it on schedule, push or workflow_dispatch`
@@ -1473,7 +1474,7 @@ describe('switchToBranch', () => {
     (label, matches) => {
       seedRemoteBranch('stats', { 'README.md': STATS_README })
       run(ws, 'branch', 'stats', 'main')
-      const spy = jest
+      const spy = vi
         .spyOn(childProcess, 'execFileSync')
         .mockImplementation((cmd, args, options) => {
           if (matches(args)) {

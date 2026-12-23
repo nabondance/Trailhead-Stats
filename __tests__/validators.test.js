@@ -1,6 +1,7 @@
-const { execFileSync } = require('child_process')
-const os = require('os')
-const validators = require('./../src/validators')
+import { describe, expect, it } from 'vitest'
+import { execFileSync } from 'child_process'
+import os from 'os'
+import * as validators from '../src/validators.js'
 
 describe('Validators', () => {
   describe('validateRequiredField', () => {

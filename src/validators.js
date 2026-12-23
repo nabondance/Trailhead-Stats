@@ -106,7 +106,7 @@ function validateSingleLineField(field, fieldName, maxLength) {
   return value
 }
 
-module.exports = {
+export {
   validateRequiredField,
   validateSingleLineField,
   validateStringField,

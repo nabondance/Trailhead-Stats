@@ -1,9 +1,10 @@
-const { prepareData } = require('../src/displayStats')
-const { toStatsOutput } = require('../src/statsOutput')
-const { fullProfile, emptyProfile } = require('./fixtures/trailhead')
+import { describe, expect, it, vi } from 'vitest'
+import { prepareData } from '../src/displayStats.js'
+import { toStatsOutput } from '../src/statsOutput.js'
+import { fullProfile, emptyProfile } from './fixtures/trailhead.js'
 
-jest.mock('@actions/core')
-jest.mock('puppeteer-core', () => ({}))
+vi.mock('@actions/core')
+vi.mock('puppeteer-core', () => ({ default: {} }))
 
 const output = profile => toStatsOutput('someone', prepareData(...profile))
 

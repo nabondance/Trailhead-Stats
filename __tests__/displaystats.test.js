@@ -1,17 +1,18 @@
-const { displayStats, prepareData } = require('./../src/displayStats')
-const cardGenerator = require('.././src/cardGenerator')
-const core = require('@actions/core')
-const fs = require('fs')
-const os = require('os')
-const path = require('path')
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { displayStats, prepareData } from '../src/displayStats.js'
+import * as cardGenerator from '../src/cardGenerator.js'
+import * as core from '@actions/core'
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
 
-jest.mock('@actions/core')
-jest.mock('puppeteer-core', () => ({}))
+vi.mock('@actions/core')
+vi.mock('puppeteer-core', () => ({ default: {} }))
 
 // Mock generateCard function
-jest.mock('../src/cardGenerator', () => ({
-  ...jest.requireActual('../src/cardGenerator'),
-  generateCard: jest.fn()
+vi.mock('../src/cardGenerator.js', async importOriginal => ({
+  ...(await importOriginal()),
+  generateCard: vi.fn()
 }))
 
 // Cards are written into a throwaway workspace. The generateCard stub writes
@@ -37,7 +38,7 @@ describe('displayStats Function', () => {
   })
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     fs.rmSync(workspace, { recursive: true, force: true })
     if (savedWorkspace === undefined) delete process.env.GITHUB_WORKSPACE
     else process.env.GITHUB_WORKSPACE = savedWorkspace

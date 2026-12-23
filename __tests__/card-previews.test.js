@@ -2,9 +2,10 @@
  * Unit tests for the CI card preview scenarios (scripts/ci/scenarios.js).
  * No browser: rendering itself runs in the card-previews workflow.
  */
-jest.mock('puppeteer-core', () => ({ launch: jest.fn() }))
+import { afterEach, describe, expect, it, vi } from 'vitest'
+vi.mock('puppeteer-core', () => ({ default: { launch: vi.fn() } }))
 
-const {
+import {
   PROFILES,
   SCENARIOS,
   LIVE_SCENARIOS,
@@ -15,11 +16,12 @@ const {
   buildSummary,
   escapeCell,
   formatSettings
-} = require('../scripts/ci/scenarios')
-const { findBrowser } = require('../scripts/agent/lib/card-render')
-const { prepareData } = require('../src/displayStats')
-const { generateHtmlContent } = require('../src/cardGenerator')
-const { findRenderIssues } = require('../scripts/agent/lib/render-issues')
+} from '../scripts/ci/scenarios.js'
+import * as browserPath from '../src/browserPath.js'
+import { findBrowser } from '../scripts/agent/lib/card-render.js'
+import { prepareData } from '../src/displayStats.js'
+import { generateHtmlContent } from '../src/cardGenerator.js'
+import { findRenderIssues } from '../scripts/agent/lib/render-issues.js'
 
 const savedEnv = { ...process.env }
 afterEach(() => {
@@ -248,6 +250,6 @@ describe('manifest and summary', () => {
 
 describe('card-render browser', () => {
   it('reuses the action browser resolver', () => {
-    expect(findBrowser).toBe(require('../src/browserPath').findBrowser)
+    expect(findBrowser).toBe(browserPath.findBrowser)
   })
 })

@@ -1,4 +1,5 @@
-const { parseSourceInputs } = require('../scripts/agent/action-contract')
+import { describe, expect, it } from 'vitest'
+import { parseSourceInputs } from '../scripts/agent/action-contract.js'
 
 describe('action-contract source parsing', () => {
   it.each([

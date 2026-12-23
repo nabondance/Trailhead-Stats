@@ -1,5 +1,5 @@
-const core = require('@actions/core')
-const {
+import * as core from '@actions/core'
+import {
   validateRequiredField,
   validateStringField,
   validateSecretStringField,
@@ -8,7 +8,7 @@ const {
   validateHexadecimalField,
   validateBranchNameField,
   validateSingleLineField
-} = require('./validators')
+} from './validators.js'
 
 const COMMIT_MESSAGE_MAX_LENGTH = 256
 
@@ -359,6 +359,4 @@ class ActionInputs {
   }
 }
 
-module.exports = {
-  ActionInputs
-}
+export { ActionInputs }

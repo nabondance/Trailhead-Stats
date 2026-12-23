@@ -1,11 +1,11 @@
 // Card preview scenarios for the PR comment, and the manifest and summary
-// built from their results. No browser here, so Jest can cover it.
-const { loadInputs } = require('../agent/lib/inputs')
-const {
+// built from their results. No browser here, so Vitest can cover it.
+import { loadInputs } from '../agent/lib/inputs.js'
+import {
   fullProfile,
   emptyProfile,
   hostileProfile
-} = require('../../__tests__/fixtures/trailhead')
+} from '../../__tests__/fixtures/trailhead.js'
 
 const PROFILES = {
   full: fullProfile,
@@ -257,7 +257,7 @@ function buildSummary(manifest) {
   return `${lines.join('\n')}\n`
 }
 
-module.exports = {
+export {
   BASE_INPUTS,
   PROFILES,
   SCENARIOS,

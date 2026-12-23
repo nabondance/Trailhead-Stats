@@ -1,16 +1,16 @@
 // Renders text and card variants from fixtures, with no network access.
-const fs = require('fs')
-const path = require('path')
-const { ROOT } = require('./lib/action-yml')
-require('./lib/inputs')
-const {
+import fs from 'fs'
+import path from 'path'
+import { ROOT } from './lib/action-yml.js'
+import './lib/inputs.js'
+import {
   fixtureInputs,
   fullProfile,
   emptyProfile
-} = require('../../__tests__/fixtures/trailhead')
-const { displayStats, prepareData } = require('../../src/displayStats')
-const { generateHtmlContent } = require('../../src/cardGenerator')
-const { launchBrowser, renderCardPng } = require('./lib/card-render')
+} from '../../__tests__/fixtures/trailhead.js'
+import { displayStats, prepareData } from '../../src/displayStats.js'
+import { generateHtmlContent } from '../../src/cardGenerator.js'
+import { launchBrowser, renderCardPng } from './lib/card-render.js'
 
 const DARK_STYLES = ['dimmed', 'dark', 'high-contrast']
 

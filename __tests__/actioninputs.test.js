@@ -1,20 +1,21 @@
-jest.mock('@actions/core')
-const core = require('@actions/core')
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+vi.mock('@actions/core')
+import * as core from '@actions/core'
 
-const { ActionInputs } = require('../src/actionInputs')
-const { readActionInputs } = require('../scripts/agent/lib/action-yml')
+import { ActionInputs } from '../src/actionInputs.js'
+import { readActionInputs } from '../scripts/agent/lib/action-yml.js'
 
 // Do not care about console.error()
-jest.spyOn(console, 'error').mockImplementation(() => {})
+vi.spyOn(console, 'error').mockImplementation(() => {})
 
 describe('Input Validation Tests', () => {
   let inputs
   beforeEach(() => {
     // The mocked core returns no inputs, so skip the constructor's validation
     // and set valid values below.
-    jest
-      .spyOn(ActionInputs.prototype, 'validateInputs')
-      .mockImplementationOnce(() => {})
+    vi.spyOn(ActionInputs.prototype, 'validateInputs').mockImplementationOnce(
+      () => {}
+    )
     inputs = new ActionInputs()
     inputs.trailheadUsername = 'validUsername'
     inputs.displayFile = 'README.md'
@@ -687,9 +688,9 @@ describe('Input Validation Tests', () => {
       core.getInput.mockImplementation(name =>
         name === 'token' ? 'ghs_input' : ''
       )
-      jest
-        .spyOn(ActionInputs.prototype, 'validateInputs')
-        .mockImplementationOnce(() => {})
+      vi.spyOn(ActionInputs.prototype, 'validateInputs').mockImplementationOnce(
+        () => {}
+      )
 
       const read = new ActionInputs()
 
@@ -884,8 +885,9 @@ describe('Input Validation Tests', () => {
   })
 })
 
+const actual = await vi.importActual('@actions/core')
+
 describe('commit and removed inputs', () => {
-  const actual = jest.requireActual('@actions/core')
   const REMOVED = ['INPUT_NO-COMMIT', 'INPUT_OUTPUT-ONLY']
   const NAMES = ['INPUT_TRAILHEAD-USERNAME', 'INPUT_COMMIT', ...REMOVED]
   const saved = Object.fromEntries(NAMES.map(name => [name, process.env[name]]))
@@ -895,7 +897,7 @@ describe('commit and removed inputs', () => {
   const values = { ...defaults, 'trailhead-username': 'thUsername' }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     for (const name of NAMES) delete process.env[name]
     core.getInput.mockImplementation(name => values[name] ?? '')
     core.getBooleanInput.mockImplementation(actual.getBooleanInput)
