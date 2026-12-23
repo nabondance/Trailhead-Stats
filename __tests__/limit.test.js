@@ -154,11 +154,11 @@ it('gives the tile the shape of the icons it follows', () => {
     showStampLimit: 1
   }
   const html = generateHtmlContent(data, inputs, 'light')
-  // Each tile has its border, then what the border surrounds.
+  // Each tile has its whole shape, then its border around the inside.
   const paths = [...html.matchAll(/<path d="([^"]*)"/g)].map(match => match[1])
   const shapes = paths.filter((_path, index) => index % 2 === 0)
   shapes.forEach((shape, index) => {
-    expect(shape.endsWith(paths[index * 2 + 1])).toBe(true)
+    expect(paths[index * 2 + 1].startsWith(shape)).toBe(true)
   })
   const [certification, badge, superbadge, eventBadge, stamp] = shapes
   expect(shapes).toHaveLength(5)

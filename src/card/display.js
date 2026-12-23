@@ -21,16 +21,14 @@ function limitItems(details, limit) {
 
 const moreText = hidden => `+${hidden.toLocaleString('fr')}`
 
-// The logos of the `icon` and `table` displays. The icons overlap, except the
-// last one before the "+X" tile.
+// The logos of the `icon` and `table` displays. The "+X" tile is placed like one
+// more logo, so it overlaps the last one with `icon`.
 function makeLogoDisplay(display, details, name, limit, shape) {
   if (!(details?.length > 0)) return ''
   const { shown, hidden } = limitItems(details, limit)
-  const lastStyle =
-    display === 'icon' && hidden > 0 ? ' style="margin-right: 0"' : ''
   const logos = shown.map(
-    (detail, index) => `
-          <div class="${display}"${index === shown.length - 1 ? lastStyle : ''}>
+    detail => `
+          <div class="${display}">
             <img src="${escapeHtml(detail.iconUrl)}" alt="${escapeHtml(detail.title)}" class="${display}-logo"${logoStyle(detail)}>
           </div>`
   )

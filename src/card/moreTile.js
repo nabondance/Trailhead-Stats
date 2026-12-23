@@ -85,13 +85,13 @@ const SHAPES = {
 }
 
 // An inline SVG scales with the class of the icons it follows, and needs no CSS
-// of its own.
+// of its own. It is opaque, as it can overlap the icon before it.
 function moreTile(text, shape, className) {
   const { outer, inner, middle = 50 } = SHAPES[shape]
   const fontSize = Math.min(36, Math.floor(120 / text.length))
   return `<svg viewBox="0 0 100 100" role="img" aria-label="${text}" class="${className}">
+              <path d="${outer}" style="fill: var(--color-block)"/>
               <path d="${outer}${inner}" style="fill: var(--color-line); fill-opacity: 0.25; fill-rule: evenodd"/>
-              <path d="${inner}" style="fill: var(--color-block)"/>
               <text x="50" y="${middle}" dy="0.36em" text-anchor="middle" style="fill: var(--color-text); font-size: ${fontSize}px; font-weight: bold">${text}</text>
             </svg>`
 }

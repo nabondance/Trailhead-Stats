@@ -354,7 +354,7 @@ with:
 - A "+X" tile, in the shape of the icons, follows them for the other ones. It is
   a "+X" row with `detail`. The title keeps the full count: "42 Badges" with 10
   icons ends with "+32".
-- With `icon`, 10 icons and the tile fill one line.
+- With `icon`, 11 icons and the tile fill one line.
 - With `show-stamp-group: category`, `show-stamp-limit` applies to each list.
 - The limits have no effect on the `number` and `hidden` displays, the text
   display and the `stats` output.
