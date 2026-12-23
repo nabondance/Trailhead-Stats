@@ -52,7 +52,6 @@
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
     "prettier": "~3.10.3",
-    "typescript": "5.5.4",
     "vitest": "^5.1.2"
   },
   "pnpm": {

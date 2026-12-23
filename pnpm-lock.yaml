@@ -34,9 +34,6 @@ importers:
       prettier:
         specifier: ~3.10.3
         version: 3.10.3
-      typescript:
-        specifier: 5.5.4
-        version: 5.5.4
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@vitest/coverage-v8@5.1.2)(vite@8.4.5)
@@ -784,11 +781,6 @@ packages:
 
   typed-query-selector@2.12.4:
     resolution: {integrity: sha512-lF6/OY655DSWZeuNovde8TZhju6QyC0Xtav57b07oZQ1EQvfSowA3+WfLEhvFJOc9sVfAtW5hie1lGIppOqbpQ==}
-
-  typescript@5.5.4:
-    resolution: {integrity: sha512-Mtq29sKDAEYP7aljRgtPOpTvOfbwRWlS6dPRzwjdE+C0R4brX/GUyhHSecbHMFLNBLcJIPt9nl9yG5TZ1weH+Q==}
-    engines: {node: '>=14.17'}
-    hasBin: true
 
   undici@6.29.1:
     resolution: {integrity: sha512-EvRlUt/QqAEvXdQeRMYUfwOQsfzpDztykrG2owGEE/rBOBoYv9uF39ZzsNDh4lTFHhTr2XOZjKkYgueD12ZmGA==}
@@ -1567,8 +1559,6 @@ snapshots:
       prelude-ls: 1.2.1
 
   typed-query-selector@2.12.4: {}
-
-  typescript@5.5.4: {}
 
   undici@6.29.1: {}
 
