@@ -4,6 +4,12 @@ import path from 'path'
 import { generateCard, cardFilePath, CARD_THEMES } from './cardGenerator.js'
 import { escapeHtml, escapeMarkdown } from './escape.js'
 import {
+  currentAgentblazer,
+  agentblazerLabel,
+  nextRankProgress,
+  nextRankRemaining
+} from './rankStatus.js'
+import {
   copyFileSync,
   lstatSync,
   mkdirSync,
@@ -188,6 +194,8 @@ function prepareData(
     rankIcon: trailheadStats?.rank.imageUrl,
     points: trailheadStats?.earnedPointsSum,
     trails: trailheadStats?.completedTrailCount,
+    agentblazer: currentAgentblazer(trailheadStats.learnerStatusLevels),
+    nextRank: nextRankProgress(trailheadStats),
     badgeDetails,
     nbBadges: trailheadStats?.earnedBadgesCount,
     lastBadge: badgeDetails[0]?.title,
@@ -212,17 +220,31 @@ function prepareData(
 function displayStatsText(inputs, dataToFormat) {
   switch (inputs.fileFormat) {
     case 'md':
-      return displayStatsTextMd(dataToFormat)
+      return displayStatsTextMd(inputs, dataToFormat)
     case 'html':
-      return displayStatsTextHtml(dataToFormat)
+      return displayStatsTextHtml(inputs, dataToFormat)
   }
 }
 
-function displayStatsTextMd(dataToFormat) {
+// The optional lines of the text display: undefined, so left out, when hidden or
+// when there is nothing to show.
+function agentblazerLine(inputs, { agentblazer }) {
+  if (inputs.showAgentblazer !== 'visible' || !agentblazer) return undefined
+  return agentblazerLabel(agentblazer)
+}
+
+function nextRankLine(inputs, { nextRank }) {
+  if (inputs.showNextRank !== 'visible' || !nextRank) return undefined
+  return `${nextRank.title} (${nextRankRemaining(nextRank)})`
+}
+
+function displayStatsTextMd(inputs, dataToFormat) {
   let dataContent = ''
 
   // Add info to the dataContent
   dataContent += appDC('Rank', dataToFormat.rank)
+  dataContent += appDC('Agentblazer', agentblazerLine(inputs, dataToFormat))
+  dataContent += appDC('Next rank', nextRankLine(inputs, dataToFormat))
   dataContent += appDC('Badges', dataToFormat.nbBadges)
   dataContent += appDC('Points', dataToFormat.points)
   dataContent += appDC('Number of trails completed', dataToFormat.trails)
@@ -241,11 +263,13 @@ function displayStatsTextMd(dataToFormat) {
   return dataContent
 }
 
-function displayStatsTextHtml(dataToFormat) {
+function displayStatsTextHtml(inputs, dataToFormat) {
   let dataContent = `<ul>`
 
   // Add info to the dataContent
   dataContent += appDChtml('Rank', dataToFormat.rank)
+  dataContent += appDChtml('Agentblazer', agentblazerLine(inputs, dataToFormat))
+  dataContent += appDChtml('Next rank', nextRankLine(inputs, dataToFormat))
   dataContent += appDChtml('Badges', dataToFormat.nbBadges)
   dataContent += appDChtml('Points', dataToFormat.points)
   dataContent += appDChtml('Number of trails completed', dataToFormat.trails)

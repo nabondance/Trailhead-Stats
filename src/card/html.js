@@ -2,6 +2,8 @@
 // also run in a browser: no Node module, no package.
 import { generateCss } from '../cardCss.js'
 import { headerSection } from './header.js'
+import { agentblazerSection } from './agentblazer.js'
+import { nextRankSection } from './nextRank.js'
 import { latestSection } from './latest.js'
 import { skillsSection } from './skills.js'
 import { certificationsSection } from './certifications.js'
@@ -21,7 +23,7 @@ function generateHtmlContent(data, inputs, styleTheme) {
             </head>
             <body>
                 <div class="card">
-                    ${headerSection(data)}
+                    ${headerSection(data)}${agentblazerSection(data, inputs)}${nextRankSection(data, inputs, styleTheme)}
                     <div class="card-content">
                         ${latestSection(data, inputs)}
 

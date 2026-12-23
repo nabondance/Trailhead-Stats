@@ -5,6 +5,7 @@ import {
   fullProfile,
   emptyProfile,
   stampsProfile,
+  climbingProfile,
   hostileProfile
 } from '../../__tests__/fixtures/trailhead.js'
 
@@ -12,6 +13,7 @@ const PROFILES = {
   full: fullProfile,
   empty: emptyProfile,
   stamps: stampsProfile,
+  climbing: climbingProfile,
   hostile: hostileProfile
 }
 
@@ -139,6 +141,13 @@ const SCENARIOS = [
     theme: 'dark',
     inputs: { 'show-stamp': 'detail', 'show-stamp-group': 'category' }
   },
+  ...['light', 'dark'].map(theme => ({
+    id: `agentblazer-next-rank-${theme}`,
+    title: `Agentblazer level and next rank, ${theme}`,
+    profile: 'climbing',
+    theme,
+    inputs: { 'show-agentblazer': 'visible', 'show-next-rank': 'visible' }
+  })),
   {
     id: 'hostile',
     title: 'Hostile names (HTML and markdown in values)',

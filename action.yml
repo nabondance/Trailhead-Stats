@@ -61,6 +61,15 @@ inputs:
       checkout is restored afterwards. Empty uses the checked out branch.'
     required: false
     default: ''
+  show-agentblazer:
+    description:
+      'Show the Agentblazer level of the current edition: hidden|visible'
+    required: false
+    default: 'hidden'
+  show-next-rank:
+    description: 'Show the progress to the next rank: hidden|visible'
+    required: false
+    default: 'hidden'
   show-skill:
     description: 'Show the skills: hidden|visible'
     required: false

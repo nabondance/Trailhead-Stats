@@ -33,6 +33,8 @@ describe('Input Validation Tests', () => {
     inputs.commitMessage = 'Update Trailhead Stats in {file}'
     inputs.darkStyle = 'dimmed'
     inputs.cardBackground = 'theme'
+    inputs.showAgentblazer = 'hidden'
+    inputs.showNextRank = 'hidden'
     inputs.showSkill = 'visible'
     inputs.showCertification = 'detail'
     inputs.showCertificationLatest = 'visible'
@@ -485,6 +487,32 @@ describe('Input Validation Tests', () => {
       expect(() => {
         inputs.validateInputs()
       }).toThrow('card-background must be one of')
+    })
+  })
+
+  // Tests for validateShowAgentblazer and validateShowNextRank
+  describe.each([
+    ['show-agentblazer', 'showAgentblazer', 'validateShowAgentblazer'],
+    ['show-next-rank', 'showNextRank', 'validateShowNextRank']
+  ])('%s', (name, field, validate) => {
+    it.each(['hidden', 'visible'])('accepts %s', value => {
+      inputs[field] = value
+
+      expect(() => inputs[validate]()).not.toThrow()
+    })
+
+    it.each(['invalidValue', '', 'icon'])('rejects "%s"', value => {
+      inputs[field] = value
+      const message = `${name} must be one of [hidden, visible], got: ${value}`
+
+      expect(() => inputs[validate]()).toThrow(message)
+      expect(() => inputs.validateInputs()).toThrow(
+        `Error during inputs validation: ${message}`
+      )
+    })
+
+    it('is hidden by default', () => {
+      expect(readActionInputs().get(name).default).toBe('hidden')
     })
   })
 

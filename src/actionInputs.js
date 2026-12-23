@@ -89,6 +89,10 @@ class ActionInputs {
     this.branch = core.getInput('branch', { required: false })
     this.darkStyle = core.getInput('dark-style', { required: false })
     this.cardBackground = core.getInput('card-background', { required: false })
+    this.showAgentblazer = core.getInput('show-agentblazer', {
+      required: false
+    })
+    this.showNextRank = core.getInput('show-next-rank', { required: false })
     this.showSkill = core.getInput('show-skill', { required: false })
     this.showCertification = core.getInput('show-certification', {
       required: false
@@ -139,6 +143,8 @@ class ActionInputs {
       this.validateBranch()
       this.validateDarkStyle()
       this.validateCardBackground()
+      this.validateShowAgentblazer()
+      this.validateShowNextRank()
       this.validateShowSkill()
       this.validateShowCertification()
       this.validateShowCertificationLatest()
@@ -280,6 +286,24 @@ class ActionInputs {
       this.cardBackground,
       'card-background',
       validCardBackground
+    )
+  }
+
+  validateShowAgentblazer() {
+    validateStringField(this.showAgentblazer, 'show-agentblazer')
+    validateStringInListField(
+      this.showAgentblazer,
+      'show-agentblazer',
+      validHiddenVisible
+    )
+  }
+
+  validateShowNextRank() {
+    validateStringField(this.showNextRank, 'show-next-rank')
+    validateStringInListField(
+      this.showNextRank,
+      'show-next-rank',
+      validHiddenVisible
     )
   }
 

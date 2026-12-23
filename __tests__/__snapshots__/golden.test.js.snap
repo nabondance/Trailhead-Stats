@@ -380,6 +380,7 @@ exports[`golden output: empty profile > renders the light card html 1`] = `
 
 exports[`golden output: empty profile > returns the v3 JSON output 1`] = `
 {
+  "agentblazer": null,
   "badges": {
     "count": 0,
     "items": [],
@@ -882,6 +883,7 @@ exports[`golden output: full profile > renders the light card html 1`] = `
 
 exports[`golden output: full profile > returns the v3 JSON output 1`] = `
 {
+  "agentblazer": null,
   "badges": {
     "count": 321,
     "items": [

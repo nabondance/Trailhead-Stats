@@ -81,6 +81,23 @@ function configureProxy(env = process.env) {
 
 let proxyConfigured = false
 
+// The GraphQL errors that must fail the request. The Agentblazer levels are the
+// only optional data: an error on them alone gives no level instead of failing
+// the run of every user, most of whom do not show it.
+function requiredErrors(body) {
+  const errors = Array.isArray(body?.errors) ? body.errors : []
+  const stats = body?.data?.profile?.trailheadStats
+  const required = errors.filter(
+    e => !(Array.isArray(e?.path) && e.path.includes('learnerStatusLevels'))
+  )
+  if (!stats || required.length > 0 || errors.length === 0) return errors
+  stats.learnerStatusLevels = null
+  core.warning(
+    `Trailhead could not return the Agentblazer levels, none is shown: ${errors.map(e => e.message).join('; ')}`
+  )
+  return []
+}
+
 // `signal` is optional: when it aborts, the request stops and rejects with its
 // reason, which is not retried.
 async function postGraphql(endpoint, query, variables, signal) {
@@ -130,8 +147,8 @@ async function postGraphql(endpoint, query, variables, signal) {
   }
 
   // GraphQL errors come back with HTTP 200, so they need their own check.
-  const errors = body?.errors
-  if (Array.isArray(errors) && errors.length > 0) {
+  const errors = requiredErrors(body)
+  if (errors.length > 0) {
     const notFound = errors.some(e => e.extensions?.code === 'NOT_FOUND')
     const messages = errors.map(e => e.message).join('; ')
     throw new TrailheadApiError(

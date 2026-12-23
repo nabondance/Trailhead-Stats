@@ -225,6 +225,52 @@ describe('fails closed', () => {
     expect(fetch).toHaveBeenCalledTimes(3)
   })
 
+  describe('errors on the optional Agentblazer levels', () => {
+    const levelsError = {
+      message: 'levels down',
+      path: ['profile', 'trailheadStats', 'learnerStatusLevels', 0, 'title']
+    }
+    const withLevels = () => ({
+      profile: {
+        __typename: 'PublicProfile',
+        trailheadStats: { ...stats, learnerStatusLevels: [{ level: 1 }] }
+      }
+    })
+
+    it('keeps the rank and drops the levels, with a warning', async () => {
+      fetch.mockResolvedValueOnce(
+        json({ data: withLevels(), errors: [levelsError] })
+      )
+
+      const { data } = await fetchTrailblazerRankInfo('u')
+
+      expect(fetch).toHaveBeenCalledTimes(1)
+      expect(data.profile.trailheadStats).toEqual({
+        ...stats,
+        learnerStatusLevels: null
+      })
+      expect(core.warning).toHaveBeenCalledWith(
+        expect.stringContaining('levels down')
+      )
+    })
+
+    it.each([
+      [
+        'another field fails too',
+        withLevels(),
+        [levelsError, { message: 'rank down', path: ['profile', 'rank'] }]
+      ],
+      ['the error has no path', withLevels(), [{ message: 'no path' }]],
+      ['there are no stats', { profile: null }, [levelsError]]
+    ])('still fails when %s', async (_label, data, errors) => {
+      fetch.mockImplementation(async () => json({ data, errors }))
+
+      await expect(fetchTrailblazerRankInfo('u')).rejects.toThrow(
+        'GraphQL error'
+      )
+    })
+  })
+
   it('throws when the body has no data', async () => {
     fetch.mockImplementation(async () => json({}))
 
