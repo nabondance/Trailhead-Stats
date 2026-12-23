@@ -3,7 +3,8 @@
  * diff here is a change users will see. Update it only when that is intended:
  * bash scripts/agent/golden.sh --update
  */
-const { displayStats } = require('../src/displayStats')
+const { displayStats, prepareData } = require('../src/displayStats')
+const { toStatsOutput } = require('../src/statsOutput')
 const { generateHtmlContent } = require('../src/cardGenerator')
 const {
   fixtureInputs,
@@ -15,7 +16,7 @@ jest.mock('@actions/core')
 jest.mock('puppeteer-core', () => ({}))
 
 const render = (profile, overrides) =>
-  displayStats({ ...fixtureInputs, ...overrides }, ...profile())
+  displayStats({ ...fixtureInputs, ...overrides }, prepareData(...profile()))
 
 describe.each([
   ['full', fullProfile],
@@ -33,12 +34,14 @@ describe.each([
     ).toMatchSnapshot()
   })
 
-  it('returns the output object', async () => {
-    expect(await render(profile, { displayType: 'output' })).toMatchSnapshot()
+  it('returns the v3 JSON output', () => {
+    expect(
+      toStatsOutput('fixture-user', prepareData(...profile()))
+    ).toMatchSnapshot()
   })
 
   it.each(['light', 'dark'])('renders the %s card html', async theme => {
-    const data = await render(profile, { displayType: 'output' })
+    const data = prepareData(...profile())
     expect(generateHtmlContent(data, fixtureInputs, theme)).toMatchSnapshot()
   })
 })

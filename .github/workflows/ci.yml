@@ -115,9 +115,21 @@ jobs:
 
       - name: Print Output
         id: output
+        # A few fields only: the whole output can exceed the 128 KB that Linux
+        # allows for one environment variable.
         env:
-          STATS: ${{ steps.test-action.outputs.stats }}
-        run: echo "$STATS" | base64 --decode
+          RANK: ${{ fromJSON(steps.test-action.outputs.stats).rank }}
+          POINTS: ${{ fromJSON(steps.test-action.outputs.stats).points }}
+          TRAILS: ${{ fromJSON(steps.test-action.outputs.stats).trails }}
+          BADGES: ${{ fromJSON(steps.test-action.outputs.stats).badges.count }}
+        run: |
+          for name in RANK POINTS TRAILS BADGES; do
+            echo "$name: ${!name}"
+            if [ -z "${!name}" ]; then
+              echo "::error::The stats output has no $name."
+              exit 1
+            fi
+          done
 
       - name: Upload images as artifact
         id: upload-artifact
@@ -145,6 +157,11 @@ jobs:
           - label: text html
             display-type: text
             file-format: html
+            dark-style: dimmed
+            show-badge: hidden
+          - label: output only
+            display-type: output
+            file-format: md
             dark-style: dimmed
             show-badge: hidden
 
@@ -182,12 +199,18 @@ jobs:
           commit: false
 
       - name: Check Output
+        # A few fields only: the whole output can exceed the 128 KB that Linux
+        # allows for one environment variable.
         env:
-          STATS: ${{ steps.test-action.outputs.stats }}
+          RANK: ${{ fromJSON(steps.test-action.outputs.stats).rank }}
+          POINTS: ${{ fromJSON(steps.test-action.outputs.stats).points }}
+          TRAILS: ${{ fromJSON(steps.test-action.outputs.stats).trails }}
+          BADGES: ${{ fromJSON(steps.test-action.outputs.stats).badges.count }}
         run: |
-          decoded="$(echo "$STATS" | base64 --decode)"
-          echo "$decoded"
-          if [ -z "$decoded" ] || grep -Eq '\b(undefined|NaN)\b' <<< "$decoded"; then
-            echo "::error::The stats output is empty or has undefined or NaN."
-            exit 1
-          fi
+          for name in RANK POINTS TRAILS BADGES; do
+            echo "$name: ${!name}"
+            if [ -z "${!name}" ]; then
+              echo "::error::The stats output has no $name."
+              exit 1
+            fi
+          done

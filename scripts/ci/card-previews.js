@@ -11,7 +11,7 @@ const { ROOT } = require('../agent/lib/action-yml')
 const { findRenderIssues } = require('../agent/lib/render-issues')
 const { launchBrowser, renderCardPng } = require('../agent/lib/card-render')
 const { fetchLiveStats } = require('../agent/lib/live-stats')
-const { displayStats } = require('../../src/displayStats')
+const { displayStats, prepareData } = require('../../src/displayStats')
 const { generateHtmlContent } = require('../../src/cardGenerator')
 const {
   PROFILES,
@@ -66,10 +66,7 @@ function assertClean(label, content) {
 async function renderScenario(browser, scenario, outDir, stats) {
   const started = performance.now()
   const inputs = scenarioInputs(scenario)
-  const data = await displayStats(
-    { ...inputs, displayType: 'output' },
-    ...(stats ?? PROFILES[scenario.profile]())
-  )
+  const data = prepareData(...(stats ?? PROFILES[scenario.profile]()))
   const html = generateHtmlContent(data, inputs, scenario.theme)
   assertClean(`${scenario.id} card`, html)
   const file = path.join(outDir, pngName(scenario))
@@ -89,7 +86,7 @@ async function writeTextOutputs(outDir, text) {
   for (const fileFormat of ['md', 'html']) {
     const content = await displayStats(
       { ...inputs, displayType: 'text', fileFormat },
-      ...PROFILES.full()
+      prepareData(...PROFILES.full())
     )
     text[fileFormat] = `full-text.${fileFormat}`
     fs.writeFileSync(path.join(outDir, text[fileFormat]), content)

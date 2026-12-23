@@ -8,7 +8,7 @@ const {
   fullProfile,
   emptyProfile
 } = require('../../__tests__/fixtures/trailhead')
-const { displayStats } = require('../../src/displayStats')
+const { displayStats, prepareData } = require('../../src/displayStats')
 const { generateHtmlContent } = require('../../src/cardGenerator')
 const { launchBrowser, renderCardPng } = require('./lib/card-render')
 
@@ -36,7 +36,7 @@ async function main() {
     for (const fileFormat of ['md', 'html']) {
       const text = await displayStats(
         { ...fixtureInputs, displayType: 'text', fileFormat },
-        ...build()
+        prepareData(...build())
       )
       fs.writeFileSync(path.join(outDir, `${name}-text.${fileFormat}`), text)
     }
@@ -45,10 +45,7 @@ async function main() {
   const browser = await launchBrowser()
   try {
     for (const [name, build] of Object.entries(profiles)) {
-      const data = await displayStats(
-        { ...fixtureInputs, displayType: 'output' },
-        ...build()
-      )
+      const data = prepareData(...build())
       await screenshot(
         browser,
         generateHtmlContent(data, fixtureInputs, 'light'),

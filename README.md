@@ -153,8 +153,71 @@ with:
 
 ### `stats`
 
-The fetched Trailhead stats. With `display-type: output`, the action only sets
-this output: no file is updated and nothing is committed.
+The fetched Trailhead stats as JSON, the same for every `display-type`. With
+`display-type: output`, the action only sets this output: no file is updated and
+nothing is committed.
+
+Every key is always present, and a missing value is `null`. `superbadges` and
+`eventBadges` have the same shape as `badges`.
+
+```json
+{
+  "username": "your-username",
+  "rank": "Double Star Ranger",
+  "rankIconUrl": "https://...",
+  "points": 123456,
+  "trails": 45,
+  "badges": {
+    "count": 321,
+    "latest": "Apex Basics",
+    "items": [{ "title": "Apex Basics", "iconUrl": "...", "webUrl": "..." }]
+  },
+  "superbadges": { "count": 0, "latest": null, "items": [] },
+  "eventBadges": { "count": 0, "latest": null, "items": [] },
+  "certifications": {
+    "count": 1,
+    "latest": "Platform Administrator",
+    "items": [
+      {
+        "title": "Platform Administrator",
+        "dateCompleted": "2023-03-15",
+        "status": "Active",
+        "iconUrl": "..."
+      }
+    ]
+  },
+  "stamps": {
+    "count": 1,
+    "latest": "Dreamforce",
+    "items": [
+      {
+        "title": "Dreamforce",
+        "eventDate": "2024-09-17",
+        "location": "San Francisco",
+        "iconUrl": "..."
+      }
+    ]
+  },
+  "skills": [{ "name": "Apex", "points": 50000 }]
+}
+```
+
+Give the step an `id` and read the fields with `fromJSON`:
+
+```yaml
+- uses: nabondance/trailhead-stats@v3
+  id: trailhead
+  with:
+    trailhead-username: 'your_trailhead_username'
+    display-type: 'output'
+- run: echo "$POINTS points"
+  env:
+    POINTS: ${{ fromJSON(steps.trailhead.outputs.stats).points }}
+```
+
+A profile with many badges gives a large string. Read the fields you need with
+`fromJSON` rather than putting the whole output in one environment variable:
+Linux caps one environment string at 128 KB.
 
 ## Visual display in your file
 
@@ -162,7 +225,7 @@ this output: no file is updated and nothing is committed.
 | ------------ | ---------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | `text`       | <img src="images/readme/text_light.png" alt="Text Light" width="300"/> | <img src="images/readme/text_dark.png" alt="Text Dark" width="300"/> |
 | `card`       | <img src="images/readme/card_light.png" alt="Card Light" width="300"/> | <img src="images/readme/card_dark.png" alt="Card Dark" width="300"/> |
-| `output`     | Object to use in a GitHub Action                                       | Object to use in a GitHub Action                                     |
+| `output`     | No visual: only the `stats` output                                     | No visual: only the `stats` output                                   |
 
 ## Card features
 

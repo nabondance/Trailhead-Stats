@@ -378,28 +378,39 @@ exports[`golden output: empty profile renders the light card html 1`] = `
     "
 `;
 
-exports[`golden output: empty profile returns the output object 1`] = `
+exports[`golden output: empty profile returns the v3 JSON output 1`] = `
 {
-  "badgeDetails": [],
-  "certificationsDetails": [],
-  "earnedStampsDetails": [],
-  "eventBadgeDetails": [],
-  "lastBadge": undefined,
-  "lastCertif": undefined,
-  "lastEarnedStamp": undefined,
-  "lastEventBadge": undefined,
-  "lastSuperBadge": undefined,
-  "nbBadges": 0,
-  "nbCertifs": 0,
-  "nbEarnedStamps": 0,
-  "nbEventBadges": 0,
-  "nbSuperBadges": 0,
+  "badges": {
+    "count": 0,
+    "items": [],
+    "latest": null,
+  },
+  "certifications": {
+    "count": 0,
+    "items": [],
+    "latest": null,
+  },
+  "eventBadges": {
+    "count": 0,
+    "items": [],
+    "latest": null,
+  },
   "points": 0,
   "rank": "Scout",
-  "rankIcon": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231b96ff'/%3E%3C/svg%3E",
-  "skillPointsDetails": [],
-  "superBadgeDetails": [],
+  "rankIconUrl": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231b96ff'/%3E%3C/svg%3E",
+  "skills": [],
+  "stamps": {
+    "count": 0,
+    "items": [],
+    "latest": null,
+  },
+  "superbadges": {
+    "count": 0,
+    "items": [],
+    "latest": null,
+  },
   "trails": 0,
+  "username": "fixture-user",
 }
 `;
 
@@ -869,69 +880,57 @@ exports[`golden output: full profile renders the light card html 1`] = `
     "
 `;
 
-exports[`golden output: full profile returns the output object 1`] = `
+exports[`golden output: full profile returns the v3 JSON output 1`] = `
 {
-  "badgeDetails": [
-    {
-      "iconUrl": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%232e844a'/%3E%3C/svg%3E",
-      "title": "Apex Basics",
-      "webUrl": "https://example.com/Apex-Basics",
-    },
-    {
-      "iconUrl": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23dd7a01'/%3E%3C/svg%3E",
-      "title": "Flow Fundamentals",
-      "webUrl": "https://example.com/Flow-Fundamentals",
-    },
-  ],
-  "certificationsDetails": [
-    {
-      "dateCompleted": "2023-03-15",
-      "iconUrl": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230176d3'/%3E%3C/svg%3E",
-      "status": "Active",
-      "title": "Platform Administrator",
-    },
-    {
-      "dateCompleted": "2024-06-20",
-      "iconUrl": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23706e6b'/%3E%3C/svg%3E",
-      "status": "Expired",
-      "title": "Platform Developer",
-    },
-  ],
-  "earnedStampsDetails": [
-    {
-      "eventDate": "2024-09-17",
-      "iconUrl": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23fe9339'/%3E%3C/svg%3E",
-      "kind": "San Francisco",
-      "title": "Dreamforce",
-    },
-    {
-      "eventDate": "2025-01-10",
-      "iconUrl": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2306a59a'/%3E%3C/svg%3E",
-      "kind": "Virtual",
-      "title": "Community Live",
-    },
-  ],
-  "eventBadgeDetails": [
-    {
-      "iconUrl": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ba0517'/%3E%3C/svg%3E",
-      "title": "World Tour Paris",
-      "webUrl": "https://example.com/World-Tour-Paris",
-    },
-  ],
-  "lastBadge": "Apex Basics",
-  "lastCertif": "Platform Developer",
-  "lastEarnedStamp": "Community Live",
-  "lastEventBadge": "World Tour Paris",
-  "lastSuperBadge": "Security Specialist",
-  "nbBadges": 321,
-  "nbCertifs": 2,
-  "nbEarnedStamps": 2,
-  "nbEventBadges": 1,
-  "nbSuperBadges": 1,
+  "badges": {
+    "count": 321,
+    "items": [
+      {
+        "iconUrl": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%232e844a'/%3E%3C/svg%3E",
+        "title": "Apex Basics",
+        "webUrl": "https://example.com/Apex-Basics",
+      },
+      {
+        "iconUrl": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23dd7a01'/%3E%3C/svg%3E",
+        "title": "Flow Fundamentals",
+        "webUrl": "https://example.com/Flow-Fundamentals",
+      },
+    ],
+    "latest": "Apex Basics",
+  },
+  "certifications": {
+    "count": 2,
+    "items": [
+      {
+        "dateCompleted": "2023-03-15",
+        "iconUrl": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230176d3'/%3E%3C/svg%3E",
+        "status": "Active",
+        "title": "Platform Administrator",
+      },
+      {
+        "dateCompleted": "2024-06-20",
+        "iconUrl": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23706e6b'/%3E%3C/svg%3E",
+        "status": "Expired",
+        "title": "Platform Developer",
+      },
+    ],
+    "latest": "Platform Developer",
+  },
+  "eventBadges": {
+    "count": 1,
+    "items": [
+      {
+        "iconUrl": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ba0517'/%3E%3C/svg%3E",
+        "title": "World Tour Paris",
+        "webUrl": "https://example.com/World-Tour-Paris",
+      },
+    ],
+    "latest": "World Tour Paris",
+  },
   "points": 123456,
   "rank": "Ranger",
-  "rankIcon": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231b96ff'/%3E%3C/svg%3E",
-  "skillPointsDetails": [
+  "rankIconUrl": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231b96ff'/%3E%3C/svg%3E",
+  "skills": [
     {
       "name": "Apex",
       "points": 50000,
@@ -945,13 +944,36 @@ exports[`golden output: full profile returns the output object 1`] = `
       "points": 3000,
     },
   ],
-  "superBadgeDetails": [
-    {
-      "iconUrl": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239050e9'/%3E%3C/svg%3E",
-      "title": "Security Specialist",
-      "webUrl": "https://example.com/Security-Specialist",
-    },
-  ],
+  "stamps": {
+    "count": 2,
+    "items": [
+      {
+        "eventDate": "2024-09-17",
+        "iconUrl": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23fe9339'/%3E%3C/svg%3E",
+        "location": "San Francisco",
+        "title": "Dreamforce",
+      },
+      {
+        "eventDate": "2025-01-10",
+        "iconUrl": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2306a59a'/%3E%3C/svg%3E",
+        "location": "Virtual",
+        "title": "Community Live",
+      },
+    ],
+    "latest": "Community Live",
+  },
+  "superbadges": {
+    "count": 1,
+    "items": [
+      {
+        "iconUrl": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239050e9'/%3E%3C/svg%3E",
+        "title": "Security Specialist",
+        "webUrl": "https://example.com/Security-Specialist",
+      },
+    ],
+    "latest": "Security Specialist",
+  },
   "trails": 42,
+  "username": "fixture-user",
 }
 `;

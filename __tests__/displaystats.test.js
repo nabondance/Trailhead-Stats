@@ -1,4 +1,4 @@
-const { displayStats } = require('./../src/displayStats')
+const { displayStats, prepareData } = require('./../src/displayStats')
 const cardGenerator = require('.././src/cardGenerator')
 const core = require('@actions/core')
 const fs = require('fs')
@@ -21,6 +21,10 @@ const writeCard = async (_data, inputs, theme) => {
   fs.writeFileSync(file, `${theme} png`)
   return file
 }
+
+// Prepares the raw responses and renders them, as run() does.
+const render = async (inputs, ...responses) =>
+  displayStats(inputs, prepareData(...responses))
 
 describe('displayStats Function', () => {
   const savedWorkspace = process.env.GITHUB_WORKSPACE
@@ -253,7 +257,7 @@ describe('displayStats Function', () => {
 
   it('should throw when stats are null, as the API sometimes returns', async () => {
     await expect(
-      displayStats(
+      render(
         mockInputs,
         { data: { profile: { trailheadStats: null } } },
         mockTrailheadBadgesData,
@@ -268,7 +272,7 @@ describe('displayStats Function', () => {
 
   it('should name every missing collection', async () => {
     await expect(
-      displayStats(
+      render(
         mockInputs,
         mockTrailheadRankData,
         undefined,
@@ -286,7 +290,7 @@ describe('displayStats Function', () => {
       new Error('Navigation timeout of 30000 ms exceeded')
     )
     await expect(
-      displayStats(
+      render(
         { ...mockInputs, displayType: 'card' },
         mockTrailheadRankData,
         mockTrailheadBadgesData,
@@ -303,7 +307,7 @@ describe('displayStats Function', () => {
 
   it('should throw when nothing is rendered', async () => {
     await expect(
-      displayStats(
+      render(
         { ...mockInputs, displayType: 'card', fileFormat: 'pdf' },
         mockTrailheadRankData,
         mockTrailheadBadgesData,
@@ -321,7 +325,7 @@ describe('displayStats Function', () => {
     const mockEmptyData = { data: { profile: {} } }
 
     await expect(
-      displayStats(
+      render(
         mockInputs,
         undefined, // thRank
         mockTrailheadBadgesData, // thBadges
@@ -341,7 +345,7 @@ describe('displayStats Function', () => {
     mockInputs.fileFormat = 'html'
 
     await expect(
-      displayStats(
+      render(
         mockInputs,
         undefined, // thRank
         mockTrailheadBadgesData, // thBadges
@@ -361,7 +365,7 @@ describe('displayStats Function', () => {
     mockInputs.fileFormat = 'card'
 
     await expect(
-      displayStats(
+      render(
         mockInputs,
         undefined, // thRank
         mockTrailheadBadgesData, // thBadges
@@ -381,7 +385,7 @@ describe('displayStats Function', () => {
     mockInputs.displayType = 'badType'
 
     await expect(
-      displayStats(
+      render(
         mockInputs,
         mockTrailheadRankData, // thRank
         mockTrailheadBadgesData, // thBadges
@@ -398,7 +402,7 @@ describe('displayStats Function', () => {
     // Mock other data as empty or minimal for this test
     const mockEmptyData = { data: { profile: {} } }
 
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -416,7 +420,7 @@ describe('displayStats Function', () => {
   })
 
   it('should correctly format and display badge stats', async () => {
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -431,7 +435,7 @@ describe('displayStats Function', () => {
   })
 
   it('should correctly format and display superbadge stats', async () => {
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -446,7 +450,7 @@ describe('displayStats Function', () => {
   })
 
   it('should correctly format and display event badge stats', async () => {
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -461,7 +465,7 @@ describe('displayStats Function', () => {
   })
 
   it('should correctly format and display certification stats', async () => {
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -476,7 +480,7 @@ describe('displayStats Function', () => {
   })
 
   it('should correctly format and display skill stats', async () => {
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -491,7 +495,7 @@ describe('displayStats Function', () => {
   })
 
   it('should correctly format and display earned stamps stats', async () => {
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -505,28 +509,8 @@ describe('displayStats Function', () => {
     expect(result).toContain(`Dreamforce '24`)
   })
 
-  it('should correctly format and display as output', async () => {
-    mockInputs.displayType = 'output'
-
-    const result = await displayStats(
-      mockInputs,
-      mockTrailheadRankData, // thRank
-      mockTrailheadBadgesData, // thBadges
-      mockTrailheadSuperBadgesData, // thSuperBadges
-      mockTrailheadEventBadgesData, // thEventBadges
-      mockTrailheadCertifsData, // thCertifs
-      mockTrailheadSkillsData, // thSkills
-      mockTrailheadEarnedStampsData // thEarnedStamps
-    )
-
-    expect(result.nbBadges).toBe(480)
-  })
-
-  it('should count the fetched stamps and expose the latest one', async () => {
-    mockInputs.displayType = 'output'
-
-    const result = await displayStats(
-      mockInputs,
+  it('should count the fetched stamps and expose the latest one', () => {
+    const result = prepareData(
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
       mockTrailheadSuperBadgesData, // thSuperBadges
@@ -552,7 +536,7 @@ describe('displayStats Function', () => {
       }
     ]
 
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -581,7 +565,7 @@ describe('displayStats Function', () => {
       }
     ]
 
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -599,8 +583,7 @@ describe('displayStats Function', () => {
     )
   })
 
-  it('should not let an unparseable date hide the latest stamp', async () => {
-    mockInputs.displayType = 'output'
+  it('should not let an unparseable date hide the latest stamp', () => {
     const stamp = (name, eventDate) => ({ node: { name, eventDate } })
     const edges = [
       stamp('No date', 'not-a-date'),
@@ -608,8 +591,7 @@ describe('displayStats Function', () => {
       stamp('Newest', '2025-01-01T00:00:00.000Z')
     ]
 
-    const result = await displayStats(
-      mockInputs,
+    const result = prepareData(
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
       mockTrailheadSuperBadgesData, // thSuperBadges
@@ -631,7 +613,7 @@ describe('displayStats Function', () => {
   it('should correctly format and display as text md', async () => {
     mockInputs.fileFormat = 'md'
 
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -648,7 +630,7 @@ describe('displayStats Function', () => {
   it('should correctly format and display as text html', async () => {
     mockInputs.fileFormat = 'html'
 
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -667,7 +649,7 @@ describe('displayStats Function', () => {
     mockInputs.displayType = 'card'
     mockInputs.fileFormat = 'md'
 
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -696,7 +678,7 @@ describe('displayStats Function', () => {
     mockInputs.fileFormat = 'html'
     mockInputs.cardPath = cardPathFolder
 
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -724,7 +706,7 @@ describe('displayStats Function', () => {
       .mockRejectedValueOnce(new Error('dark render timed out'))
 
     await expect(
-      displayStats(
+      render(
         { ...mockInputs, displayType: 'card', cardPath: 'images' },
         mockTrailheadRankData,
         mockTrailheadBadgesData,
@@ -763,7 +745,7 @@ describe('displayStats Function', () => {
     )
 
     await expect(
-      displayStats(
+      render(
         { ...committing(), displayType: 'card', cardPath: 'images' },
         mockTrailheadRankData,
         mockTrailheadBadgesData,
@@ -786,7 +768,7 @@ describe('displayStats Function', () => {
   })
 
   const renderCard = overrides =>
-    displayStats(
+    render(
       { ...mockInputs, displayType: 'card', fileFormat: 'md', ...overrides },
       mockTrailheadRankData,
       mockTrailheadBadgesData,
@@ -968,7 +950,7 @@ describe('displayStats Function', () => {
   it('allows a card-path outside the repository when nothing is committed', async () => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'th-artifact-'))
 
-    const result = await displayStats(
+    const result = await render(
       {
         ...mockInputs,
         commit: false,
@@ -1002,7 +984,7 @@ describe('displayStats Function', () => {
     )
 
     await expect(
-      displayStats(
+      render(
         { ...committing(), displayType: 'card', cardPath: 'images' },
         mockTrailheadRankData,
         mockTrailheadBadgesData,

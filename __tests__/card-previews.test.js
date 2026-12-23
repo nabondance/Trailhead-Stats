@@ -17,7 +17,7 @@ const {
   formatSettings
 } = require('../scripts/ci/scenarios')
 const { findBrowser } = require('../scripts/agent/lib/card-render')
-const { displayStats } = require('../src/displayStats')
+const { prepareData } = require('../src/displayStats')
 const { generateHtmlContent } = require('../src/cardGenerator')
 const { findRenderIssues } = require('../scripts/agent/lib/render-issues')
 
@@ -92,10 +92,7 @@ describe('scenarios', () => {
     '%s renders card HTML without undefined, null or NaN',
     async (id, scenario) => {
       const inputs = scenarioInputs(scenario)
-      const data = await displayStats(
-        { ...inputs, displayType: 'output' },
-        ...PROFILES[scenario.profile]()
-      )
+      const data = prepareData(...PROFILES[scenario.profile]())
       const html = generateHtmlContent(data, inputs, scenario.theme)
       expect(findRenderIssues(id, html)).toEqual([])
     }
@@ -104,10 +101,7 @@ describe('scenarios', () => {
   it('escapes hostile names in the card HTML', async () => {
     const scenario = byId('hostile')
     const inputs = scenarioInputs(scenario)
-    const data = await displayStats(
-      { ...inputs, displayType: 'output' },
-      ...PROFILES.hostile()
-    )
+    const data = prepareData(...PROFILES.hostile())
     const html = generateHtmlContent(data, inputs, scenario.theme)
     expect(html).not.toContain('<img src=x')
     expect(html).not.toContain('<script>')

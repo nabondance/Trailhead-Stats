@@ -125,7 +125,7 @@ inputs:
 
 outputs:
   stats:
-    description: The Trailhead stats
+    description: The Trailhead stats, as JSON
 
 runs:
   using: node24

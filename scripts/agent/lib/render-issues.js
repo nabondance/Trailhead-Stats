@@ -1,3 +1,5 @@
+const { isDeepStrictEqual } = require('util')
+
 // Finds values that leaked into rendered output as literal text.
 const PATTERNS = [
   { label: 'undefined', regex: /\bundefined\b/ },
@@ -20,4 +22,39 @@ function findRenderIssues(label, content) {
   return issues
 }
 
-module.exports = { findRenderIssues }
+const REQUIRED = [
+  'username',
+  'rank',
+  'rankIconUrl',
+  'points',
+  'trails',
+  'skills'
+]
+const SECTIONS = [
+  'badges',
+  'superbadges',
+  'eventBadges',
+  'certifications',
+  'stamps'
+]
+
+// Checks the `stats` output: required fields set, and nothing that JSON would
+// drop or change, such as undefined or NaN.
+function findOutputIssues(output) {
+  const required = [
+    ...REQUIRED.map(name => [name, output[name]]),
+    ...SECTIONS.flatMap(name => [
+      [`${name}.count`, output[name]?.count],
+      [`${name}.items`, output[name]?.items]
+    ])
+  ]
+  const issues = required
+    .filter(([, value]) => value === undefined || value === null)
+    .map(([name]) => `output: ${name} is missing`)
+  if (!isDeepStrictEqual(JSON.parse(JSON.stringify(output)), output)) {
+    issues.push('output: does not survive a JSON round trip')
+  }
+  return issues
+}
+
+module.exports = { findRenderIssues, findOutputIssues }

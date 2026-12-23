@@ -631,7 +631,7 @@ describe('cardGenerator Tests', () => {
 // A bar width or color computed over a zero point range used to render
 // `width: NaNpx`: one skill shown, or every shown skill with equal points.
 describe('skill bars with a zero point range', () => {
-  const { displayStats } = require('../src/displayStats')
+  const { prepareData } = require('../src/displayStats')
   const { fixtureInputs, fullProfile } = require('./fixtures/trailhead')
   const { getSkillColorMap } = require('../src/cardCss')
 
@@ -644,10 +644,7 @@ describe('skill bars with a zero point range', () => {
 
   async function renderBars(profile, inputOverrides = {}) {
     const inputs = { ...fixtureInputs, ...inputOverrides }
-    const data = await displayStats(
-      { ...inputs, displayType: 'output' },
-      ...profile
-    )
+    const data = prepareData(...profile)
     const html = generateHtmlContent(data, inputs, 'light')
     const bars = [
       ...html.matchAll(

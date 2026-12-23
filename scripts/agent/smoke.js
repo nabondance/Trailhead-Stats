@@ -1,6 +1,6 @@
 // Live read-only run: fetches and renders, never calls updateFile.
 const { loadInputs } = require('./lib/inputs')
-const { findRenderIssues } = require('./lib/render-issues')
+const { findRenderIssues, findOutputIssues } = require('./lib/render-issues')
 const {
   fetchTrailblazerRankInfo,
   fetchTrailblazerBadgesInfo,
@@ -10,7 +10,8 @@ const {
   fetchTrailblazerSkillsInfo,
   fetchTrailblazerEarnedStampsInfo
 } = require('../../src/getStats')
-const { displayStats } = require('../../src/displayStats')
+const { displayStats, prepareData } = require('../../src/displayStats')
+const { toStatsOutput } = require('../../src/statsOutput')
 const { generateHtmlContent } = require('../../src/cardGenerator')
 
 function fail(problems) {
@@ -73,15 +74,11 @@ async function main() {
   ]
   if (failures.length > 0) fail(failures)
 
+  const data = prepareData(...stats)
   const render = (displayType, fileFormat) =>
-    displayStats({ ...inputs, displayType, fileFormat }, ...stats)
+    displayStats({ ...inputs, displayType, fileFormat }, data)
 
-  const data = await render('output', 'md')
-  for (const field of ['rank', 'points', 'nbBadges']) {
-    if (data[field] === undefined || data[field] === null) {
-      problems.push(`data: ${field} is missing`)
-    }
-  }
+  problems.push(...findOutputIssues(toStatsOutput(username, data)))
 
   const outputs = {
     'text/md': await render('text', 'md'),

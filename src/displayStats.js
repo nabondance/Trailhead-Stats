@@ -60,34 +60,13 @@ function replaceCards(staged, targets) {
   }
 }
 
-async function displayStats(
-  inputs,
-  thRank,
-  thBadges,
-  thSuperBadges,
-  thEventBadges,
-  thCertifs,
-  thSkills,
-  thEarnedStamps
-) {
+async function displayStats(inputs, dataToFormat) {
   core.debug(`Will update the file: ${inputs.displayFile}`)
   core.debug(`Starting to display with type: ${inputs.displayType}`)
-
-  const dataToFormat = prepareData(
-    thRank,
-    thBadges,
-    thSuperBadges,
-    thEventBadges,
-    thCertifs,
-    thSkills,
-    thEarnedStamps
-  )
 
   let dataContent
   if (inputs.displayType === 'text') {
     dataContent = displayStatsText(inputs, dataToFormat)
-  } else if (inputs.displayType === 'output') {
-    dataContent = displayStatsOutput(dataToFormat)
   } else if (inputs.displayType === 'card') {
     dataContent = await displayStatsCard(inputs, dataToFormat)
   } else {
@@ -295,11 +274,6 @@ function displayStatsTextHtml(dataToFormat) {
   return dataContent
 }
 
-function displayStatsOutput(dataToFormat) {
-  core.debug(`Stats to be displayed:\n${JSON.stringify(dataToFormat)}`)
-  return dataToFormat
-}
-
 async function displayStatsCard(inputs, dataToFormat) {
   const staging = mkdtempSync(path.join(os.tmpdir(), 'th-cards-'))
   try {
@@ -379,4 +353,4 @@ function appDChtml(propertyLabel, propertyValue) {
   return ''
 }
 
-module.exports = { displayStats, displayStatsCard }
+module.exports = { displayStats, displayStatsCard, prepareData }

@@ -107,7 +107,31 @@ describe('run', () => {
       'gh-token',
       'Update Trailhead Stats in {file}'
     )
-    expect(core.setOutput).toHaveBeenCalledWith('stats', expect.any(String))
+    expect(core.setOutput).toHaveBeenCalledWith('stats', expect.any(Object))
+  })
+
+  it('sets the same JSON output for every display type', async () => {
+    const outputs = []
+    for (const displayType of ['text', 'card', 'output']) {
+      core.setOutput.mockClear()
+      setInputs({ 'display-type': displayType })
+      await main.run()
+      expect(core.setOutput).toHaveBeenCalledTimes(1)
+      outputs.push(core.setOutput.mock.calls[0])
+    }
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    expect(outputs[0]).toEqual([
+      'stats',
+      expect.objectContaining({
+        username: 'thUsername',
+        rank: 'Ranger',
+        points: 123456,
+        badges: expect.objectContaining({ count: 321, latest: 'Apex Basics' })
+      })
+    ])
+    expect(outputs[1]).toStrictEqual(outputs[0])
+    expect(outputs[2]).toStrictEqual(outputs[0])
   })
 
   it('commits with the commit-message input', async () => {
@@ -146,7 +170,7 @@ describe('run', () => {
       expect(updateFile.switchToBranch).not.toHaveBeenCalled()
       expect(updateFile.updateStatsOnFile).not.toHaveBeenCalled()
       expect(updateFile.pushUpdatedFile).not.toHaveBeenCalled()
-      expect(core.setOutput).toHaveBeenCalledWith('stats', expect.any(String))
+      expect(core.setOutput).toHaveBeenCalledWith('stats', expect.any(Object))
     }
   )
 
@@ -186,7 +210,7 @@ describe('run', () => {
       expect(core.setFailed).not.toHaveBeenCalled()
       expect(updateFile.updateStatsOnFile).toHaveBeenCalled()
       expect(updateFile.pushUpdatedFile).not.toHaveBeenCalled()
-      expect(core.setOutput).toHaveBeenCalledWith('stats', expect.any(String))
+      expect(core.setOutput).toHaveBeenCalledWith('stats', expect.any(Object))
     }
   )
 

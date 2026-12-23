@@ -1,5 +1,6 @@
 const core = require('@actions/core')
-const { displayStats } = require('./displayStats')
+const { displayStats, prepareData } = require('./displayStats')
+const { toStatsOutput } = require('./statsOutput')
 const { ActionInputs } = require('./actionInputs')
 const {
   updateStatsOnFile,
@@ -76,18 +77,8 @@ async function run() {
     ])
     core.debug(`All stats received.`)
 
-    // The output display type only sets the output: no file, branch or commit.
-    const updatesFile = inputs.displayType !== 'output'
-
-    // Write on the target branch, from the cards to the display file. Done
-    // after every fetch, so a failed one leaves the checkout alone.
-    if (updatesFile && inputs.branch !== '') {
-      restoreCheckout = switchToBranch(inputs.branch, inputs.token)
-    }
-
-    // Update Readme
-    const dataContent = await displayStats(
-      inputs,
+    // Throws on incomplete data, before any branch switch or write.
+    const data = prepareData(
       thRank,
       thBadges,
       thSuperBadges,
@@ -97,9 +88,19 @@ async function run() {
       thEarnedStamps
     )
 
+    // The output display type only sets the output: no file, branch or commit.
+    const updatesFile = inputs.displayType !== 'output'
+
+    // Write on the target branch, from the cards to the display file. Done
+    // after every fetch, so a failed one leaves the checkout alone.
+    if (updatesFile && inputs.branch !== '') {
+      restoreCheckout = switchToBranch(inputs.branch, inputs.token)
+    }
+
     // Update file if wanted
     if (updatesFile) {
       // Update stats on file
+      const dataContent = await displayStats(inputs, data)
       updateStatsOnFile(inputs.displayFile, dataContent)
 
       // Commit file if wanted
@@ -114,10 +115,7 @@ async function run() {
       }
     }
 
-    const encodedOutput = Buffer.from(JSON.stringify(dataContent)).toString(
-      'base64'
-    )
-    core.setOutput('stats', encodedOutput)
+    core.setOutput('stats', toStatsOutput(username, data))
   } catch (error) {
     // Fail the workflow step if an error occurs
     core.setFailed(error.message)

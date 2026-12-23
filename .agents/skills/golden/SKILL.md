@@ -1,9 +1,9 @@
 ---
 name: golden
 description:
-  Compare rendered text, output object and card HTML with the v2 golden
-  baseline, to see exactly what a change does for users. Use when changing
-  rendering, data handling or the stats output, or when the golden test fails.
+  Compare rendered text, JSON output and card HTML with the v2 golden baseline,
+  to see exactly what a change does for users. Use when changing rendering, data
+  handling or the stats output, or when the golden test fails.
 argument-hint: '[--update]'
 ---
 
