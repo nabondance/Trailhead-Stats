@@ -35,6 +35,10 @@ function glowStyles(data, inputs, styleTheme) {
                   ${TARGETS.join(', ')} {
                     filter: drop-shadow(0 0 4px ${color}) drop-shadow(0 0 14px ${color});
                   }
+                  /* No light in the transparent corners of the PNG. */
+                  .card {
+                    clip-path: inset(0 round 12px);
+                  }
                 </style>`
 }
 
