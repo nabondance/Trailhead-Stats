@@ -185,7 +185,9 @@ describe('compact values', () => {
     profile[0].data.profile.trailheadStats.rank.imageUrl = '"><script>x'
     profile[4].data.profile.credential.certifications[0].logoUrl = '"><script>y'
     const html = render(profile)
-    expect(html).not.toMatch(/<script|<img src=x|<u>/)
+    for (const tag of ['<script', '<img src=x', '<u>']) {
+      expect(html).not.toContain(tag)
+    }
     expect(html).toContain('<h1>&lt;img src=x onerror=alert(1)&gt;</h1>')
     expect(html).toContain('&lt;u&gt;Apex&lt;/u&gt;')
   })

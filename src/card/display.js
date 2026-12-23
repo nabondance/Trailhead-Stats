@@ -31,58 +31,26 @@ function moreTile(hidden, className) {
             </svg>`
 }
 
-function makeIconDisplay(details, name, limit) {
-  let iconDisplayHtml = ''
-  const detailsLength = details?.length
-  if (detailsLength > 0) {
-    const { shown, hidden } = limitItems(details, limit)
-    iconDisplayHtml = `<h2>${detailsLength?.toLocaleString('fr')} ${name}:</h2>`
-    iconDisplayHtml += `<div class="icon-container">`
-    iconDisplayHtml += shown
-      .map(
-        (detail, index) => `
-          <div class="icon"${hidden > 0 && index === shown.length - 1 ? ' style="margin-right: 0"' : ''}>
-            <img src="${escapeHtml(detail.iconUrl)}" alt="${escapeHtml(detail.title)}" class="icon-logo"${logoStyle(detail)}>
+// The logos of the `icon` and `table` displays. The icons overlap, except the
+// last one before the "+X" tile.
+function makeLogoDisplay(display, details, name, limit) {
+  if (!(details?.length > 0)) return ''
+  const { shown, hidden } = limitItems(details, limit)
+  const lastStyle =
+    display === 'icon' && hidden > 0 ? ' style="margin-right: 0"' : ''
+  const logos = shown.map(
+    (detail, index) => `
+          <div class="${display}"${index === shown.length - 1 ? lastStyle : ''}>
+            <img src="${escapeHtml(detail.iconUrl)}" alt="${escapeHtml(detail.title)}" class="${display}-logo"${logoStyle(detail)}>
           </div>`
-      )
-      .join('')
-    if (hidden > 0) {
-      iconDisplayHtml += `
-          <div class="icon">
-            ${moreTile(hidden, 'icon-logo')}
-          </div>`
-    }
-    iconDisplayHtml += '</div>'
+  )
+  if (hidden > 0) {
+    logos.push(`
+          <div class="${display}">
+            ${moreTile(hidden, `${display}-logo`)}
+          </div>`)
   }
-
-  return iconDisplayHtml
-}
-
-function makeTableDisplay(details, name, limit) {
-  let iconDisplayHtml = ''
-  const detailsLength = details?.length
-  if (detailsLength > 0) {
-    const { shown, hidden } = limitItems(details, limit)
-    iconDisplayHtml = `<h2>${detailsLength?.toLocaleString('fr')} ${name}:</h2>`
-    iconDisplayHtml += `<div class="table-container">`
-    iconDisplayHtml += shown
-      .map(
-        detail => `
-          <div class="table">
-            <img src="${escapeHtml(detail.iconUrl)}" alt="${escapeHtml(detail.title)}" class="table-logo"${logoStyle(detail)}>
-          </div>`
-      )
-      .join('')
-    if (hidden > 0) {
-      iconDisplayHtml += `
-          <div class="table">
-            ${moreTile(hidden, 'table-logo')}
-          </div>`
-    }
-    iconDisplayHtml += '</div>'
-  }
-
-  return iconDisplayHtml
+  return `<h2>${details.length.toLocaleString('fr')} ${name}:</h2><div class="${display}-container">${logos.join('')}</div>`
 }
 
 // The title and the rest are two columns of the row. A section sets longStatus
@@ -135,9 +103,8 @@ function selectHtmlDisplay(displayType, details, name, limit) {
   // Select correct display based on display type
   switch (displayType) {
     case 'icon':
-      return makeIconDisplay(details, name, limit)
     case 'table':
-      return makeTableDisplay(details, name, limit)
+      return makeLogoDisplay(displayType, details, name, limit)
     case 'detail':
       return makeDetailDisplay(details, name, limit)
     case 'number':
