@@ -266,10 +266,6 @@ input[type='radio'] {
   letter-spacing: -0.02em;
 }
 
-.brand p {
-  text-wrap: balance;
-}
-
 /* Choices */
 
 .choose-body {
@@ -926,10 +922,6 @@ summary:hover > :first-child {
 
   body:not([data-view='choose']) .brand h1 {
     font-size: 1.125rem;
-  }
-
-  body:not([data-view='choose']) .brand p {
-    display: none;
   }
 
   .stage figure {
