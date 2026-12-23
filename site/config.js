@@ -78,7 +78,8 @@ const GROUPS = [
   {
     id: 'file',
     title: 'Format and files',
-    match: /^(display-|file-format$|card-path$|commit|branch$)/
+    match: /^(display-|file-format$|card-path$|commit|branch$)/,
+    first: ['display-type']
   },
   { id: 'other', title: 'More options', match: /./ }
 ]
@@ -135,6 +136,19 @@ const PRESETS = [
     }
   }
 ]
+
+// The options about files that the action does not read with these values. They
+// stay out of the form and of the YAML: without a commit, a branch would even
+// lose the update.
+function isIgnored(name, values) {
+  if (values['display-type'] === 'output') {
+    return /^(display-file|file-format|card-path|commit|commit-message|branch)$/.test(
+      name
+    )
+  }
+  if (name === 'card-path') return values['display-type'] === 'text'
+  return values.commit === 'false' && /^(commit-message|branch)$/.test(name)
+}
 
 const groupOf = ({ name }) => GROUPS.find(({ match }) => match.test(name))
 
@@ -312,7 +326,7 @@ const quote = value => `'${value.replaceAll("'", "''")}'`
 function stepLines(options, values, version) {
   const changed = options.filter(
     ({ name, required, default: initial }) =>
-      required || values[name] !== initial
+      required || (values[name] !== initial && !isIgnored(name, values))
   )
   return [
     `- uses: nabondance/trailhead-stats@v${version.split('.')[0]}`,
@@ -386,6 +400,7 @@ export {
   groupOf,
   groupOfHeading,
   groupOptions,
+  isIgnored,
   newFileUrl,
   parseRepository,
   presetValues,

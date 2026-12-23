@@ -309,6 +309,45 @@ describe('wording', () => {
     const limit = 'show-certification-limit'
     expect(useful({ 'show-certification': 'icon' })).toContain(limit)
     expect(useful({ 'show-certification': 'number' })).not.toContain(limit)
+    const sort = 'certification-sort'
+    expect(useful({ 'show-certification': 'icon' })).toContain(sort)
+    expect(useful({ 'show-certification': 'number' })).not.toContain(sort)
+  })
+
+  // As in "How inputs interact" of docs/ai-setup.md.
+  it.each([
+    [{}, []],
+    [{ 'display-type': 'text' }, ['card-path']],
+    [{ commit: 'false' }, ['commit-message', 'branch']],
+    [
+      { 'display-type': 'output' },
+      [
+        'display-file',
+        'file-format',
+        'card-path',
+        'commit',
+        'commit-message',
+        'branch'
+      ]
+    ]
+  ])('leaves out the file options that %j ignores', (change, ignored) => {
+    const group = groupOptions(options).find(({ id }) => id === 'file')
+    const values = withValues({
+      'display-file': 'docs/me.md',
+      'file-format': 'html',
+      'card-path': 'cards',
+      'commit-message': 'Update',
+      branch: 'stats',
+      ...change
+    })
+    const left = group.options.filter(item => !isUseful(item, group, values))
+    expect(left.map(({ name }) => name).sort()).toEqual([...ignored].sort())
+    const written = Object.keys(readWith(stepYaml(options, values, '3.2.0')))
+    for (const name of ignored) expect(written).not.toContain(name)
+    const kept = ['display-file', 'file-format', 'card-path', 'branch']
+    for (const name of kept) {
+      expect(written.includes(name)).toBe(!ignored.includes(name))
+    }
   })
 
   // Compared with the real card, so that both keep the same list.
@@ -469,7 +508,9 @@ describe('generated YAML', () => {
       const inputs = expectAccepted(withValues({ [item.name]: all[item.name] }))
       expect(inputs[item.name]).toBe(all[item.name])
     }
-    expect(Object.keys(expectAccepted(all))).toHaveLength(options.length)
+    // Without a commit, its message and its branch are left out.
+    all.commit = 'true'
+    expect(Object.keys(expectAccepted(all))).toHaveLength(options.length - 1)
   })
 
   it('accepts every choice of every option', () => {

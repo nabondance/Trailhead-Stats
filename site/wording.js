@@ -1,5 +1,7 @@
 // Friendlier words and pictures for the options, all optional: without an entry
 // here, an option keeps the text of action.yml and its values are made readable.
+import { isIgnored } from './config.js'
+
 const VALUES = {
   hidden: 'Hidden',
   visible: 'Shown',
@@ -163,6 +165,7 @@ const isCompact = values => values['card-layout'] === 'compact'
 
 // An option that would do nothing with the current values is not offered.
 function isUseful(option, { lead }, values) {
+  if (isIgnored(option.name, values)) return false
   if (
     isCompact(values) &&
     option.name.startsWith('show-') &&
@@ -171,7 +174,7 @@ function isUseful(option, { lead }, values) {
     return false
   }
   const isCount = !isCompact(values) && values[lead] === 'number'
-  if (isCount && option.name.endsWith('-limit')) return false
+  if (isCount && /(-limit|^certification-sort)$/.test(option.name)) return false
   const { needs = {}, alsoFor = {} } = describeOption(option)
   const isSet = ([name, value]) => values[name] === value
   const isDrawn =
