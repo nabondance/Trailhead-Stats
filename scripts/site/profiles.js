@@ -80,8 +80,17 @@ const awards = edges => ({
   }
 })
 
-const certification = (title, color, name, dateCompleted, status, dates) => ({
+const certification = (
   title,
+  product,
+  color,
+  name,
+  dateCompleted,
+  status,
+  dates
+) => ({
+  title,
+  product,
   dateCompleted,
   status: { title: status, expired: status === 'Expired' },
   logoUrl: certificationIcon(color, name),
@@ -186,6 +195,7 @@ const experienced = profile({
   certifications: [
     certification(
       'Platform App Builder',
+      'Platform',
       '#1d5fa8',
       'cloud',
       '2023-4-12',
@@ -194,6 +204,7 @@ const experienced = profile({
     ),
     certification(
       'Agentforce Specialist',
+      'Agentforce',
       '#6b3fa0',
       'bot',
       '2025-9-18',
@@ -201,6 +212,7 @@ const experienced = profile({
     ),
     certification(
       'Platform Administrator',
+      'Platform',
       '#0f766e',
       'lock',
       '2022-2-7',
@@ -208,15 +220,24 @@ const experienced = profile({
     ),
     certification(
       'Marketing Cloud Administrator',
+      'Marketing',
       '#c2410c',
       'heart',
       '2020-11-5',
       'Expired',
       { dateExpired: '2023-12-15' }
     ),
-    certification('AI Associate', '#475569', 'star', '2024-3-6', 'Retired', {
-      dateExpired: '2026-02-02'
-    })
+    certification(
+      'AI Associate',
+      'Agentforce',
+      '#475569',
+      'star',
+      '2024-3-6',
+      'Retired',
+      {
+        dateExpired: '2026-02-02'
+      }
+    )
   ],
   points: {
     'App Logic': 31250,

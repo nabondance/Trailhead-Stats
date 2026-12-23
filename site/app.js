@@ -1,5 +1,6 @@
 // The page of the configurator: its state, the example cards and the workflow.
 // The cards come from the same code as the real ones.
+import { artDrawer } from '../src/card/backgrounds/index.js'
 import { generateHtmlContent } from '../src/card/html.js'
 import { validateBranchNameField } from '../src/validators.js'
 import {
@@ -20,7 +21,13 @@ import {
 } from './config.js'
 import { $, announce, el } from './dom.js'
 import { createForm } from './form.js'
-import { CARD_WIDTH, cardFrame, createPictures, fitFrame } from './pictures.js'
+import {
+  CARD_WIDTH,
+  cardFrame,
+  createPictures,
+  fitFrame,
+  setArt
+} from './pictures.js'
 import { isUseful, summarize } from './wording.js'
 
 const MARKERS = '<!--TH_Stats:start-->\n<!--TH_Stats:end-->'
@@ -292,7 +299,8 @@ function start({ version, options, baseInputs, profiles, text }) {
         type === 'card'
           ? generateHtmlContent(profile.data, inputs, side)
           : textPage(textSample(profile), side),
-        `Example card, ${side} theme`
+        `Example card, ${side} theme`,
+        type === 'card' ? artDrawer(profile.data, inputs, side) : undefined
       )
     }
     scaleFrames()
@@ -318,10 +326,15 @@ function start({ version, options, baseInputs, profiles, text }) {
   }
 
   // The new frame replaces the old one once it is drawn, so nothing flashes.
-  function showFrame(sheet, html, title) {
-    if (sheet.dataset.html === html) return
+  function showFrame(sheet, html, title, drawArt) {
+    if (sheet.dataset.html === html) {
+      // Only the art may differ. The first frame is the last one added.
+      setArt(sheet.querySelector('iframe'), drawArt)
+      return
+    }
     sheet.dataset.html = html
     const frame = cardFrame(html, title)
+    setArt(frame, drawArt)
     frame.className = 'is-loading'
     frame.addEventListener('load', () => {
       // Another change came first: that frame wins.

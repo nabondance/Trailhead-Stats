@@ -29,6 +29,12 @@ import {
   summarize,
   valueLabel
 } from '../site/wording.js'
+import { fitFrame, setArt } from '../site/pictures.js'
+import {
+  ART_STYLE_ID,
+  GENERATIVE_BACKGROUNDS,
+  artDrawer
+} from '../src/card/backgrounds/index.js'
 import { generateHtmlContent } from '../src/card/html.js'
 
 const HOSTILE = `a'b"<img src=x onerror=alert(1)>: #&`
@@ -328,6 +334,97 @@ describe('wording', () => {
         )
       }
     }
+  })
+})
+
+describe('generative backgrounds', () => {
+  const cardOf = (values, profile = data.profiles[0]) => {
+    const inputs = toActionInputs(options, withValues(values), data.baseInputs)
+    return {
+      html: generateHtmlContent(profile.data, inputs, 'light'),
+      drawArt: artDrawer(profile.data, inputs, 'light')
+    }
+  }
+  // A frame whose card has this height, and which counts the images it loads.
+  const fakeFrame = height => {
+    const loaded = []
+    const style = {
+      set textContent(css) {
+        loaded.push(css)
+      }
+    }
+    const card = { getBoundingClientRect: () => ({ height: frame.cardHeight }) }
+    const frame = {
+      cardHeight: height,
+      loaded,
+      contentDocument: {
+        querySelector: () => card,
+        getElementById: id => (id === ART_STYLE_ID ? style : null)
+      }
+    }
+    return frame
+  }
+
+  it.each(GENERATIVE_BACKGROUNDS)(
+    'draws %s at the height of the card, once',
+    style => {
+      const { html, drawArt } = cardOf({ 'card-background': style })
+      expect(html).toContain(`id="${ART_STYLE_ID}"`)
+      const frame = fakeFrame(1876.4)
+      setArt(frame, drawArt)
+      fitFrame(frame)
+      fitFrame(frame)
+      expect(frame.height).toBe(1877)
+      expect(frame.loaded).toEqual([drawArt(1876.4)])
+      expect(frame.loaded[0]).toContain("height='1877'")
+    }
+  )
+
+  it('waits for a card that is on screen', () => {
+    const { drawArt } = cardOf({ 'card-background': 'mountains' })
+    const frame = fakeFrame(0)
+    setArt(frame, drawArt)
+    fitFrame(frame)
+    expect(frame.loaded).toEqual([])
+    frame.cardHeight = 349
+    fitFrame(frame)
+    expect(frame.loaded).toEqual([drawArt(349)])
+  })
+
+  // The HTML is the same, so the frame stays and only its art changes.
+  it.each([
+    ['background', { 'card-background': 'night-sky' }],
+    ['username', { 'trailhead-username': 'someone-else' }]
+  ])('draws again when only the %s changes', (_name, change) => {
+    const values = { 'card-background': 'mountains' }
+    const before = cardOf(values)
+    const after = cardOf({ ...values, ...change })
+    expect(after.html).toBe(before.html)
+    const frame = fakeFrame(500)
+    for (const { drawArt } of [before, before, after]) {
+      setArt(frame, drawArt)
+      fitFrame(frame)
+    }
+    expect(frame.loaded).toEqual([before.drawArt(500), after.drawArt(500)])
+    expect(frame.loaded[0]).not.toBe(frame.loaded[1])
+  })
+
+  it('leaves the other backgrounds alone', () => {
+    for (const style of ['theme', 'transparent']) {
+      const frame = fakeFrame(500)
+      setArt(frame, cardOf({ 'card-background': style }).drawArt)
+      fitFrame(frame)
+      expect(frame.height).toBe(500)
+      expect(frame.loaded).toEqual([])
+    }
+  })
+
+  it('has certifications of several products in the example', () => {
+    const active = data.profiles[0].data.certificationsDetails.filter(
+      ({ expired, status }) => !expired && status !== 'Retired'
+    )
+    expect(new Set(active.map(({ product }) => product)).size).toBe(2)
+    expect(active.every(({ product }) => product)).toBe(true)
   })
 })
 

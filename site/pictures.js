@@ -1,5 +1,6 @@
 // What an option value looks like: a small example card made by the real card
 // code, the skill bars in its colors, or a sketch of a display mode.
+import { ART_STYLE_ID, artDrawer } from '../src/card/backgrounds/index.js'
 import { generateHtmlContent } from '../src/card/html.js'
 import { el, svg } from './dom.js'
 
@@ -18,13 +19,37 @@ function cardFrame(html, title) {
   return frame
 }
 
+// What draws the generative background of the card in a frame, and what is drawn.
+const arts = new WeakMap()
+
+// A generative background is not in the HTML of the card, so two backgrounds can
+// have the same HTML. The next fitFrame draws it.
+function setArt(frame, drawArt) {
+  arts.set(frame, { ...arts.get(frame), drawArt, height: 0 })
+}
+
 // The card is centered in its frame, so the frame takes the height of the card.
 // A frame that is not on screen has nothing to measure, and gets no height yet.
 function fitFrame(frame) {
   const card = frame.contentDocument.querySelector('.card')
   const height = Math.ceil(card?.getBoundingClientRect().height ?? 0)
-  if (height > 0) frame.height = height
+  if (height > 0) {
+    frame.height = height
+    showArt(frame, height)
+  }
   return card
+}
+
+// Like addArt for the PNG: drawn at the height of the card, once it is laid out.
+function showArt(frame, height) {
+  const art = arts.get(frame)
+  if (!art?.drawArt || art.height === height) return
+  art.height = height
+  const css = art.drawArt(height)
+  // The same image again would load again, and flash.
+  if (art.css === css) return
+  art.css = css
+  frame.contentDocument.getElementById(ART_STYLE_ID).textContent = css
 }
 
 // The outline that Trailhead gives to each kind of icon, 2 units wide. The first
@@ -73,7 +98,7 @@ function sketch({ name }, value) {
 
 // The colors are read from the skill bars of the card itself, so a new theme
 // needs nothing here.
-function drawBars(element, html) {
+function drawBars(element, { html }) {
   const card = new DOMParser().parseFromString(html, 'text/html')
   const colors = [...card.querySelectorAll('.skill-bar')].map(
     bar => bar.style.backgroundColor
@@ -87,8 +112,9 @@ function drawBars(element, html) {
   )
 }
 
-function drawCard(element, html) {
+function drawCard(element, { html, drawArt }) {
   const frame = cardFrame(html, 'Small example card')
+  setArt(frame, drawArt)
   frame.addEventListener('load', () => fitFrame(frame))
   element.replaceChildren(frame)
 }
@@ -118,10 +144,11 @@ function createPictures(data) {
         continue
       }
       picture.html = html
-      picture.draw(picture.element, html)
+      const drawArt = artDrawer(data, inputs, theme)
+      picture.draw(picture.element, { html, drawArt })
     }
   }
   return { add, refresh }
 }
 
-export { CARD_WIDTH, cardFrame, createPictures, fitFrame, sketch }
+export { CARD_WIDTH, cardFrame, createPictures, fitFrame, setArt, sketch }
