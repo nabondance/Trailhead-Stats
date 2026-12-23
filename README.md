@@ -313,15 +313,15 @@ display:
   with a progress bar on the card. A rank needs both, so the bar follows the one
   that is the furthest behind. Nothing is shown at the top rank.
 
-The certification options only change the certification list of the card. The
-text display, the "Last Certification" line and the `stats` output always cover
-every certification.
+The certification options only change the card. The text display and the `stats`
+output always cover every certification.
 
 - `show-certification-maintenance: visible` needs `show-certification: detail`,
   the only display with a text per certification. A certification with the
   `Maintenance Due` status then shows `Maintenance due by March 3, 2027`.
 - `dimmed` shows the logo in grayscale (expired) or at 50% opacity (retired).
-- `hidden` removes the certifications from the list and from its count.
+- `hidden` removes the certifications from the list, from its count and from the
+  "Last Certification" line, which then shows the latest one left.
 - `certification-sort: default` keeps the Trailhead order. With `newest` or
   `oldest`, certifications without a completion date come last.
 

@@ -216,6 +216,65 @@ describe('certification-sort', () => {
   })
 })
 
+describe('the Last Certification line', () => {
+  const lastOf = (overrides, profile = certificationsProfile()) =>
+    generateHtmlContent(
+      prepareData(...profile),
+      { ...fixtureInputs, ...overrides },
+      'light'
+    ).match(/<p>Last Certification: (.*?)<\/p>/)?.[1]
+  const HIDE_BOTH = {
+    certificationExpired: 'hidden',
+    certificationRetired: 'hidden'
+  }
+
+  it.each([
+    ['nothing is hidden', {}, AI],
+    ['they are dimmed', { certificationRetired: 'dimmed' }, AI],
+    ['only an older one is hidden', { certificationExpired: 'hidden' }, AI],
+    ['the latest is hidden', { certificationRetired: 'hidden' }, FOUNDATIONS],
+    [
+      'the list is hidden or sorted otherwise',
+      {
+        ...HIDE_BOTH,
+        showCertification: 'hidden',
+        certificationSort: 'oldest'
+      },
+      FOUNDATIONS
+    ]
+  ])('is right when %s', (_case, overrides, title) => {
+    expect(lastOf(overrides)).toBe(title)
+  })
+
+  it('is left out when every certification is hidden', () => {
+    const retired = { title: 'Retired', expired: false }
+    const profile = profileWith([cert({ status: retired })])
+    expect(lastOf({}, profile)).toBe('Cert')
+    expect(lastOf(HIDE_BOTH, profile)).toBeUndefined()
+  })
+
+  it('takes the heading with it when it was the only line', () => {
+    const headingWith = (overrides, details) =>
+      generateHtmlContent(
+        prepareData(...profileWith(details)),
+        {
+          ...fixtureInputs,
+          showBadgeLatest: 'hidden',
+          showSuperBadgeLatest: 'hidden',
+          showEventBadgeLatest: 'hidden',
+          showStampLatest: 'hidden',
+          ...overrides
+        },
+        'light'
+      ).includes('Latest Achievements:')
+    const retired = [cert({ status: { title: 'Retired', expired: false } })]
+    expect(headingWith({}, retired)).toBe(true)
+    expect(headingWith(HIDE_BOTH, retired)).toBe(false)
+    // Same output as before for a profile without certifications.
+    expect(headingWith(HIDE_BOTH, [])).toBe(true)
+  })
+})
+
 describe('the rest of the output', () => {
   const options = {
     showCertificationMaintenance: 'visible',
@@ -224,17 +283,18 @@ describe('the rest of the output', () => {
     certificationSort: 'oldest'
   }
 
-  it('keeps the last certification and the other sections', () => {
+  it('keeps the other sections of the card', () => {
     const data = prepareData(...certificationsProfile())
     const card = inputs =>
       generateHtmlContent(data, { ...fixtureInputs, ...inputs }, 'light')
     const withoutSection = inputs =>
-      card(inputs).replace(
-        certificationsSection(data, { ...fixtureInputs, ...inputs }),
-        ''
-      )
+      card(inputs)
+        .replace(
+          certificationsSection(data, { ...fixtureInputs, ...inputs }),
+          ''
+        )
+        .replace(/Last Certification: [^<]*/, '')
 
-    expect(card(options)).toContain(`Last Certification: ${AI}`)
     expect(withoutSection(options)).toBe(withoutSection({}))
   })
 

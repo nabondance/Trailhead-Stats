@@ -134,9 +134,9 @@ Card elements:
   `show-certification: detail`. It adds the due date to the certifications whose
   status is `Maintenance Due`.
 - `certification-expired`, `certification-retired` and `certification-sort` only
-  change the certification list of the card. "Last Certification" and the
-  `stats` output keep every certification. `hidden` also lowers the count,
-  `dimmed` fades the logo only.
+  change the card. The text display and the `stats` output keep every
+  certification. `hidden` also lowers the count and skips the certification in
+  "Last Certification", `dimmed` fades the logo only.
 - `show-X-limit` keeps the first items of a section, with a "+X" tile for the
   others. It works with `icon`, `table` and `detail`, not with `number` or
   `hidden`. The title keeps the full count. The certification limit applies

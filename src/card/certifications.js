@@ -14,8 +14,8 @@ function certificationList(data, inputs, displayType) {
     expired: inputs.certificationExpired,
     retired: inputs.certificationRetired
   }
-  const shown = (data.certificationsDetails ?? []).filter(
-    cert => modes[certificationGroup(cert)] !== 'hidden'
+  const shown = (data.certificationsDetails ?? []).filter(cert =>
+    isShown(cert, inputs)
   )
   return sortCertifications(shown, inputs.certificationSort).map(cert => {
     const group = certificationGroup(cert)
@@ -53,6 +53,22 @@ function certificationGroup(cert) {
   if (cert.status === 'Retired') return 'retired'
   if (cert.expired || cert.status === 'Expired') return 'expired'
   return undefined
+}
+
+function isShown(cert, inputs) {
+  const group = certificationGroup(cert)
+  if (group === 'expired') return inputs.certificationExpired !== 'hidden'
+  if (group === 'retired') return inputs.certificationRetired !== 'hidden'
+  return true
+}
+
+// The title of the latest certification that the card does not hide. Nothing when
+// it hides them all.
+function lastCertification(data, inputs) {
+  const all = data.certificationsDetails ?? []
+  const shown = all.filter(cert => isShown(cert, inputs))
+  if (shown.length === all.length) return data.lastCertif
+  return sortCertifications(shown, 'newest')[0]?.title
 }
 
 function sortCertifications(certifications, order) {
@@ -98,4 +114,4 @@ function dayTime(value) {
   return valid ? date.getTime() : null
 }
 
-export { certificationsSection, certificationList }
+export { certificationsSection, certificationList, lastCertification }
