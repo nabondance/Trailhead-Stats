@@ -1,0 +1,554 @@
+// The page of the configurator: its state, the example cards and the workflow.
+// The cards come from the same code as the real ones.
+import { generateHtmlContent } from '../src/card/html.js'
+import { validateBranchNameField } from '../src/validators.js'
+import {
+  PRESETS,
+  USERNAME,
+  groupOf,
+  groupOfHeading,
+  groupOptions,
+  newFileUrl,
+  parseRepository,
+  presetValues,
+  readParams,
+  startValues,
+  stepYaml,
+  toActionInputs,
+  toParams,
+  workflowYaml
+} from './config.js'
+import { $, announce, el } from './dom.js'
+import { createForm } from './form.js'
+import { CARD_WIDTH, cardFrame, createPictures, fitFrame } from './pictures.js'
+import { isUseful, summarize } from './wording.js'
+
+const MARKERS = '<!--TH_Stats:start-->\n<!--TH_Stats:end-->'
+// The page colors of GitHub, behind the card.
+const PAGE_COLORS = {
+  light: '#ffffff',
+  dimmed: '#212830',
+  dark: '#0d1117',
+  'high-contrast': '#010409'
+}
+const STAGE_MESSAGES = {
+  text: 'Text: your file gets this list instead of a card. Most choices have no effect on it.',
+  output:
+    'Data only: nothing is written to your file. The next steps of your workflow get the stats as JSON.'
+}
+
+const data = await loadData()
+if (data) start(data)
+
+async function loadData() {
+  try {
+    const response = await fetch(new URL('./data.json', import.meta.url))
+    if (!response.ok) throw new Error(response.status)
+    return await response.json()
+  } catch {
+    $('failure').textContent =
+      'The options could not be loaded. Check your connection, then reload the page.'
+    $('failure').hidden = false
+    return null
+  }
+}
+
+function start({ version, options, baseInputs, profiles, text }) {
+  const groups = groupOptions(options)
+  const initial = startValues(options)
+  const link = readParams(options, location.search)
+  let values = link.values
+  let tab = 'workflow'
+  const darkScheme = matchMedia('(prefers-color-scheme: dark)')
+  let theme = darkScheme.matches ? 'dark' : 'light'
+  // Where each part of the card is, for each sheet.
+  const parts = new WeakMap()
+
+  const pictures = createPictures(profiles[0].data)
+  const form = createForm({ change: setValue, drawChoice })
+  buildForm()
+  buildPresets()
+  buildPreview()
+  buildPublish()
+  buildViews()
+  $('version').textContent = version
+  if (link.ignored > 0) {
+    $('notice').textContent =
+      link.ignored === 1
+        ? 'One setting of this link is not valid. It was ignored.'
+        : `${link.ignored} settings of this link are not valid. They were ignored.`
+    $('notice').hidden = false
+  }
+  for (const [name, control] of form.controls) control.show(values[name])
+  update()
+
+  // State
+
+  function setValue(name, value) {
+    if (values[name] === value) return
+    values = { ...values, [name]: value }
+    if (name === 'dark-style') theme = 'dark'
+    update()
+    showPart(groupOf({ name }).id)
+  }
+
+  function replaceValues(next) {
+    values = next
+    for (const [name, control] of form.controls) control.show(values[name])
+    update()
+  }
+
+  function update() {
+    for (const group of groups) {
+      if (group.id === 'you') continue
+      const state = $(`state-${group.id}`)
+      state.textContent = summarize(group, values, initial)
+      state.classList.toggle(
+        'is-changed',
+        group.options.some(({ name }) => values[name] !== initial[name])
+      )
+      for (const option of group.options) {
+        form.controls.get(option.name).element.hidden = !isUseful(
+          option,
+          group,
+          values
+        )
+      }
+      for (const set of $('groups').querySelectorAll('fieldset')) {
+        set.hidden = !set.querySelector('.row:not([hidden])')
+      }
+    }
+    for (const button of $('presets').children) {
+      const preset = PRESETS.find(({ id }) => id === button.dataset.preset)
+      button.setAttribute(
+        'aria-pressed',
+        sameValues(presetValues(options, preset, values))
+      )
+    }
+    $('reset').hidden = sameValues({ ...initial, [USERNAME]: values[USERNAME] })
+    $('missing').hidden = values[USERNAME] !== ''
+    showYaml()
+    showPreview()
+    pictures.refresh()
+    saveLink()
+  }
+
+  function sameValues(other) {
+    return options.every(({ name }) => other[name] === values[name])
+  }
+
+  function saveLink() {
+    // Safari refuses more than 100 changes in 30 seconds.
+    clearTimeout(saveLink.timer)
+    saveLink.timer = setTimeout(
+      () => history.replaceState(null, '', pageUrl()),
+      150
+    )
+  }
+
+  function pageUrl() {
+    const query = toParams(options, values)
+    return `${location.pathname}${query ? `?${query}` : ''}`
+  }
+
+  // Choices
+
+  function buildForm() {
+    for (const group of groups) {
+      if (group.id === 'you') {
+        $('profile').append(...form.rows(group))
+        continue
+      }
+      const details = el(
+        'details',
+        // One part open at a time, so the list stays in view.
+        { name: 'part', id: `group-${group.id}` },
+        el(
+          'summary',
+          {},
+          el('span', {}, group.title),
+          el('span', { class: 'state', id: `state-${group.id}` })
+        ),
+        el('div', { class: 'rows' }, ...form.rows(group))
+      )
+      if (group.id === 'file') details.lastElementChild.append(tokenNote())
+      details.addEventListener('toggle', () => {
+        if (!details.open) return
+        pictures.refresh()
+        details.scrollIntoView({ block: 'nearest', behavior: motion() })
+        showPart(group.id, { mark: true })
+      })
+      $('groups').append(details)
+    }
+    $('groups').addEventListener('submit', event => event.preventDefault())
+    $('reset').addEventListener('click', () => {
+      replaceValues({ ...initial, [USERNAME]: values[USERNAME] })
+      announce('Back to the default card')
+    })
+  }
+
+  function drawChoice({ name }, value, kind) {
+    return pictures.add(kind, () => ({
+      inputs: toActionInputs(
+        options,
+        { ...initial, 'dark-style': values['dark-style'], [name]: value },
+        baseInputs
+      ),
+      theme: name === 'dark-style' ? 'dark' : theme
+    }))
+  }
+
+  function buildPresets() {
+    for (const preset of PRESETS) {
+      const picture = pictures.add('card', () => ({
+        inputs: toActionInputs(
+          options,
+          presetValues(options, preset, initial),
+          baseInputs
+        ),
+        theme
+      }))
+      const button = el(
+        'button',
+        { type: 'button', class: 'choice', 'data-preset': preset.id },
+        picture,
+        el('span', {}, preset.label)
+      )
+      button.addEventListener('click', () =>
+        replaceValues(presetValues(options, preset, values))
+      )
+      $('presets').append(button)
+    }
+  }
+
+  function openGroup(id) {
+    setView('choose')
+    const details = $(`group-${id}`)
+    details.open = true
+    details.querySelector('summary').focus({ preventScroll: true })
+  }
+
+  // Example card
+
+  function buildPreview() {
+    for (const { id, label } of profiles) {
+      $('example').append(el('option', { value: id }, label))
+    }
+    $('example').addEventListener('change', showPreview)
+    const setTheme = value => {
+      theme = value
+      showPreview()
+      pictures.refresh()
+    }
+    for (const button of $('themes').children) {
+      button.addEventListener('click', () => setTheme(button.dataset.theme))
+    }
+    darkScheme.addEventListener('change', ({ matches }) =>
+      setTheme(matches ? 'dark' : 'light')
+    )
+    // A click on a part of the card opens its choices. The list of the parts
+    // does the same for the keyboard.
+    for (const sheet of $('stage').querySelectorAll('.sheet')) {
+      const mark = el('div', { class: 'mark' })
+      sheet.append(mark)
+      sheet.addEventListener('pointermove', event => {
+        const part = partAt(sheet, event)
+        sheet.classList.toggle('is-over', part !== undefined)
+        if (part) placeMark(sheet, part)
+      })
+      sheet.addEventListener('pointerleave', () =>
+        sheet.classList.remove('is-over')
+      )
+      sheet.addEventListener('click', event => {
+        const part = partAt(sheet, event)
+        if (part) openGroup(part.id)
+      })
+    }
+    new ResizeObserver(scaleFrames).observe($('stage'))
+  }
+
+  function showPreview() {
+    const type = values['display-type']
+    const profile = profiles.find(({ id }) => id === $('example').value)
+    const inputs = toActionInputs(options, values, baseInputs)
+    $('stage-message').hidden = type === 'card'
+    $('stage-message').textContent = STAGE_MESSAGES[type] ?? ''
+    $('stage').hidden = type === 'output'
+    $('preview-bar').hidden = type === 'output'
+    $('stage').dataset.theme = theme
+    for (const button of $('themes').children) {
+      button.setAttribute('aria-pressed', button.dataset.theme === theme)
+    }
+    for (const figure of $('stage').children) {
+      const side = figure.dataset.theme
+      const style = side === 'light' ? 'light' : values['dark-style']
+      figure.style.setProperty('--page', PAGE_COLORS[style] ?? PAGE_COLORS.dark)
+      showFrame(
+        figure.querySelector('.sheet'),
+        type === 'card'
+          ? generateHtmlContent(profile.data, inputs, side)
+          : textPage(textSample(profile), side),
+        `Example card, ${side} theme`
+      )
+    }
+    scaleFrames()
+  }
+
+  function textSample(profile) {
+    const key = text.options.map(name => values[name]).join('|')
+    return text.samples[profile.id][key]
+  }
+
+  // The samples come from the action, already escaped. In Markdown, two spaces
+  // before the end of a line make a line break.
+  function textPage(sample, side) {
+    const body =
+      values['file-format'] === 'html'
+        ? sample
+        : sample.replaceAll('  \n', '<br>')
+    return `<!doctype html><style>
+      body { margin: 0; color: ${side === 'light' ? '#1f2328' : '#f0f6fc'} }
+      .card { width: 800px; padding: 20px; font: 20px/1.5 Arial, sans-serif }
+      ul { margin: 0 }
+    </style><div class="card">${body}</div>`
+  }
+
+  // The new frame replaces the old one once it is drawn, so nothing flashes.
+  function showFrame(sheet, html, title) {
+    if (sheet.dataset.html === html) return
+    sheet.dataset.html = html
+    const frame = cardFrame(html, title)
+    frame.className = 'is-loading'
+    frame.addEventListener('load', () => {
+      // Another change came first: that frame wins.
+      if (sheet.dataset.html !== html) {
+        frame.remove()
+        return
+      }
+      frame.classList.remove('is-loading')
+      for (const other of sheet.querySelectorAll('iframe')) {
+        if (other !== frame) other.remove()
+      }
+      scaleFrames()
+      if (showPart.next) showPart(showPart.next)
+    })
+    sheet.prepend(frame)
+  }
+
+  function scaleFrames() {
+    for (const sheet of $('stage').querySelectorAll('.sheet')) {
+      const frame = sheet.querySelector('iframe:not(.is-loading)')
+      // Nothing has a size while it is not shown.
+      if (!frame || sheet.clientWidth === 0) continue
+      const card = fitFrame(frame)
+      const scale = sheet.clientWidth / CARD_WIDTH
+      sheet.style.setProperty('--scale', scale)
+      sheet.style.height = `${frame.height * scale}px`
+      parts.set(sheet, findParts(card, scale))
+    }
+  }
+
+  function partAt(sheet, { clientY }) {
+    const y = clientY - sheet.getBoundingClientRect().top
+    return parts.get(sheet)?.find(({ top, bottom }) => y >= top && y < bottom)
+  }
+
+  function placeMark(sheet, { top, bottom }) {
+    const { style } = sheet.querySelector('.mark')
+    style.top = `${top}px`
+    style.height = `${bottom - top}px`
+  }
+
+  // Brings a part of the card into view, once the card is drawn.
+  function showPart(id, { mark = false } = {}) {
+    const loading = $('stage').querySelector('.is-loading')
+    showPart.next = loading ? id : null
+    if (loading) return
+    for (const sheet of $('stage').querySelectorAll('.sheet')) {
+      const part = parts.get(sheet)?.find(item => item.id === id)
+      if (!part || sheet.clientWidth === 0) continue
+      if (mark) {
+        placeMark(sheet, part)
+        sheet.classList.add('is-marked')
+        setTimeout(() => sheet.classList.remove('is-marked'), 900)
+      }
+      const bar = $('preview-bar').offsetHeight
+      const top = sheet.getBoundingClientRect().top + part.top - bar
+      const height = Math.min(part.bottom - part.top, innerHeight / 2)
+      if (top < 0 || top + height > innerHeight - bar) {
+        scrollBy({ top: top - 24, behavior: motion() })
+      }
+      // Side by side, both cards have the same parts at the same height.
+      return
+    }
+  }
+
+  // Workflow
+
+  function yaml() {
+    const render = tab === 'workflow' ? workflowYaml : stepYaml
+    return render(options, values, version)
+  }
+
+  function showYaml() {
+    $('yaml').firstElementChild.replaceChildren(
+      ...yaml().trimEnd().split('\n').flatMap(highlight)
+    )
+    $('display-file').textContent = values['display-file']
+    $('markers').hidden = values['display-type'] === 'output'
+  }
+
+  function buildPublish() {
+    const tabs = [$('tab-workflow'), $('tab-step')]
+    const select = selected => {
+      tab = selected.id.replace('tab-', '')
+      for (const item of tabs) {
+        item.setAttribute('aria-selected', item === selected)
+        item.tabIndex = item === selected ? 0 : -1
+      }
+      $('yaml').setAttribute('aria-labelledby', selected.id)
+      showYaml()
+    }
+    for (const [index, item] of tabs.entries()) {
+      item.addEventListener('click', () => select(item))
+      item.addEventListener('keydown', event => {
+        if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+        const other = tabs[1 - index]
+        select(other)
+        other.focus()
+      })
+    }
+    const markers = $('markers').querySelector('pre code')
+    markers.textContent = MARKERS
+    $('copy-yaml').addEventListener('click', () => copy(yaml(), $('yaml')))
+    $('copy-markers').addEventListener('click', () => copy(MARKERS, markers))
+    $('copy-link').addEventListener('click', () => {
+      copy(new URL(pageUrl(), location.href).href)
+    })
+    $('missing-fix').addEventListener('click', () => {
+      setView('choose')
+      $(`option-${USERNAME}`).focus()
+    })
+    $('github').addEventListener('submit', openGitHub)
+  }
+
+  function openGitHub(event) {
+    event.preventDefault()
+    const repository = parseRepository($('repository').value)
+    const branch = $('repository-branch').value.trim() || 'main'
+    const fail = (input, message) => {
+      $('repository-error').textContent = message
+      input.setAttribute('aria-invalid', 'true')
+      input.focus()
+    }
+    $('repository').removeAttribute('aria-invalid')
+    $('repository-branch').removeAttribute('aria-invalid')
+    if (!repository) {
+      fail(
+        $('repository'),
+        'Enter your GitHub username, or a repository like octocat/my-site.'
+      )
+      return
+    }
+    try {
+      validateBranchNameField(branch, 'branch')
+    } catch {
+      fail($('repository-branch'), 'Enter the name of a branch, like main.')
+      return
+    }
+    $('repository-error').textContent = ''
+    window.open(
+      newFileUrl(repository, branch, workflowYaml(options, values, version)),
+      '_blank',
+      'noopener'
+    )
+  }
+
+  // On a small screen, one section at a time, each at its own scroll position.
+  function setView(view) {
+    const { dataset } = document.body
+    if (dataset.view === view) return
+    setView.positions = { ...setView.positions, [dataset.view]: scrollY }
+    dataset.view = view
+    for (const button of $('views').children) {
+      button.setAttribute('aria-pressed', button.dataset.view === view)
+    }
+    // On a large screen, everything is shown and there is nothing to restore.
+    if (!isSmall()) return
+    scrollTo({ top: setView.positions[view] ?? 0, behavior: 'instant' })
+    pictures.refresh()
+  }
+
+  function buildViews() {
+    for (const button of $('views').children) {
+      button.addEventListener('click', () => setView(button.dataset.view))
+    }
+  }
+}
+
+async function copy(content, source) {
+  try {
+    await navigator.clipboard.writeText(content)
+    announce('Copied')
+  } catch {
+    if (source) getSelection().selectAllChildren(source)
+    announce(
+      source
+        ? 'Your browser blocked the copy. The text is selected: copy it with the keyboard.'
+        : 'Your browser blocked the copy. Copy the address of this page instead.'
+    )
+  }
+}
+
+// The parts of the card, top to bottom, with their place in the page. The top
+// of the card is about the rank. After it, a heading starts each part.
+function findParts(card, scale) {
+  const found = []
+  let id
+  for (const element of card.querySelectorAll(
+    ':scope > :not(.card-content, .compact-content, style), .card-content > *, .compact-line'
+  )) {
+    id =
+      element.parentElement === card
+        ? 'rank'
+        : (groupOfHeading(element.textContent) ?? id)
+    if (!id) continue
+    const box = element.getBoundingClientRect()
+    const top = box.top * scale
+    const last = found.at(-1)
+    // No gap: a part goes on until the next one.
+    if (last) last.bottom = Math.max(last.bottom, top)
+    if (last?.id !== id) found.push({ id, top, bottom: top })
+    found.at(-1).bottom = box.bottom * scale
+  }
+  return found
+}
+
+function tokenNote() {
+  return el(
+    'p',
+    { class: 'help' },
+    'To push to a protected branch, add ',
+    el('code', {}, 'token: ${{ secrets.YOUR_SECRET }}'),
+    ' to the step yourself. A secret must never be in a link.'
+  )
+}
+
+const isSmall = () => getComputedStyle($('views')).display !== 'none'
+
+const motion = () =>
+  matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+
+// One line of YAML, with its key and its comment in their own color. A value
+// is quoted, so a # followed by a quote is not a comment.
+function highlight(line) {
+  const [, indent, key, rest] = /^(\s*(?:- )?)([\w-]+:)?(.*)$/.exec(line)
+  const comment = / # [^']*$/.exec(rest)?.[0] ?? ''
+  return [
+    indent,
+    el('span', { class: 'yaml-key' }, key ?? ''),
+    rest.slice(0, rest.length - comment.length),
+    el('span', { class: 'yaml-comment' }, comment),
+    '\n'
+  ]
+}

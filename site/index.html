@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- The cards are srcdoc frames, which inherit this policy. A card carries
+    its own styles and data: images, and never runs a script. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Make a card with your Trailhead stats and put it on your GitHub profile." />
+    <title>Trailhead Stats: make your card</title>
+    <link rel="icon" href="site/logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="site/style.css" />
+  </head>
+  <body data-view="choose">
+    <main>
+      <div class="workbench">
+        <section class="choose" id="choose" aria-label="Your card">
+          <header class="brand">
+            <img src="site/logo.svg" alt="" width="76" height="76" />
+            <div>
+              <h1>Trailhead Stats</h1>
+              <p>Your Trailhead card, on your GitHub profile</p>
+            </div>
+          </header>
+          <div class="choose-body">
+            <noscript>
+              <p class="message">
+                This page needs JavaScript. You can also
+                <a href="https://github.com/nabondance/Trailhead-Stats#readme"
+                  >write the workflow by hand</a
+                >.
+              </p>
+            </noscript>
+            <p class="message" id="failure" role="alert" hidden></p>
+            <p class="message" id="notice" role="status" hidden></p>
+            <div id="profile"></div>
+            <h2 id="presets-title">Start with</h2>
+            <div
+              class="presets"
+              id="presets"
+              role="group"
+              aria-labelledby="presets-title"></div>
+            <div class="parts-head">
+              <h2>Change what you want</h2>
+              <button type="button" class="link" id="reset">Reset</button>
+            </div>
+            <p class="help">You can also click a part of the card.</p>
+            <form id="groups" autocomplete="off" novalidate></form>
+          </div>
+          <div class="choose-end">
+            <a class="button" href="#publish">Put it on my GitHub</a>
+            <button type="button" class="link" id="copy-link">
+              Copy a link to this card
+            </button>
+          </div>
+        </section>
+
+        <section class="preview" id="preview" aria-label="Example card">
+          <div class="preview-bar" id="preview-bar">
+            <p id="preview-note">
+              <label for="example">Example profile</label>
+              <select id="example"></select>
+              <span>Not yours: your card will have your own stats.</span>
+            </p>
+            <div
+              class="themes"
+              id="themes"
+              role="group"
+              aria-label="GitHub theme">
+              <button type="button" data-theme="light">Light</button>
+              <button type="button" data-theme="dark">Dark</button>
+            </div>
+          </div>
+          <p class="stage-message" id="stage-message" hidden></p>
+          <div class="stage" id="stage">
+            <figure data-theme="light">
+              <figcaption class="sr-only">On GitHub in light mode</figcaption>
+              <div class="sheet"></div>
+            </figure>
+            <figure data-theme="dark">
+              <figcaption class="sr-only">On GitHub in dark mode</figcaption>
+              <div class="sheet"></div>
+            </figure>
+          </div>
+        </section>
+      </div>
+
+      <section class="publish" id="publish" aria-labelledby="publish-title">
+        <h2 id="publish-title">Put it on your GitHub</h2>
+        <div class="publish-columns">
+          <ol>
+            <li>
+              <h3>Create the workflow file</h3>
+              <p class="message" id="missing" hidden>
+                Your Trailhead username is still missing.
+                <button type="button" class="link" id="missing-fix">
+                  Add it
+                </button>
+              </p>
+              <form id="github" novalidate>
+                <div class="github-fields">
+                  <div>
+                    <label for="repository">GitHub username</label>
+                    <input
+                      type="text"
+                      id="repository"
+                      placeholder="octocat"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      aria-describedby="repository-help repository-error" />
+                  </div>
+                  <div>
+                    <label for="repository-branch">Main branch</label>
+                    <input
+                      type="text"
+                      id="repository-branch"
+                      value="main"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      aria-describedby="repository-error" />
+                  </div>
+                </div>
+                <p class="error" id="repository-error" role="alert"></p>
+                <button type="submit" class="button">Open it on GitHub</button>
+              </form>
+              <p class="help" id="repository-help">
+                The file goes in your profile repository,
+                <code>octocat/octocat</code>, which must exist. For another one,
+                type <code>octocat/my-site</code>. GitHub opens with everything
+                filled in: check it, then commit.
+              </p>
+            </li>
+            <li id="markers">
+              <h3>Choose the place</h3>
+              <p>
+                Add these two lines to <code id="display-file"></code>, where
+                you want your stats.
+              </p>
+              <div class="markers">
+                <pre
+                  role="group"
+                  tabindex="0"
+                  aria-label="Lines to add"><code></code></pre>
+                <button type="button" class="button-plain" id="copy-markers">
+                  Copy
+                </button>
+              </div>
+            </li>
+            <li>
+              <h3>Run it once</h3>
+              <p>
+                On GitHub, open <b>Actions</b>, then
+                <b>Update Trailhead Stats</b>, and press <b>Run workflow</b>.
+                After that it runs every day.
+              </p>
+            </li>
+          </ol>
+          <div class="file">
+            <div class="file-head">
+              <div role="tablist" aria-label="What to copy">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-workflow"
+                  aria-controls="yaml"
+                  aria-selected="true">
+                  Workflow file
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-step"
+                  aria-controls="yaml"
+                  aria-selected="false"
+                  tabindex="-1">
+                  Step only
+                </button>
+              </div>
+              <button type="button" class="button-plain" id="copy-yaml">
+                Copy
+              </button>
+            </div>
+            <pre
+              id="yaml"
+              role="tabpanel"
+              aria-labelledby="tab-workflow"
+              tabindex="0"><code></code></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>
+        Trailhead Stats <span id="version"></span> is free and open source, made
+        by <a href="https://github.com/nabondance">nabondance</a>.
+        <a href="https://github.com/nabondance/Trailhead-Stats"
+          >Star it on GitHub</a
+        >
+        or read
+        <a href="https://github.com/nabondance/Trailhead-Stats#readme"
+          >all the options</a
+        >.
+      </p>
+      <p>
+        Want the same for LinkedIn? Try
+        <a href="https://thb.nabondance.me">Trailhead Banner</a>.
+      </p>
+    </footer>
+
+    <nav class="views" id="views" aria-label="Page sections">
+      <button type="button" data-view="choose" aria-pressed="true">
+        Choose
+      </button>
+      <button type="button" data-view="preview" aria-pressed="false">
+        See the card
+      </button>
+      <button type="button" data-view="publish" aria-pressed="false">
+        Get it
+      </button>
+    </nav>
+    <p class="toast" id="status" role="status"></p>
+    <script type="module" src="site/app.js"></script>
+  </body>
+</html>

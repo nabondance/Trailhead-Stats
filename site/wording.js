@@ -1,0 +1,187 @@
+// Friendlier words and pictures for the options, all optional: without an entry
+// here, an option keeps the text of action.yml and its values are made readable.
+const VALUES = {
+  hidden: 'Hidden',
+  visible: 'Shown',
+  dimmed: 'Faded',
+  icon: 'Icons',
+  table: 'Grid',
+  detail: 'List',
+  number: 'Count',
+  html: 'HTML',
+  md: 'Markdown'
+}
+
+const OWN_COLORS = {
+  title: 'Your own colors',
+  help: 'Set all three. They replace the colors above.'
+}
+
+// The first match wins. `picture` is how the values are drawn: `card` is a small
+// example card, `bars` the skill bars, `display` a sketch of the display mode.
+// `needs` is the value of another option without which this one does nothing.
+const WORDING = [
+  {
+    match: /^trailhead-username$/,
+    label: 'Trailhead username',
+    help: 'Or paste the address of your profile.'
+  },
+  { match: /^card-layout$/, label: 'Layout' },
+  {
+    match: /^card-background$/,
+    label: 'Background',
+    values: { theme: 'Plain' }
+  },
+  {
+    match: /^dark-style$/,
+    label: 'In dark mode',
+    values: { dimmed: 'Dimmed' }
+  },
+  { match: /^show-agentblazer$/, label: 'Agentblazer level' },
+  { match: /^show-next-rank$/, label: 'Progress to the next rank' },
+  { match: /^show-certification-latest$/, label: 'Certification' },
+  { match: /^show-badge-latest$/, label: 'Badge' },
+  { match: /^show-superbadge-latest$/, label: 'Superbadge' },
+  { match: /^show-event-badge-latest$/, label: 'Event badge' },
+  { match: /^show-stamp-latest$/, label: 'Stamp' },
+  { match: /^show-skill$/, label: 'Show my skills' },
+  { match: /^show-skill-number$/, label: 'How many' },
+  { match: /^show-skill-theme$/, label: 'Colors', picture: 'bars' },
+  { match: /^show-skill-custom-color-high$/, label: 'High', set: OWN_COLORS },
+  {
+    match: /^show-skill-custom-color-medium$/,
+    label: 'Medium',
+    set: OWN_COLORS
+  },
+  { match: /^show-skill-custom-color-low$/, label: 'Low', set: OWN_COLORS },
+  {
+    match: /^show-(certification|(super|event-)?badge|stamp)$/,
+    label: 'Show them as',
+    picture: 'display'
+  },
+  {
+    match: /^show-.*-limit$/,
+    label: 'How many at most',
+    help: '',
+    empty: 'No limit'
+  },
+  {
+    match: /^show-certification-maintenance$/,
+    label: 'Maintenance due dates',
+    needs: { 'show-certification': 'detail' }
+  },
+  { match: /^certification-expired$/, label: 'Expired ones' },
+  { match: /^certification-retired$/, label: 'Retired ones' },
+  {
+    match: /^certification-sort$/,
+    label: 'Order',
+    values: {
+      default: 'Default',
+      newest: 'Newest first',
+      oldest: 'Oldest first'
+    }
+  },
+  {
+    match: /^show-stamp-group$/,
+    label: 'Grouping',
+    values: { none: 'All together', category: 'By category' }
+  },
+  {
+    match: /^display-type$/,
+    label: 'What you get',
+    values: { card: 'Card', text: 'Text', output: 'Data only' }
+  },
+  { match: /^file-format$/, label: 'File format' },
+  { match: /^display-file$/, label: 'File to update' },
+  { match: /^card-path$/, label: 'Folder for the images' },
+  {
+    match: /^commit$/,
+    label: 'Commit the update',
+    help: 'Without it, the file only changes during the run.'
+  },
+  {
+    match: /^commit-message$/,
+    label: 'Commit message',
+    help: '{file} becomes the name of the file.'
+  },
+  {
+    match: /^branch$/,
+    label: 'Branch',
+    help: 'It must exist.',
+    empty: 'The current one'
+  }
+]
+
+// `night-sky` gives `Night sky`.
+function humanize(value) {
+  const text = value.replaceAll('-', ' ')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+// Every choice about the look of the whole card is drawn, new ones included.
+function defaultPicture({ name, choices }) {
+  return choices && /^(card|dark)-/.test(name) ? 'card' : undefined
+}
+
+function describeOption(option) {
+  const { match, ...words } =
+    WORDING.find(item => item.match.test(option.name)) ?? {}
+  return {
+    label: option.label,
+    help: words.label ? '' : option.help,
+    picture: defaultPicture(option),
+    values: {},
+    ...words
+  }
+}
+
+function valueLabel(option, value) {
+  return (
+    describeOption(option).values[value] ?? VALUES[value] ?? humanize(value)
+  )
+}
+
+const isOnOff = ({ kind, choices }) =>
+  kind === 'boolean' ||
+  (choices?.length === 2 &&
+    choices.includes('hidden') &&
+    choices.includes('visible'))
+
+// An option that would do nothing with the current values is not offered.
+function isUseful(option, { lead }, values) {
+  const needs = Object.entries(describeOption(option).needs ?? {})
+  return (
+    (option.name === lead || values[lead] !== 'hidden') &&
+    needs.every(([name, value]) => values[name] === value)
+  )
+}
+
+// What a part of the card shows, in a word or two.
+function summarize({ id, lead, options }, values, initial) {
+  const leadOption = options.find(({ name }) => name === lead)
+  if (values[lead] === 'hidden') return 'Hidden'
+  if (id === 'skills') return `Top ${values['show-skill-number']}`
+  if (leadOption) return valueLabel(leadOption, values[lead])
+  if (options.every(isOnOff)) {
+    const shown = options.filter(({ name }) =>
+      ['visible', 'true'].includes(values[name])
+    ).length
+    if (shown === 0) return 'Hidden'
+    return shown === options.length ? 'All' : `${shown} of ${options.length}`
+  }
+  if (id === 'file') {
+    return valueLabel(
+      options.find(({ name }) => name === 'display-type'),
+      values['display-type']
+    )
+  }
+  const changed = options.filter(({ name }) => values[name] !== initial[name])
+  if (changed.length === 0) return 'Default'
+  if (changed.length > 1) return `${changed.length} changes`
+  const [option] = changed
+  return option.choices
+    ? valueLabel(option, values[option.name])
+    : describeOption(option).label
+}
+
+export { describeOption, isOnOff, isUseful, summarize, valueLabel }

@@ -22,6 +22,7 @@ export default [
       'dist/**',
       'dist/index.js',
       'coverage/**',
+      '_site/**',
       '*.json'
     ]
   }

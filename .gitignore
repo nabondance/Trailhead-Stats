@@ -115,6 +115,9 @@ zzz_todo
 # Local scripts
 local/scripts/**/*
 
+# Built configurator site
+_site/
+
 # Agent setup
 .claude/settings.local.json
 .claude/worktrees/

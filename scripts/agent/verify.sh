@@ -21,7 +21,7 @@ step() {
 
 # Quoted glob: matches what CI's shell passes to Prettier.
 format_check() {
-  pnpm exec prettier --check '**/*.{js,md,yml}'
+  pnpm exec prettier --check '**/*.{js,md,yml,html,css}'
 }
 
 build_to_temp() {

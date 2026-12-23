@@ -1,0 +1,1047 @@
+/* Black and orange come from the logo. The choices are on the left, and the rest
+of the page is GitHub: its page color, with the card at its real size. */
+:root {
+  --ink: #17181b;
+  --muted: #575c65;
+  --panel: #f3f4f6;
+  --field: #fff;
+  --hover: #e6e8ec;
+  --line: #d5d8de;
+  --edge: #7f858f;
+  --brand: #ff914d;
+  --brand-hover: #ffa66f;
+  --on-brand: #17181b;
+  --link: #a03c08;
+  --error: #b3191f;
+  --focus: #0b62c4;
+  --notice: #ffe3d1;
+
+  color-scheme: light;
+  color: var(--ink);
+  background: var(--panel);
+  accent-color: var(--link);
+  scrollbar-color: var(--edge) transparent;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #eeeff1;
+    --muted: #a6abb4;
+    --panel: #17181b;
+    --field: #0f1012;
+    --hover: #26282d;
+    --line: #34373d;
+    --edge: #7d838d;
+    --link: #ffa069;
+    --error: #ff9a94;
+    --focus: #7cb8ff;
+    --notice: #43260f;
+
+    color-scheme: dark;
+    accent-color: var(--brand);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+::selection {
+  color: #17181b;
+  background: #ffc19b;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ol,
+pre,
+figure,
+fieldset {
+  padding: 0;
+  margin: 0;
+}
+
+fieldset {
+  min-width: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+}
+
+h2 {
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 0.2em;
+}
+
+code,
+pre {
+  font:
+    0.8125rem/1.6 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+}
+
+body {
+  font:
+    0.9375rem/1.45 system-ui,
+    sans-serif;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+summary,
+select,
+label {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The example cards */
+iframe {
+  /* The scheme of the card itself. With another one, the browser paints a white
+  page behind it, over the color of the page. */
+  color-scheme: light;
+  pointer-events: none;
+  border: 0;
+}
+
+/* Controls */
+
+.button {
+  display: inline-block;
+  padding: 0.625rem 1.125rem;
+  font-weight: 700;
+  color: var(--on-brand);
+  text-align: center;
+  text-decoration: none;
+  background: var(--brand);
+  border: 0;
+  border-radius: 6px;
+  transition: background-color 150ms ease-out;
+}
+
+.button:hover {
+  background: var(--brand-hover);
+}
+
+.button-plain {
+  padding: 0.3125rem 0.75rem;
+  font-weight: 600;
+  background: var(--field);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+}
+
+.button-plain:hover {
+  background: var(--hover);
+}
+
+.link {
+  padding: 0.25rem 0;
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  background: none;
+  border: 0;
+}
+
+.link:hover,
+a:not(.button):hover {
+  text-decoration-thickness: 2px;
+}
+
+input:not([type='checkbox'], [type='radio'], [type='color']),
+select {
+  width: 100%;
+  min-height: 2.375rem;
+  padding: 0.3125rem 0.625rem;
+  background: var(--field);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+}
+
+input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--error);
+  box-shadow: inset 0 0 0 1px var(--error);
+}
+
+input[type='number'] {
+  max-width: 7.5rem;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+}
+
+.help {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.error {
+  font-size: 0.8125rem;
+  color: var(--error);
+}
+
+.error:empty {
+  display: none;
+}
+
+.message {
+  padding: 0.625rem 0.875rem;
+  margin-bottom: 1rem;
+  background: var(--notice);
+  border-radius: 6px;
+}
+
+/* Brand */
+
+.brand {
+  display: flex;
+  gap: 0.875rem;
+  align-items: center;
+  padding: 0.75rem 1.5rem;
+  color: var(--on-brand);
+  background: var(--brand);
+}
+
+.brand img {
+  flex: none;
+}
+
+.brand h1 {
+  font-size: 1.625rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.brand p {
+  text-wrap: balance;
+}
+
+/* Choices */
+
+.choose-body {
+  padding: 1rem 1.5rem;
+}
+
+.choose-body h2 {
+  margin: 1.125rem 0 0.5rem;
+}
+
+.parts-head + .help {
+  margin: -0.375rem 0 0.5rem;
+}
+
+.parts-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.choose-end {
+  display: grid;
+  gap: 0.375rem;
+  justify-items: center;
+  padding: 0.75rem 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.choose-end .button {
+  justify-self: stretch;
+  font-size: 1.0625rem;
+}
+
+.row {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.check {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+}
+
+.check .label {
+  font-weight: 400;
+}
+
+details {
+  border-top: 1px solid var(--line);
+}
+
+details:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+summary {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.4375rem 0;
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary::after {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin: 0 0.25rem;
+  content: '';
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 150ms ease-out;
+}
+
+[open] > summary::after {
+  transform: translateY(1px) rotate(225deg);
+}
+
+summary:hover > :first-child {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+[open] > summary {
+  font-weight: 700;
+}
+
+.state {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.state.is-changed {
+  font-weight: 600;
+  color: var(--link);
+}
+
+.rows {
+  display: grid;
+  gap: 1rem;
+  padding: 0.375rem 0 1.25rem;
+}
+
+.rows .row:has(> .check) + .row:has(> .check) {
+  margin-top: -0.5rem;
+}
+
+.set-line {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  gap: 0.75rem;
+  margin: 0.25rem 0 0.375rem;
+}
+
+.set-line .label {
+  font-weight: 400;
+}
+
+.color {
+  display: flex;
+}
+
+.color input[type='color'] {
+  flex: none;
+  width: 2.125rem;
+  height: 2.375rem;
+  padding: 0.1875rem;
+  background: var(--field);
+  border: 1px solid var(--edge);
+  border-right: 0;
+  border-radius: 6px 0 0 6px;
+}
+
+.color input[type='text'] {
+  min-width: 0;
+  padding-inline: 0.375rem;
+  font-size: 0.8125rem;
+  border-radius: 0 6px 6px 0;
+}
+
+.color .is-empty {
+  opacity: 0.4;
+}
+
+/* A choice is a radio button with its text, or a picture to click. */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.25rem;
+}
+
+.choice {
+  display: flex;
+  gap: 0.4375rem;
+  align-items: center;
+}
+
+.presets,
+.choices[class*='-'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 0.625rem;
+}
+
+.presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  justify-items: center;
+  max-width: 24rem;
+}
+
+.choices-display {
+  max-width: 21.5rem;
+}
+
+.choices-display .choice {
+  flex: 1;
+}
+
+.presets .choice,
+.choices[class*='-'] .choice {
+  position: relative;
+  display: grid;
+  gap: 0.3125rem;
+  justify-items: center;
+  padding: 0;
+  font-size: 0.8125rem;
+  background: none;
+  border: 0;
+}
+
+.choices[class*='-'] input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.picture-card,
+.picture-bars,
+.sketch {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  outline: 1px solid var(--line);
+  border-radius: 5px;
+  transition: outline-color 150ms ease-out;
+}
+
+.choice:hover > :is(.picture-card, .picture-bars, .sketch) {
+  outline-color: var(--edge);
+}
+
+.choice:is([aria-pressed='true'], :has(:checked))
+  > :is(.picture-card, .picture-bars, .sketch) {
+  outline: 3px solid var(--link);
+}
+
+.choice:is([aria-pressed='true'], :has(:checked)) > span:last-child {
+  font-weight: 700;
+}
+
+.choices[class*='-'] .choice:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+
+/* The width is a number, because the scale of the frame comes from it. */
+.picture-card {
+  --width: 78;
+
+  width: calc(var(--width) * 1px);
+  height: 5.25rem;
+}
+
+.choices-card .picture-card {
+  --width: 108;
+
+  height: 4.25rem;
+}
+
+/* A pattern shows through a transparent card. */
+[data-value='transparent'] .picture-card {
+  background: repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0
+    0 / 10px 10px;
+}
+
+.picture-card iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: scale(calc(var(--width) / 840));
+  transform-origin: top left;
+}
+
+.picture-bars {
+  display: grid;
+  gap: 3px;
+  align-content: center;
+  width: 4.875rem;
+  height: 2.75rem;
+  padding: 0 0.5rem;
+  background: var(--field);
+}
+
+.picture-bars i {
+  height: 8px;
+  border-radius: 2px;
+}
+
+.picture-bars i:nth-child(2) {
+  width: 70%;
+}
+
+.picture-bars i:nth-child(3) {
+  width: 45%;
+}
+
+.sketch {
+  width: 100%;
+  height: 2.5rem;
+  color: var(--ink);
+  background: var(--field);
+}
+
+.sketch path {
+  fill: var(--muted);
+  stroke: var(--field);
+  vector-effect: non-scaling-stroke;
+}
+
+.sketch rect {
+  fill: var(--muted);
+}
+
+.sketch .sketch-empty {
+  fill: none;
+  stroke: var(--edge);
+  stroke-dasharray: 3 3;
+}
+
+.sketch text {
+  font-size: 20px;
+  font-weight: 700;
+  fill: var(--muted);
+}
+
+/* Example card */
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.preview-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 2rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+#preview-note {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.625rem;
+  align-items: center;
+}
+
+#preview-note > :first-child {
+  font-weight: 700;
+}
+
+#preview-note select {
+  width: auto;
+  min-height: 2rem;
+  padding-block: 0.125rem;
+}
+
+.themes {
+  display: flex;
+  gap: 1rem;
+}
+
+.themes button,
+[role='tab'] {
+  padding: 0.25rem 0;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+}
+
+.themes button:hover,
+[role='tab']:hover {
+  color: var(--ink);
+}
+
+.themes [aria-pressed='true'],
+[role='tab'][aria-selected='true'] {
+  font-weight: 700;
+  color: var(--ink);
+  border-color: var(--brand);
+}
+
+.stage-message {
+  max-width: 46rem;
+  padding: 1.5rem 2rem;
+}
+
+.stage {
+  display: grid;
+  flex: 1;
+}
+
+.stage figure {
+  min-width: 0;
+  padding: 2rem;
+  background: var(--page);
+}
+
+.sheet {
+  position: relative;
+  max-width: 840px;
+  margin: 0 auto;
+}
+
+.sheet.is-over {
+  cursor: pointer;
+}
+
+/* Over the frame, so the pointer never enters it. */
+.sheet::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.mark {
+  position: absolute;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+  border: 2px solid var(--brand);
+  border-radius: 6px;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.is-over .mark,
+.is-marked .mark {
+  opacity: 1;
+}
+
+.sheet iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: scale(var(--scale));
+  transform-origin: top left;
+}
+
+.sheet .is-loading {
+  visibility: hidden;
+}
+
+/* Workflow */
+
+.publish {
+  padding: 2.5rem 2rem 3rem;
+  border-top: 1px solid var(--line);
+}
+
+.publish > * {
+  max-width: 72rem;
+  margin-inline: auto;
+}
+
+.publish h2 {
+  margin-bottom: 1.75rem;
+  font-size: 1.625rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.publish-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem 4rem;
+}
+
+.publish ol {
+  display: grid;
+  gap: 2rem;
+  align-content: start;
+  padding-left: 1.5rem;
+}
+
+.publish li::marker {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.publish li h3 {
+  margin-bottom: 0.375rem;
+}
+
+.publish li .message {
+  margin: 0.5rem 0 0.75rem;
+}
+
+.github-fields {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 2fr) minmax(6rem, 1fr);
+  gap: 0.75rem;
+}
+
+#github {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  margin-bottom: 0.75rem;
+}
+
+.github-fields label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.markers {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 0.625rem;
+}
+
+.markers pre {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+}
+
+.publish pre {
+  overflow: auto;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.file {
+  min-width: 0;
+}
+
+.file-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.625rem;
+}
+
+[role='tablist'] {
+  display: flex;
+  gap: 1.25rem;
+}
+
+#yaml {
+  padding: 1rem 1.125rem;
+}
+
+.yaml-key {
+  color: var(--link);
+}
+
+.yaml-comment {
+  color: var(--muted);
+}
+
+.foot {
+  padding: 1.5rem 2rem 2rem;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+
+.foot > * {
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+/* Status and small screens */
+
+.toast {
+  position: fixed;
+  bottom: 5rem;
+  left: 50%;
+  z-index: 3;
+  width: max-content;
+  max-width: min(90vw, 30rem);
+  padding: 0.625rem 1rem;
+  color: #fff;
+  pointer-events: none;
+  visibility: hidden;
+  background: #17181b;
+  border: 1px solid #7d838d;
+  border-radius: 6px;
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+  translate: -50%;
+}
+
+.toast.is-shown {
+  visibility: visible;
+  opacity: 1;
+}
+
+.views {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 2;
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+
+.views > * {
+  flex: 1;
+  min-height: 3.25rem;
+  background: none;
+  border: 0;
+}
+
+.views [aria-pressed='true'] {
+  font-weight: 700;
+  color: var(--on-brand);
+  background: var(--brand);
+}
+
+.views :focus-visible {
+  outline-offset: -4px;
+}
+
+@media (width < 50rem) {
+  body {
+    padding-bottom: 3.5rem;
+  }
+
+  .choose-end .button,
+  [data-view='choose'] :is(.preview, .publish),
+  [data-view='preview'] :is(.choose-body, .choose-end, .publish),
+  [data-view='publish'] :is(.choose-body, .choose-end, .preview) {
+    display: none;
+  }
+
+  .brand,
+  .choose-body,
+  .choose-end,
+  .preview-bar,
+  .stage-message,
+  .publish,
+  .foot {
+    padding-inline: 1rem;
+  }
+
+  /* Next to the card and the workflow, only a reminder of the name. */
+  body:not([data-view='choose']) .brand {
+    padding-block: 0.375rem;
+  }
+
+  body:not([data-view='choose']) .brand img {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  body:not([data-view='choose']) .brand h1 {
+    font-size: 1.125rem;
+  }
+
+  body:not([data-view='choose']) .brand p {
+    display: none;
+  }
+
+  .stage figure {
+    padding: 1rem;
+  }
+
+  .preview {
+    min-height: calc(100dvh - 6.5rem);
+  }
+
+  .preview-bar {
+    position: static;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+  }
+
+  #preview-note {
+    flex-basis: 100%;
+  }
+}
+
+@media (width < 23rem), (50rem <= width < 64rem) {
+  .presets .picture-card {
+    --width: 64;
+  }
+}
+
+/* The choices stay in view, and the page scrolls along the card. */
+@media (width >= 50rem) {
+  .views {
+    display: none;
+  }
+
+  .toast {
+    bottom: 1.5rem;
+  }
+
+  .workbench {
+    display: grid;
+    grid-template-columns: 21rem minmax(0, 1fr);
+  }
+
+  .choose {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    border-right: 1px solid var(--line);
+  }
+
+  .choose-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .publish {
+    min-height: calc(100dvh - 6rem);
+  }
+}
+
+@media (width >= 64rem) {
+  .workbench {
+    grid-template-columns: 25rem minmax(0, 1fr);
+  }
+
+  .publish-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+}
+
+/* On a short window, the choices need all the height. */
+@media (width >= 50rem) and (height < 36rem) {
+  .choose {
+    overflow: auto;
+  }
+
+  .choose-body {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+/* Wide enough for both cards, side by side. */
+@media (width >= 105rem) {
+  .themes {
+    display: none;
+  }
+
+  .stage {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (width < 105rem) {
+  .stage[data-theme='light'] > [data-theme='dark'],
+  .stage[data-theme='dark'] > [data-theme='light'] {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+}
