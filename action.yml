@@ -35,6 +35,10 @@ inputs:
     description: 'Background of both cards: theme|transparent'
     required: false
     default: 'theme'
+  card-layout:
+    description: 'Layout of both cards: full|compact'
+    required: false
+    default: 'full'
   commit:
     description:
       'Commit and push the updated file. Set to false to update the file in the

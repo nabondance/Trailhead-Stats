@@ -5,65 +5,66 @@ function skillsSection(data, inputs, styleTheme) {
   const numberTopSkills = inputs.showSkillNumber
   let skillsBarChartHtml = ``
   if (inputs.showSkill == 'visible' && data.skillPointsDetails) {
-    // Sort a copy by points, descending: the stats output reads the same data
-    const sortedSkills = [...data.skillPointsDetails].sort(
-      (a, b) => b.points - a.points
-    )
-
-    // Slice to get top N skills
-    const topSkills = sortedSkills.slice(0, numberTopSkills)
-
-    // Find the maximum and minimum skill points in the selected top skills
-    const maxSkillPoints = Math.max(...topSkills.map(skill => skill.points))
-    const minSkillPoints = Math.min(...topSkills.map(skill => skill.points))
-
-    // Dynamically calculate thresholds
-    const thresholds = calculateThresholds(topSkills)
-
-    // Calculate logarithmic values and normalize them
-    const logMin = logPoints(minSkillPoints)
-    const logMax = logPoints(maxSkillPoints)
-    const logRange = logMax - logMin
-    const minWidth = 200
-    const maxWidth = 800
-
-    // Get the skill color map
-    const skillColorsMap = getSkillColorMap(styleTheme, inputs)
+    const skills = topSkills(data.skillPointsDetails, numberTopSkills)
 
     // Generate the HTML for the skills bar chart
     skillsBarChartHtml = `<h2>Top ${numberTopSkills?.toLocaleString('fr')} Skill${numberTopSkills > 1 ? 's' : ''}:</h2>`
     skillsBarChartHtml += '<div class="skills-bar-chart">'
-    skillsBarChartHtml += topSkills
-      .map(skill => {
-        // With no range (one skill shown, or equal points) every bar is a
-        // top skill, so it gets the full width.
-        const normalizedWidth =
-          logRange > 0
-            ? minWidth +
-              ((logPoints(skill.points) - logMin) / logRange) *
-                (maxWidth - minWidth)
-            : maxWidth
+    skillsBarChartHtml += skillBars(skills, inputs, styleTheme, 200, 800)
+    skillsBarChartHtml += '</div>'
+  }
 
-        // Use dynamic color based on thresholds
-        const skillColor = getSkillBackgroundColor(
-          skill.points,
-          thresholds,
-          skillColorsMap
-        )
-        return `
+  return skillsBarChartHtml
+}
+
+function topSkills(skills, number) {
+  // Sort a copy by points, descending: the stats output reads the same data
+  return [...skills].sort((a, b) => b.points - a.points).slice(0, number)
+}
+
+// One bar per skill, between minWidth and maxWidth pixels.
+function skillBars(skills, inputs, styleTheme, minWidth, maxWidth) {
+  // Find the maximum and minimum skill points
+  const maxSkillPoints = Math.max(...skills.map(skill => skill.points))
+  const minSkillPoints = Math.min(...skills.map(skill => skill.points))
+
+  // Dynamically calculate thresholds
+  const thresholds = calculateThresholds(skills)
+
+  // Calculate logarithmic values and normalize them
+  const logMin = logPoints(minSkillPoints)
+  const logMax = logPoints(maxSkillPoints)
+  const logRange = logMax - logMin
+
+  // Get the skill color map
+  const skillColorsMap = getSkillColorMap(styleTheme, inputs)
+
+  return skills
+    .map(skill => {
+      // With no range (one skill shown, or equal points) every bar is a
+      // top skill, so it gets the full width.
+      const normalizedWidth =
+        logRange > 0
+          ? minWidth +
+            ((logPoints(skill.points) - logMin) / logRange) *
+              (maxWidth - minWidth)
+          : maxWidth
+
+      // Use dynamic color based on thresholds
+      const skillColor = getSkillBackgroundColor(
+        skill.points,
+        thresholds,
+        skillColorsMap
+      )
+      return `
       <div class="skill-container">
         <div class="skill-bar" style="width: ${normalizedWidth}px; background-color: ${skillColor};">
           <span class="skill-name">${escapeHtml(skill.name)}</span>
           <span class="skill-points">${escapeHtml(skill.points.toLocaleString('fr'))}</span>
         </div>
       </div>`
-      })
-      .join('')
-
-    skillsBarChartHtml += '</div>'
-  }
-
-  return skillsBarChartHtml
+    })
+    .join('')
 }
 
 // Log of skill points for the bar scale. A skill with 0 points counts as 1, so
@@ -87,4 +88,4 @@ function calculateThresholds(topSkills) {
   return { threshold1, threshold2 }
 }
 
-export { skillsSection }
+export { skillsSection, skillBars, topSkills }

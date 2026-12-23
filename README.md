@@ -120,6 +120,7 @@ daily. It is also available as a file to copy:
 | `display-type`       | Preference | The type of display output. Options: `text`, `card`, `output`.                                       | `text`                             |
 | `dark-style`         | Preference | The kind of dark theme. Options: `dimmed`, `dark`, `high-contrast`                                   | `dimmed`                           |
 | `card-background`    | Preference | The background of both cards. Options: `theme`, `transparent`. See Card theme.                       | `theme`                            |
+| `card-layout`        | Preference | The layout of both cards. Options: `full`, `compact`. See Compact layout.                            | `full`                             |
 | `show-*`             | Preference | On a card, customize the element. See Card Display customization.                                    |                                    |
 | `commit`             | Config     | Commit and push the updated file. `false` updates it in the workspace only.                          | `true`                             |
 | `token`              | Config     | Token used to push. Empty uses the `actions/checkout` credentials; set a PAT for a protected branch. |                                    |
@@ -368,6 +369,39 @@ lists, each with its own count, displayed as set by `show-stamp`:
 
 A list without stamps is not displayed. The latest stamp, the text display and
 the `stats` output still cover every stamp.
+
+### Compact layout
+
+Set `card-layout: compact` to get a small landscape card, with a fixed content:
+
+- the rank, with its logo
+- the number of badges, points and trails
+- the top 3 skills
+- the certification count and icons
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  display-type: 'card'
+  card-layout: 'compact'
+```
+
+These inputs still change the compact card:
+
+| Input Name                                                             | Effect on the compact card                        |
+| ---------------------------------------------------------------------- | ------------------------------------------------- |
+| `dark-style`, `card-background`                                        | Same as on the full card.                         |
+| `show-skill`                                                           | `hidden` removes the skills.                      |
+| `show-skill-theme`, `show-skill-custom-color-*`                        | Same as on the full card.                         |
+| `show-certification`                                                   | `hidden` removes the certifications.              |
+| `certification-expired`, `certification-retired`, `certification-sort` | Same as on the full card.                         |
+| `show-certification-limit`                                             | Max number of icons. Empty draws up to two lines. |
+
+- Every other `show-*` input is ignored, `show-skill-number` included. Any value
+  of `show-certification` other than `hidden` gives the icons.
+- Without a limit, up to 12 certifications are drawn. With more, the first 11
+  are followed by a "+X" tile. A limit above 11 can make the card taller.
+- A block without data is not displayed.
 
 ### Card theme
 

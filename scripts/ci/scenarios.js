@@ -194,6 +194,24 @@ const SCENARIOS = [
     inputs: { 'show-certification-limit': '3' }
   },
   {
+    id: 'compact-light',
+    title: 'Compact layout, 40 certifications, light',
+    profile: 'busy',
+    theme: 'light',
+    inputs: { 'card-layout': 'compact' }
+  },
+  {
+    id: 'compact-dark',
+    title: 'Compact layout, expired and retired dimmed, dark',
+    profile: 'certifications',
+    theme: 'dark',
+    inputs: {
+      'card-layout': 'compact',
+      'certification-expired': 'dimmed',
+      'certification-retired': 'dimmed'
+    }
+  },
+  {
     id: 'hostile',
     title: 'Hostile names (HTML and markdown in values)',
     profile: 'hostile',

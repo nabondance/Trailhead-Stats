@@ -145,4 +145,4 @@ function selectHtmlDisplay(displayType, details, name, limit) {
   }
 }
 
-export { selectHtmlDisplay }
+export { selectHtmlDisplay, limitItems, moreTile }
