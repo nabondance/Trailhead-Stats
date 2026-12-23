@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { prepareData } from '../src/displayStats.js'
 import { toStatsOutput } from '../src/statsOutput.js'
-import { fullProfile, emptyProfile } from './fixtures/trailhead.js'
+import { generateHtmlContent } from '../src/cardGenerator.js'
+import {
+  fixtureInputs,
+  fullProfile,
+  emptyProfile
+} from './fixtures/trailhead.js'
 
 vi.mock('@actions/core')
 vi.mock('puppeteer-core', () => ({ default: {} }))
@@ -77,4 +82,14 @@ describe('toStatsOutput', () => {
     ])
     expect(JSON.parse(JSON.stringify(stats))).toStrictEqual(stats)
   })
+})
+
+it('does not change once the card is rendered from the same data', () => {
+  const data = prepareData(...fullProfile())
+  data.skillPointsDetails.reverse() // not sorted by points
+  const before = toStatsOutput('someone', data)
+
+  generateHtmlContent(data, fixtureInputs, 'light')
+
+  expect(toStatsOutput('someone', data)).toStrictEqual(before)
 })

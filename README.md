@@ -238,6 +238,10 @@ A profile with many badges gives a large string. Read the fields you need with
 `fromJSON` rather than putting the whole output in one environment variable:
 Linux caps one environment string at 128 KB.
 
+Titles and names in `stats` come from Trailhead: pass them to a script through
+`env:`, as above. Never write `${{ }}` with them directly inside `run:`, where
+the shell would execute what they contain.
+
 ## Visual display in your file
 
 | Display Type | Example Light Theme                                                    | Example Dark Theme                                                   |
