@@ -6,15 +6,14 @@ function logoStyle(detail) {
   return detail.logoStyle ? ` style="${escapeHtml(detail.logoStyle)}"` : ''
 }
 
+const hasIconField = detail => detail.iconUrl !== undefined
+
 // The items to draw, and the number the "+X" tile shows: 0 without a tile. The
 // title counts every item, even one that has no icon to draw, so X does too and
-// both add up. The tile needs an item with an icon that the limit leaves out.
-function limitItems(details, limit) {
-  if (!(limit > 0)) {
-    const shown = details.filter(detail => detail.iconUrl !== undefined)
-    return { shown, hidden: 0 }
-  }
-  const drawable = details.filter(detail => detail.iconUrl)
+// both add up. The tile needs a drawable item that the limit leaves out.
+function limitItems(details, limit, isDrawable = detail => detail.iconUrl) {
+  if (!(limit > 0)) return { shown: details.filter(hasIconField), hidden: 0 }
+  const drawable = details.filter(isDrawable)
   if (drawable.length <= limit) return { shown: drawable, hidden: 0 }
   return { shown: drawable.slice(0, limit), hidden: details.length - limit }
 }
@@ -51,7 +50,8 @@ function makeDetailDisplay(details, name, limit) {
   let detailHtml = ''
   const detailsLength = details?.length
   if (detailsLength > 0) {
-    const { shown, hidden } = limitItems(details, limit)
+    // A row has a text, so it is drawn even when its icon is empty.
+    const { shown, hidden } = limitItems(details, limit, hasIconField)
     detailHtml = `<h2>${detailsLength?.toLocaleString('fr')} ${name}:</h2>`
     detailHtml += shown
       .map(

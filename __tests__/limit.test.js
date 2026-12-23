@@ -53,9 +53,11 @@ describe.each(DRAWN)('limit in %s', display => {
     expect(tiles(html)).toEqual(['+5'])
   })
 
-  it.each([null, ''])('gives no place to an item whose icon is %j', iconUrl => {
+  it.each([null, ''])('counts an item whose icon is %j', iconUrl => {
     const html = render([{ title: 'No icon', iconUrl }, ...items(3)], 2)
-    expect(titles(html)).toEqual(['Item 1', 'Item 2'])
+    // It only has a place in `detail`, where its text is drawn.
+    const first = display === 'detail' ? 'No icon' : 'Item 2'
+    expect(titles(html).sort()).toEqual(['Item 1', first])
     expect(tiles(html)).toEqual(['+2'])
   })
 
@@ -69,6 +71,13 @@ describe.each(DRAWN)('limit in %s', display => {
     expect(render([], 2)).toBe('')
     expect(render(undefined, 2)).toBe('')
   })
+})
+
+it.each([null, ''])('keeps every row when an icon is %j', iconUrl => {
+  const details = [...items(2), { title: 'No icon', iconUrl }]
+  const render = limit => selectHtmlDisplay('detail', details, 'Badge', limit)
+  expect(render(3)).toBe(render())
+  expect(titles(render(3))).toContain('No icon')
 })
 
 it.each(['number', 'hidden'])('has no effect in %s', display => {
