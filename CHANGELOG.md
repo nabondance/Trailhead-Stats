@@ -1,5 +1,28 @@
 # Changelog
 
+## [3.1.0](https://github.com/nabondance/Trailhead-Stats/compare/v3.0.0...v3.1.0) (2026-12-23)
+
+
+### Features
+
+* **core:** add certification maintenance dates, filters and sort ([#307](https://github.com/nabondance/Trailhead-Stats/issues/307)) ([28c6455](https://github.com/nabondance/Trailhead-Stats/commit/28c6455cc265347ca1c6d734d3397b258e92c721))
+* **core:** group the stamps by category ([#304](https://github.com/nabondance/Trailhead-Stats/issues/304)) ([2b2bb32](https://github.com/nabondance/Trailhead-Stats/commit/2b2bb32ed16373e4c5fce2a0f7d67741f28bccb2))
+* **core:** show the Agentblazer level and the next rank ([#306](https://github.com/nabondance/Trailhead-Stats/issues/306)) ([adc4657](https://github.com/nabondance/Trailhead-Stats/commit/adc46579e073f6906cd91c31ba697583d92409ab))
+* **ui:** add a compact card layout and icon limits ([#310](https://github.com/nabondance/Trailhead-Stats/issues/310)) ([7a624c0](https://github.com/nabondance/Trailhead-Stats/commit/7a624c06ff64e20d150582cfa61a49c349a0090d))
+* **ui:** add a transparent card background ([#305](https://github.com/nabondance/Trailhead-Stats/issues/305)) ([d1fecc2](https://github.com/nabondance/Trailhead-Stats/commit/d1fecc21cb2981292f4f812aa8e82c0f4e0f60ad))
+
+
+### Bug Fixes
+
+* **core:** fetch the badges that came back empty ([#309](https://github.com/nabondance/Trailhead-Stats/issues/309)) ([64d436c](https://github.com/nabondance/Trailhead-Stats/commit/64d436ce5a51eaac331ce55a4b8f5b91b616d671))
+* **core:** skip the hidden certifications in Last Certification ([#313](https://github.com/nabondance/Trailhead-Stats/issues/313)) ([71b0b09](https://github.com/nabondance/Trailhead-Stats/commit/71b0b097d77f119b8c3f166202d9417a73b17db7))
+
+
+### Documentation
+
+* **config:** update the agent docs for the v3.1 roadmap ([#302](https://github.com/nabondance/Trailhead-Stats/issues/302)) ([ec09b29](https://github.com/nabondance/Trailhead-Stats/commit/ec09b293c086a1ab06d6a6d23f972aa35743e4a7))
+* **readme:** add a "used by" badge ([#299](https://github.com/nabondance/Trailhead-Stats/issues/299)) ([98c11d1](https://github.com/nabondance/Trailhead-Stats/commit/98c11d191c881fe0a2e7a2bd0ab22634f08df5d8))
+
 ## [3.0.0](https://github.com/nabondance/Trailhead-Stats/compare/v2.0.0...v3.0.0) (2026-12-23)
 
 
