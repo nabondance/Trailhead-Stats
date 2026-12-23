@@ -124,7 +124,7 @@ jobs:
           path: ${{ runner.temp }}/artifact
 
       # The artifact comes from PR code. Keep only the PNGs that the manifest
-      # names, with a safe name and a PNG signature, at most 2 MB each and 40
+      # names, with a safe name and a PNG signature, at most 2 MB each and 60
       # in total. File names are not echoed, so they cannot inject commands.
       - name: Pick the images to publish
         id: pick
@@ -144,7 +144,7 @@ jobs:
           skipped=0
           while IFS= read -r file; do
             path="$src/$file"
-            if [ "${#names[@]}" -ge 40 ] \
+            if [ "${#names[@]}" -ge 60 ] \
               || ! [[ "$file" =~ ^[a-z0-9][a-z0-9-]*\.png$ ]] \
               || [ -e "$out/$file" ] || [ ! -f "$path" ] || [ -L "$path" ] \
               || [ "$(wc -c < "$path")" -gt 2097152 ] \

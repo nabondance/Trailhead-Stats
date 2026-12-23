@@ -32,8 +32,7 @@ describe('format', () => {
     expect(plain(formatNumber(1234567))).toBe('1 234 567')
     expect(plain(formatNumber(1234567, ''))).toBe('1 234 567')
     expect(formatDay(Date.UTC(2027, 2, 3))).toBe('March 3, 2027')
-    expect(formatNumber(undefined, 'de')).toBeUndefined()
-    expect(formatNumber(null, 'de')).toBeUndefined()
+    expect(() => formatNumber(null, 'de')).toThrow()
   })
 })
 
