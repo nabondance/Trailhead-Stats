@@ -142,8 +142,7 @@ describe('cardGenerator Tests', () => {
       fileFormat: 'md',
       cardPath: './path/to/',
       showSkillNumber: 123,
-      outputOnly: 'false',
-      noCommit: false,
+      commit: false,
       showSkill: 'visible',
       showCertification: 'detail',
       showCertificationLatest: 'visible',
@@ -595,8 +594,6 @@ describe('cardGenerator Tests', () => {
         'show-skill-custom-color-high': 'FF0000',
         'show-skill-custom-color-medium': '00FF00',
         'show-skill-custom-color-low': '#0000FF',
-        'output-only': 'true',
-        'no-commit': 'true',
         'commit-message': 'Update Trailhead Stats in {file}',
         'dark-style': 'dimmed',
         'show-skill': 'visible',
@@ -612,6 +609,7 @@ describe('cardGenerator Tests', () => {
         'show-stamp-latest': 'visible'
       }
       core.getInput.mockImplementation(name => actionInputs[name] ?? '')
+      core.getBooleanInput.mockReturnValue(false)
 
       const inputs = new ActionInputs()
       const html = generateHtmlContent(mockData, inputs, 'light')

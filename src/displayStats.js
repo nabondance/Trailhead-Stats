@@ -19,15 +19,11 @@ const {
   linkFromDisplayFile
 } = require('./updateFile')
 
-// Cards that get committed must stay in the repository. Without a commit
-// (output-only or no-commit), a folder outside it works, e.g. runner.temp for
-// an artifact upload. A path inside it can never escape through a symlink.
-function commitsCards(inputs) {
-  return inputs.outputOnly === 'false' && inputs.noCommit === 'false'
-}
-
+// Cards that get committed must stay in the repository. Without a commit, a
+// folder outside it works, e.g. runner.temp for an artifact upload. A path
+// inside it can never escape through a symlink.
 function cardTarget(inputs, file) {
-  return commitsCards(inputs) || isLexicallyInWorkspace(file)
+  return inputs.commit || isLexicallyInWorkspace(file)
     ? workspacePath(file, 'card-path')
     : path.resolve(workspaceRoot(), file)
 }
@@ -36,7 +32,7 @@ function cardTarget(inputs, file) {
 // from a subfolder. A card outside the repository, only possible without a
 // commit, keeps the path it was given.
 function cardLink(inputs, file, target) {
-  if (inputs.outputOnly !== 'false' || !isInWorkspace(target)) return file
+  if (!isInWorkspace(target)) return file
   return linkFromDisplayFile(inputs.displayFile, target)
 }
 

@@ -93,15 +93,14 @@ daily. It is also available as a file to copy:
 
 | Input Name           | Kind       | Description                                                                                          | Default                            |
 | -------------------- | ---------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `trailhead-username` | Required   | The username on Trailhead.                                                                           | `username`                         |
+| `trailhead-username` | Required   | The username on Trailhead.                                                                           |                                    |
 | `display-file`       | Config     | The file to update for displaying the Trailhead stats.                                               | `README.md`                        |
 | `file-format`        | Config     | Format of the file. Options: `md`, `html`.                                                           | `md`                               |
 | `card-path`          | Config     | Folder path to save the card                                                                         | `images`                           |
 | `display-type`       | Preference | The type of display output. Options: `text`, `card`, `output`.                                       | `text`                             |
 | `dark-style`         | Preference | The kind of dark theme. Options: `dimmed`, `dark`, `high-contrast`                                   | `dimmed`                           |
 | `show-*`             | Preference | On a card, customize the element. See Card Display customization.                                    |                                    |
-| `output-only`        | Debug      | Set to true to only output without modifying the file.                                               | `false`                            |
-| `no-commit`          | Debug      | Set to true to not commit the modification.                                                          | `false`                            |
+| `commit`             | Config     | Commit and push the updated file. `false` updates it in the workspace only.                          | `true`                             |
 | `token`              | Config     | Token used to push. Empty uses the `actions/checkout` credentials; set a PAT for a protected branch. |                                    |
 | `commit-message`     | Config     | Message of the commit. `{file}` is replaced with the display file path. See Commit message.          | `Update Trailhead Stats in {file}` |
 | `branch`             | Config     | Existing branch to commit to, instead of the checked out one. See Writing to another branch.         |                                    |
@@ -147,14 +146,15 @@ with:
 - It is refused in `pull_request*` workflows, where pull request code may
   already have run. Use `schedule`, `push` or `workflow_dispatch`.
 - The workspace must have no uncommitted changes to tracked files, otherwise the
-  step fails before any file is written. With `no-commit`, the updated file is
-  discarded when the checkout is restored.
+  step fails before any file is written. With `commit: false`, the updated file
+  is discarded when the checkout is restored.
 
 ## Outputs
 
 ### `stats`
 
-The fetched Trailhead stats.
+The fetched Trailhead stats. With `display-type: output`, the action only sets
+this output: no file is updated and nothing is committed.
 
 ## Visual display in your file
 
@@ -334,11 +334,10 @@ between these tags.
 - **TLS verification disabled:** the `token` input is refused when git is
   configured with `http.sslVerify=false` or `GIT_SSL_NO_VERIFY`.
 - **Detached HEAD:** the workflow checked out a pull request or a tag. Run it on
-  a branch (`schedule`, `push` or `workflow_dispatch`), or set
-  `no-commit: true`.
+  a branch (`schedule`, `push` or `workflow_dispatch`), or set `commit: false`.
 - **Must stay inside the repository:** `display-file` and `card-path` must point
-  inside the checked-out repository. Without a commit (`output-only` or
-  `no-commit`), `card-path` can be any folder.
+  inside the checked-out repository. With `commit: false`, `card-path` can be
+  any folder.
 
 ---
 

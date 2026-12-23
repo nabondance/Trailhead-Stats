@@ -81,42 +81,6 @@ describe('Validators', () => {
     })
   })
 
-  describe('validateBooleanField', () => {
-    it('should return true for string "true"', () => {
-      expect(validators.validateBooleanField('true', 'Test Field')).toBe(true)
-    })
-
-    it('should return false for string "false"', () => {
-      expect(validators.validateBooleanField('false', 'Test Field')).toBe(false)
-    })
-
-    it('should return the boolean value for boolean input (true)', () => {
-      expect(validators.validateBooleanField(true, 'Test Field')).toBe(true)
-    })
-
-    it('should return the boolean value for boolean input (false)', () => {
-      expect(validators.validateBooleanField(false, 'Test Field')).toBe(false)
-    })
-
-    it('should throw an error for non-boolean and non-string-boolean input (number)', () => {
-      expect(() => validators.validateBooleanField(123, 'Test Field')).toThrow(
-        'Test Field must be a boolean, got number: 123'
-      )
-    })
-
-    it('should throw an error for non-boolean and non-string-boolean input (object)', () => {
-      expect(() => validators.validateBooleanField({}, 'Test Field')).toThrow(
-        'Test Field must be a boolean, got object: [object Object]'
-      )
-    })
-
-    it('should throw an error for non-boolean and non-string-boolean input (string non-boolean)', () => {
-      expect(() =>
-        validators.validateBooleanField('not a boolean', 'Test Field')
-      ).toThrow('Test Field must be a boolean, got string: not a boolean')
-    })
-  })
-
   describe('validateStringInListField', () => {
     const validValues = ['valid1', 'valid2']
     it('should not throw an error for valid string input', () => {

@@ -12,8 +12,9 @@ file of the user's repository.
    hook blocks them and CI (`dist-guard.yml`) fails any PR touching `dist/`.
 3. **Check with `bash scripts/agent/verify.sh`, not `pnpm test`.** `pnpm test`
    can exit 0 when Jest fails, and it rewrites the coverage badge.
-4. **Never call `run()` locally.** Unless `output-only` or `no-commit` is set,
-   it commits and pushes. Use `bash scripts/agent/smoke.sh`, which cannot write.
+4. **Never call `run()` locally.** Unless `display-type` is `output` or `commit`
+   is `false`, it commits and pushes. Use `bash scripts/agent/smoke.sh`, which
+   cannot write.
 5. **Everything ships as v3.0.0.** v2 is frozen, so never propose a v2.x
    release.
 6. **Track work in the private GitHub Project #1** (owner `nabondance`). Never

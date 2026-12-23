@@ -40,10 +40,10 @@ beforeEach(() => {
   const values = {
     ...defaults,
     'trailhead-username': 'thUsername',
-    'no-commit': 'false',
     token: 'gh-token'
   }
   core.getInput.mockImplementation(name => values[name] ?? '')
+  core.getBooleanInput.mockImplementation(name => values[name] === 'true')
   // Long enough that the test would time out if a wait were not cut short.
   retryConfig.delaysMs = [60000, 60000]
 })

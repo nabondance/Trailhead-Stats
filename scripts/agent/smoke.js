@@ -49,8 +49,8 @@ function watchFetchFailures() {
 
 async function main() {
   const username = process.argv[2] || 'nabondance'
-  const base = { 'trailhead-username': username, 'output-only': 'true' }
-  const inputs = loadInputs({ ...base, 'no-commit': 'true' })
+  const base = { 'trailhead-username': username, commit: 'false' }
+  const inputs = loadInputs(base)
   const failures = watchFetchFailures()
 
   const rank = await fetchTrailblazerRankInfo(username)

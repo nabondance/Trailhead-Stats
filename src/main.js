@@ -76,9 +76,12 @@ async function run() {
     ])
     core.debug(`All stats received.`)
 
+    // The output display type only sets the output: no file, branch or commit.
+    const updatesFile = inputs.displayType !== 'output'
+
     // Write on the target branch, from the cards to the display file. Done
     // after every fetch, so a failed one leaves the checkout alone.
-    if (inputs.outputOnly === 'false' && inputs.branch !== '') {
+    if (updatesFile && inputs.branch !== '') {
       restoreCheckout = switchToBranch(inputs.branch, inputs.token)
     }
 
@@ -95,12 +98,12 @@ async function run() {
     )
 
     // Update file if wanted
-    if (inputs.outputOnly === 'false') {
+    if (updatesFile) {
       // Update stats on file
       updateStatsOnFile(inputs.displayFile, dataContent)
 
       // Commit file if wanted
-      if (inputs.noCommit === 'false') {
+      if (inputs.commit) {
         // Commit the display file and, for a card, only the two card images.
         pushUpdatedFile(
           inputs.displayFile,

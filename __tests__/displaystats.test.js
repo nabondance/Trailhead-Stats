@@ -247,8 +247,7 @@ describe('displayStats Function', () => {
       fileFormat: 'md',
       cardPath: 'images',
       showSkillNumber: 123,
-      outputOnly: 'false',
-      noCommit: false
+      commit: false
     }
   })
 
@@ -752,11 +751,7 @@ describe('displayStats Function', () => {
   })
 
   // As read from the action inputs: a run that commits.
-  const committing = () => ({
-    ...mockInputs,
-    outputOnly: 'false',
-    noCommit: 'false'
-  })
+  const committing = () => ({ ...mockInputs, commit: true })
 
   it('checks both cards before replacing either', async () => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'th-outside-'))
@@ -804,8 +799,7 @@ describe('displayStats Function', () => {
 
   it('commits relative links for an absolute card-path', async () => {
     const result = await renderCard({
-      outputOnly: 'false',
-      noCommit: 'false',
+      commit: true,
       cardPath: path.join(workspace, 'images')
     })
 
@@ -818,8 +812,7 @@ describe('displayStats Function', () => {
     fs.writeFileSync(path.join(workspace, 'docs', 'README.md'), 'x')
 
     const result = await renderCard({
-      outputOnly: 'false',
-      noCommit: 'false',
+      commit: true,
       displayFile: 'docs/README.md',
       cardPath: path.join(workspace, 'docs', 'images')
     })
@@ -832,8 +825,7 @@ describe('displayStats Function', () => {
     fs.writeFileSync(path.join(workspace, 'docs', 'README.md'), 'x')
 
     const result = await renderCard({
-      outputOnly: 'false',
-      noCommit: 'false',
+      commit: true,
       displayFile: 'docs/README.md',
       cardPath: 'docs/images'
     })
@@ -845,8 +837,7 @@ describe('displayStats Function', () => {
     fs.writeFileSync(path.join(workspace, 'README.md'), 'x')
 
     const result = await renderCard({
-      outputOnly: 'false',
-      noCommit: 'false',
+      commit: true,
       displayFile: 'README.md',
       cardPath: './TS-cards'
     })
@@ -855,12 +846,11 @@ describe('displayStats Function', () => {
     expect(result).toContain('](TS-cards/TScard-dark.png#gh-dark-mode-only)')
   })
 
-  it('writes a relative link with no-commit when the card is in the repository', async () => {
+  it('writes a relative link without a commit when the card is in the repository', async () => {
     fs.writeFileSync(path.join(workspace, 'README.md'), 'x')
 
     const result = await renderCard({
-      outputOnly: 'false',
-      noCommit: 'true',
+      commit: false,
       displayFile: 'README.md',
       cardPath: path.join(workspace, 'images')
     })
@@ -869,13 +859,12 @@ describe('displayStats Function', () => {
     expect(result).not.toContain(workspace)
   })
 
-  it('keeps the given path for a card outside the repository with no-commit', async () => {
+  it('keeps the given path for a card outside the repository without a commit', async () => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'th-artifact-'))
     fs.writeFileSync(path.join(workspace, 'README.md'), 'x')
 
     const result = await renderCard({
-      outputOnly: 'false',
-      noCommit: 'true',
+      commit: false,
       displayFile: 'README.md',
       cardPath: outside
     })
@@ -891,7 +880,7 @@ describe('displayStats Function', () => {
     fs.writeFileSync(path.join(workspace, 'images', 'TScard-light.png'), 'old')
 
     await expect(
-      renderCard({ outputOnly: 'false', noCommit: 'false', cardPath: 'images' })
+      renderCard({ commit: true, cardPath: 'images' })
     ).rejects.toThrow('TScard-dark.png is a directory')
 
     expect(
@@ -910,7 +899,7 @@ describe('displayStats Function', () => {
       .mockResolvedValueOnce(path.join(workspace, 'missing.png'))
 
     await expect(
-      renderCard({ outputOnly: 'false', noCommit: 'false', cardPath: 'images' })
+      renderCard({ commit: true, cardPath: 'images' })
     ).rejects.toThrow('Error generating the card')
 
     expect(fs.readdirSync(path.join(workspace, 'images'))).toEqual([
@@ -934,7 +923,7 @@ describe('displayStats Function', () => {
     )
 
     await expect(
-      renderCard({ outputOnly: 'true', noCommit: 'true', cardPath: 'images' })
+      renderCard({ commit: false, cardPath: 'images' })
     ).rejects.toThrow('card-path must stay inside the repository')
 
     expect(fs.readFileSync(path.join(outside, 'target.png'), 'utf8')).toBe(
@@ -948,7 +937,7 @@ describe('displayStats Function', () => {
     fs.symlinkSync(outside, path.join(workspace, 'images'))
 
     await expect(
-      renderCard({ outputOnly: 'false', noCommit: 'true', cardPath: 'images' })
+      renderCard({ commit: false, cardPath: 'images' })
     ).rejects.toThrow('card-path must stay inside the repository')
 
     expect(fs.readdirSync(outside)).toEqual([])
@@ -964,8 +953,7 @@ describe('displayStats Function', () => {
     )
 
     await renderCard({
-      outputOnly: 'true',
-      noCommit: 'true',
+      commit: false,
       cardPath: 'images'
     })
 
@@ -983,8 +971,7 @@ describe('displayStats Function', () => {
     const result = await displayStats(
       {
         ...mockInputs,
-        outputOnly: 'true',
-        noCommit: 'false',
+        commit: false,
         displayType: 'card',
         fileFormat: 'md',
         cardPath: outside

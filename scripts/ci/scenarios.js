@@ -17,8 +17,7 @@ const PROFILES = {
 const BASE_INPUTS = {
   'trailhead-username': 'fixture-user',
   'display-type': 'card',
-  'output-only': 'true',
-  'no-commit': 'true'
+  commit: 'false'
 }
 
 const SHOW_SECTIONS = [

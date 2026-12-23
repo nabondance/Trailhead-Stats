@@ -107,7 +107,7 @@ jobs:
           display-type: 'card'
           display-file: 'README-example.md'
           card-path: './output/images'
-          no-commit: true
+          commit: false
           show-skill-number: 8
           show-event-badge: 'number'
           show-badge: 'icon'
@@ -142,13 +142,11 @@ jobs:
             file-format: md
             dark-style: high-contrast
             show-badge: detail
-            output-only: 'false'
-          - label: text html, output only
+          - label: text html
             display-type: text
             file-format: html
             dark-style: dimmed
             show-badge: hidden
-            output-only: 'true'
 
     steps:
       - name: Checkout
@@ -181,8 +179,7 @@ jobs:
           card-path: './output/images'
           dark-style: ${{ matrix.dark-style }}
           show-badge: ${{ matrix.show-badge }}
-          output-only: ${{ matrix.output-only }}
-          no-commit: true
+          commit: false
 
       - name: Check Output
         env:

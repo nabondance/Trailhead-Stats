@@ -27,22 +27,6 @@ function validateIntegerField(field, fieldName) {
   }
 }
 
-function validateBooleanField(field, fieldName) {
-  if (field === 'true') {
-    field = true
-  } else if (field === 'false') {
-    field = false
-  }
-
-  if (typeof field !== 'boolean') {
-    throw new Error(
-      `${fieldName} must be a boolean, got ${typeof field}: ${field}`
-    )
-  }
-
-  return field
-}
-
 function validateStringInListField(field, fieldName, validValues) {
   if (!validValues.includes(field)) {
     throw new Error(
@@ -128,7 +112,6 @@ module.exports = {
   validateStringField,
   validateSecretStringField,
   validateIntegerField,
-  validateBooleanField,
   validateStringInListField,
   validateHexadecimalField,
   validateBranchNameField

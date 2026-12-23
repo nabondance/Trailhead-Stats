@@ -44,11 +44,11 @@ function setInputs(overrides = {}) {
   const values = {
     ...defaults,
     'trailhead-username': 'thUsername',
-    'no-commit': 'false',
     token: 'gh-token',
     ...overrides
   }
   core.getInput.mockImplementation(name => values[name] ?? '')
+  core.getBooleanInput.mockImplementation(name => values[name] === 'true')
 }
 
 function expectNothingWritten() {
@@ -135,16 +135,20 @@ describe('run', () => {
     expectNothingWritten()
   })
 
-  it('renders a card without writing when output-only is set', async () => {
-    setInputs({ 'display-type': 'card', 'output-only': 'true' })
+  it.each(['true', 'false'])(
+    'only sets the output for display-type output with commit %s',
+    async commit => {
+      setInputs({ 'display-type': 'output', branch: 'gh-pages', commit })
 
-    await main.run()
+      await main.run()
 
-    expect(core.setFailed).not.toHaveBeenCalled()
-    expect(cardGenerator.generateCard).toHaveBeenCalledTimes(2)
-    expect(updateFile.updateStatsOnFile).not.toHaveBeenCalled()
-    expect(core.setOutput).toHaveBeenCalledWith('stats', expect.any(String))
-  })
+      expect(core.setFailed).not.toHaveBeenCalled()
+      expect(updateFile.switchToBranch).not.toHaveBeenCalled()
+      expect(updateFile.updateStatsOnFile).not.toHaveBeenCalled()
+      expect(updateFile.pushUpdatedFile).not.toHaveBeenCalled()
+      expect(core.setOutput).toHaveBeenCalledWith('stats', expect.any(String))
+    }
+  )
 
   it('commits only the two card images for a card', async () => {
     setInputs({ 'display-type': 'card', 'card-path': 'images' })
@@ -172,13 +176,32 @@ describe('run', () => {
     expectNothingWritten()
   })
 
-  it('does not commit when no-commit is set', async () => {
-    setInputs({ 'no-commit': 'true' })
+  it.each(['text', 'card'])(
+    'writes a %s without pushing when commit is false',
+    async displayType => {
+      setInputs({ 'display-type': displayType, commit: 'false' })
+
+      await main.run()
+
+      expect(core.setFailed).not.toHaveBeenCalled()
+      expect(updateFile.updateStatsOnFile).toHaveBeenCalled()
+      expect(updateFile.pushUpdatedFile).not.toHaveBeenCalled()
+      expect(core.setOutput).toHaveBeenCalledWith('stats', expect.any(String))
+    }
+  )
+
+  it('writes nothing when a v2 workflow still sets no-commit', async () => {
+    process.env['INPUT_NO-COMMIT'] = 'true'
+    setInputs()
 
     await main.run()
+    delete process.env['INPUT_NO-COMMIT']
 
-    expect(updateFile.updateStatsOnFile).toHaveBeenCalled()
-    expect(updateFile.pushUpdatedFile).not.toHaveBeenCalled()
+    expect(core.setFailed).toHaveBeenCalledWith(
+      expect.stringContaining('no-commit input was removed in v3')
+    )
+    expect(getStats.fetchTrailblazerRankInfo).not.toHaveBeenCalled()
+    expectNothingWritten()
   })
 
   it.each(FETCHERS)('writes nothing when %s fails', async name => {
@@ -418,13 +441,15 @@ describe('run', () => {
     )
   })
 
-  it('does not switch branch when output-only is set', async () => {
-    setInputs({ branch: 'gh-pages', 'output-only': 'true' })
+  it('switches to the branch input without committing too', async () => {
+    setInputs({ branch: 'gh-pages', commit: 'false' })
 
     await main.run()
 
     expect(core.setFailed).not.toHaveBeenCalled()
-    expect(updateFile.switchToBranch).not.toHaveBeenCalled()
+    expect(updateFile.switchToBranch).toHaveBeenCalled()
+    expect(updateFile.updateStatsOnFile).toHaveBeenCalled()
+    expect(updateFile.pushUpdatedFile).not.toHaveBeenCalled()
   })
 
   it('writes nothing when the branch cannot be checked out', async () => {

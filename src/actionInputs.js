@@ -4,7 +4,6 @@ const {
   validateStringField,
   validateSecretStringField,
   validateIntegerField,
-  validateBooleanField,
   validateStringInListField,
   validateHexadecimalField,
   validateBranchNameField,
@@ -25,8 +24,31 @@ const validSkillTheme = [
 const validHiddenVisible = ['hidden', 'visible']
 const validDisplayChoice = ['hidden', 'icon', 'table', 'detail', 'number']
 
+// Inputs removed in v3. The runner only warns about an unknown input and still
+// passes it, so a v2 `no-commit: true` would otherwise start committing.
+const REMOVED_INPUTS = {
+  'no-commit': 'Use `commit: false` instead.',
+  'output-only':
+    'Use `display-type: output` to only set the output, or `commit: false` to update the file without committing.'
+}
+
+// Reads process.env directly: these are no longer inputs of action.yml.
+function checkRemovedInputs() {
+  for (const [name, replacement] of Object.entries(REMOVED_INPUTS)) {
+    const value = (process.env[`INPUT_${name.toUpperCase()}`] ?? '')
+      .trim()
+      .toLowerCase()
+    if (value === '') continue
+    if (value !== 'false') {
+      throw new Error(`The ${name} input was removed in v3. ${replacement}`)
+    }
+    core.warning(`The ${name} input was removed in v3 and can be deleted.`)
+  }
+}
+
 class ActionInputs {
   constructor() {
+    checkRemovedInputs()
     this.trailheadUsername = core.getInput('trailhead-username', {
       required: true
     })
@@ -56,8 +78,7 @@ class ActionInputs {
       }
     )
     this.showSkillTheme = core.getInput('show-skill-theme', { required: false })
-    this.outputOnly = core.getInput('output-only', { required: false })
-    this.noCommit = core.getInput('no-commit', { required: false })
+    this.commit = core.getBooleanInput('commit', { required: false })
     this.commitMessage = core.getInput('commit-message', { required: false })
     this.token = core.getInput('token', { required: false })
     // Mask it and keep it out of the environment child processes inherit.
@@ -109,8 +130,6 @@ class ActionInputs {
       this.validateShowSkillCustomColorHigh()
       this.validateShowSkillCustomColorMedium()
       this.validateShowSkillCustomColorLow()
-      this.validateOutputOnly()
-      this.validateNoCommit()
       this.validateCommitMessage()
       this.validateToken()
       this.validateBranch()
@@ -234,14 +253,6 @@ class ActionInputs {
       this.showSkillCustomColorLow,
       'show-skill-custom-color-low'
     )
-  }
-
-  validateOutputOnly() {
-    validateBooleanField(this.outputOnly, 'output-only')
-  }
-
-  validateNoCommit() {
-    validateBooleanField(this.noCommit, 'no-commit')
   }
 
   validateCommitMessage() {
