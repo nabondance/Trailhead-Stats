@@ -20,7 +20,7 @@ import {
 import * as browserPath from '../src/browserPath.js'
 import { findBrowser } from '../scripts/agent/lib/card-render.js'
 import { prepareData } from '../src/displayStats.js'
-import { generateHtmlContent } from '../src/cardGenerator.js'
+import { generateHtmlContent } from '../src/card/html.js'
 import { findRenderIssues } from '../scripts/agent/lib/render-issues.js'
 
 const savedEnv = { ...process.env }

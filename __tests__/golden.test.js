@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { displayStats, prepareData } from '../src/displayStats.js'
 import { toStatsOutput } from '../src/statsOutput.js'
-import { generateHtmlContent } from '../src/cardGenerator.js'
+import { generateHtmlContent } from '../src/card/html.js'
 import {
   fixtureInputs,
   fullProfile,

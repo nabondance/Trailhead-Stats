@@ -43,16 +43,17 @@ release PR.
 
 ## Code Map
 
-| File                   | Purpose                                            |
-| ---------------------- | -------------------------------------------------- |
-| `action.yml`           | Public contract: inputs, outputs, runtime          |
-| `src/main.js`          | Orchestrates fetch, display, file update, push     |
-| `src/actionInputs.js`  | Reads and validates inputs (`validators.js`)       |
-| `src/getStats.js`      | Trailhead GraphQL calls (`queries.js`)             |
-| `src/displayStats.js`  | Normalizes data, renders text and card             |
-| `src/statsOutput.js`   | Shape of the public JSON `stats` output            |
-| `src/cardGenerator.js` | Card HTML and PNG through Puppeteer (`cardCss.js`) |
-| `src/updateFile.js`    | Replaces the tagged block, commits and pushes      |
+| File                   | Purpose                                                     |
+| ---------------------- | ----------------------------------------------------------- |
+| `action.yml`           | Public contract: inputs, outputs, runtime                   |
+| `src/main.js`          | Orchestrates fetch, display, file update, push              |
+| `src/actionInputs.js`  | Reads and validates inputs (`validators.js`)                |
+| `src/getStats.js`      | Trailhead GraphQL calls (`queries.js`)                      |
+| `src/displayStats.js`  | Normalizes data, renders text and card                      |
+| `src/statsOutput.js`   | Shape of the public JSON `stats` output                     |
+| `src/card/`            | Card HTML, one module per section (`html.js`, `cardCss.js`) |
+| `src/cardGenerator.js` | Card PNG through Puppeteer                                  |
+| `src/updateFile.js`    | Replaces the tagged block, commits and pushes               |
 
 ## Known Pitfalls
 
@@ -60,6 +61,8 @@ release PR.
   GraphQL `errors`. `src/getStats.js` validates every response, retries, then
   throws, so nothing is rendered or committed. Keep new fetches and fields on
   that path: never fall back to partial data.
+- `src/card/` and what it imports must also run in a browser: no Node module and
+  no package. `card-browser-safe.test.js` checks it.
 - Changing `action.yml` inputs means updating `actionInputs.js`, the README
   tables and `docs/ai-setup.md` too. `action-contract` checks them.
 - `__tests__/__snapshots__/golden.test.js.snap` is the v2 output baseline.

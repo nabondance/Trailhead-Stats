@@ -12,7 +12,7 @@ import { findRenderIssues } from '../agent/lib/render-issues.js'
 import { launchBrowser, renderCardPng } from '../agent/lib/card-render.js'
 import { fetchLiveStats } from '../agent/lib/live-stats.js'
 import { displayStats, prepareData } from '../../src/displayStats.js'
-import { generateHtmlContent } from '../../src/cardGenerator.js'
+import { generateHtmlContent } from '../../src/card/html.js'
 import {
   PROFILES,
   SCENARIOS,

@@ -9,7 +9,7 @@ import {
   emptyProfile
 } from '../../__tests__/fixtures/trailhead.js'
 import { displayStats, prepareData } from '../../src/displayStats.js'
-import { generateHtmlContent } from '../../src/cardGenerator.js'
+import { generateHtmlContent } from '../../src/card/html.js'
 import { launchBrowser, renderCardPng } from './lib/card-render.js'
 
 const DARK_STYLES = ['dimmed', 'dark', 'high-contrast']
