@@ -103,6 +103,26 @@ inputs:
     description: 'Show the latest certification: hidden|visible'
     required: false
     default: 'visible'
+  show-certification-maintenance:
+    description:
+      'Show the maintenance due dates, with show-certification set to detail:
+      hidden|visible'
+    required: false
+    default: 'hidden'
+  certification-expired:
+    description: 'Expired certifications in the card: visible|dimmed|hidden'
+    required: false
+    default: 'visible'
+  certification-retired:
+    description: 'Retired certifications in the card: visible|dimmed|hidden'
+    required: false
+    default: 'visible'
+  certification-sort:
+    description:
+      'Order of the certifications in the card, by completion date:
+      default|newest|oldest'
+    required: false
+    default: 'default'
   show-badge:
     description: 'Show the badges: hidden|icon|table|detail|number'
     required: false

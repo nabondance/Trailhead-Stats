@@ -69,6 +69,10 @@ input to get its default.
 | `show-skill-custom-color-low`    | no       |                                    | hexadecimal color, 3 or 6 digits                                | Color of the lowest skills.        |
 | `show-certification`             | no       | `detail`                           | `hidden`, `icon`, `table`, `detail`, `number`                   | Certification list.                |
 | `show-certification-latest`      | no       | `visible`                          | `hidden`, `visible`                                             | "Last Certification" line.         |
+| `show-certification-maintenance` | no       | `hidden`                           | `hidden`, `visible`                                             | Maintenance due dates.             |
+| `certification-expired`          | no       | `visible`                          | `visible`, `dimmed`, `hidden`                                   | Expired certifications.            |
+| `certification-retired`          | no       | `visible`                          | `visible`, `dimmed`, `hidden`                                   | Retired certifications.            |
+| `certification-sort`             | no       | `default`                          | `default`, `newest`, `oldest`                                   | Order of the certifications.       |
 | `show-badge`                     | no       | `hidden`                           | `hidden`, `icon`, `table`, `detail`, `number`                   | Badge list.                        |
 | `show-badge-latest`              | no       | `visible`                          | `hidden`, `visible`                                             | "Last Badge" line.                 |
 | `show-superbadge`                | no       | `icon`                             | `hidden`, `icon`, `table`, `detail`, `number`                   | Superbadge list.                   |
@@ -120,6 +124,13 @@ Card elements:
   both to `hidden`.
 - `show-agentblazer` shows nothing if no level is earned in the current edition,
   and `show-next-rank` shows nothing at the top rank (All Star Ranger).
+- `show-certification-maintenance: visible` only works with
+  `show-certification: detail`. It adds the due date to the certifications whose
+  status is `Maintenance Due`.
+- `certification-expired`, `certification-retired` and `certification-sort` only
+  change the certification list of the card. "Last Certification" and the
+  `stats` output keep every certification. `hidden` also lowers the count,
+  `dimmed` fades the logo only.
 - `show-skill: hidden` makes `show-skill-number`, `show-skill-theme` and the
   custom colors useless.
 - Custom colors apply only when all three are set, and then replace
@@ -142,6 +153,10 @@ Set on every successful run, for every `display-type`. It is a JSON string. See
     POINTS: ${{ fromJSON(steps.trailhead.outputs.stats).points }}
     BADGES: ${{ fromJSON(steps.trailhead.outputs.stats).badges.count }}
 ```
+
+For a maintenance alert, select the `certifications.items` whose `status` is
+`Maintenance Due` and read their `maintenanceDueDate`. Do not test the date
+alone: active and retired certifications have one too.
 
 Do not put the whole output in one environment variable: it can exceed the Linux
 limit of 128 KB. Read only the fields you need.

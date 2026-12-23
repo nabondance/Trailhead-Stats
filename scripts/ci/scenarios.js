@@ -3,6 +3,7 @@
 import { loadInputs } from '../agent/lib/inputs.js'
 import {
   fullProfile,
+  certificationsProfile,
   emptyProfile,
   stampsProfile,
   climbingProfile,
@@ -11,6 +12,7 @@ import {
 
 const PROFILES = {
   full: fullProfile,
+  certifications: certificationsProfile,
   empty: emptyProfile,
   stamps: stampsProfile,
   climbing: climbingProfile,
@@ -148,6 +150,29 @@ const SCENARIOS = [
     theme,
     inputs: { 'show-agentblazer': 'visible', 'show-next-rank': 'visible' }
   })),
+  ...['light', 'dark'].map(theme => ({
+    id: `certifications-dimmed-${theme}`,
+    title: `Certification maintenance dates, expired and retired dimmed, ${theme}`,
+    profile: 'certifications',
+    theme,
+    inputs: {
+      'show-certification-maintenance': 'visible',
+      'certification-expired': 'dimmed',
+      'certification-retired': 'dimmed'
+    }
+  })),
+  {
+    id: 'certifications-hidden',
+    title: 'Certification icons, newest first, without expired and retired',
+    profile: 'certifications',
+    theme: 'light',
+    inputs: {
+      'show-certification': 'icon',
+      'certification-expired': 'hidden',
+      'certification-retired': 'hidden',
+      'certification-sort': 'newest'
+    }
+  },
   {
     id: 'hostile',
     title: 'Hostile names (HTML and markdown in values)',

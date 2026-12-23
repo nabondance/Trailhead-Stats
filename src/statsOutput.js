@@ -12,6 +12,10 @@ const CERTIFICATION = {
   title: 'title',
   dateCompleted: 'dateCompleted',
   status: 'status',
+  // Set on active and retired certifications too: only the `Maintenance Due`
+  // status means that maintenance is due.
+  maintenanceDueDate: 'maintenanceDueDate',
+  dateExpired: 'dateExpired',
   iconUrl: 'iconUrl'
 }
 const STAMP = {

@@ -105,6 +105,62 @@ function fullProfile() {
   ]
 }
 
+// One certification per status, in no date order. Dates are not padded and
+// every status carries a maintenance date, as in the live API.
+function certificationsProfile() {
+  const certification = (title, color, dates, status, expired = false) => ({
+    title,
+    ...dates,
+    status: { title: status, expired },
+    logoUrl: icon(color)
+  })
+  const profile = fullProfile()
+  profile[4] = certifs([
+    certification(
+      'Platform App Builder',
+      '0176d3',
+      {
+        dateCompleted: '2021-4-2',
+        dateExpired: null,
+        maintenanceDueDate: '2027-3-3'
+      },
+      'Maintenance Due'
+    ),
+    certification(
+      'Platform Foundations',
+      '2e844a',
+      {
+        dateCompleted: '2023-10-23',
+        dateExpired: null,
+        maintenanceDueDate: '2027-4-16'
+      },
+      'Active'
+    ),
+    certification(
+      'Marketing Cloud Administrator',
+      'dd7a01',
+      {
+        dateCompleted: '2020-11-5',
+        dateExpired: '2023-12-15',
+        maintenanceDueDate: '2023-12-15'
+      },
+      'Expired',
+      true
+    ),
+    certification(
+      'AI Associate',
+      '9050e9',
+      {
+        dateCompleted: '2025-3-6',
+        dateExpired: '2026-02-02',
+        maintenanceDueDate: '2027-8-20'
+      },
+      'Retired'
+    )
+  ])
+  return profile
+}
+
 function emptyProfile() {
   return [
     rank('Scout', 0, 0, 0),
@@ -308,5 +364,6 @@ export {
   emptyProfile,
   stampsProfile,
   climbingProfile,
+  certificationsProfile,
   hostileProfile
 }

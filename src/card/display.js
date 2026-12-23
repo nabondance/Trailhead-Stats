@@ -1,5 +1,10 @@
 import { escapeHtml } from '../escape.js'
 
+// Optional CSS a section sets on the logo of one item.
+function logoStyle(detail) {
+  return detail.logoStyle ? ` style="${escapeHtml(detail.logoStyle)}"` : ''
+}
+
 function makeIconDisplay(details, name) {
   let iconDisplayHtml = ''
   const detailsLength = details?.length
@@ -11,7 +16,7 @@ function makeIconDisplay(details, name) {
       .map(
         detail => `
           <div class="icon">
-            <img src="${escapeHtml(detail.iconUrl)}" alt="${escapeHtml(detail.title)}" class="icon-logo">
+            <img src="${escapeHtml(detail.iconUrl)}" alt="${escapeHtml(detail.title)}" class="icon-logo"${logoStyle(detail)}>
           </div>`
       )
       .join('')
@@ -32,7 +37,7 @@ function makeTableDisplay(details, name) {
       .map(
         detail => `
           <div class="table">
-            <img src="${escapeHtml(detail.iconUrl)}" alt="${escapeHtml(detail.title)}" class="table-logo">
+            <img src="${escapeHtml(detail.iconUrl)}" alt="${escapeHtml(detail.title)}" class="table-logo"${logoStyle(detail)}>
           </div>`
       )
       .join('')
@@ -40,6 +45,12 @@ function makeTableDisplay(details, name) {
   }
 
   return iconDisplayHtml
+}
+
+// The title and the rest are two columns of the row. A section sets longStatus
+// to wrap them together, as one sentence.
+function detailText(detail) {
+  return `<b>${escapeHtml(detail?.title)}</b>${detail?.status ? `&nbsp;-&nbsp;` + escapeHtml(detail.status) : ''}${detail?.kind ? `&nbsp;-&nbsp;` + escapeHtml(detail.kind) : ''}`
 }
 
 function makeDetailDisplay(details, name) {
@@ -52,8 +63,8 @@ function makeDetailDisplay(details, name) {
       .map(
         detail => `
       <div class="detail">
-        <img src="${escapeHtml(detail.iconUrl)}" alt="${escapeHtml(detail.title)}" class="detail-logo">
-        <b>${escapeHtml(detail?.title)}</b>${detail?.status ? `&nbsp;-&nbsp;` + escapeHtml(detail.status) : ''}${detail?.kind ? `&nbsp;-&nbsp;` + escapeHtml(detail.kind) : ''}
+        <img src="${escapeHtml(detail.iconUrl)}" alt="${escapeHtml(detail.title)}" class="detail-logo"${logoStyle(detail)}>
+        ${detail.longStatus ? `<span>${detailText(detail)}</span>` : detailText(detail)}
       </div>`
       )
       .join('')

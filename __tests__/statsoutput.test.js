@@ -7,7 +7,8 @@ import {
   fullProfile,
   emptyProfile,
   stampsProfile,
-  climbingProfile
+  climbingProfile,
+  certificationsProfile
 } from './fixtures/trailhead.js'
 
 vi.mock('@actions/core')
@@ -34,7 +35,14 @@ const ITEM_KEYS = {
   badges: AWARD_KEYS,
   superbadges: AWARD_KEYS,
   eventBadges: AWARD_KEYS,
-  certifications: ['title', 'dateCompleted', 'status', 'iconUrl'],
+  certifications: [
+    'title',
+    'dateCompleted',
+    'status',
+    'maintenanceDueDate',
+    'dateExpired',
+    'iconUrl'
+  ],
   stamps: ['title', 'eventDate', 'location', 'iconUrl']
 }
 
@@ -115,6 +123,26 @@ describe('toStatsOutput', () => {
       edition: null,
       imageUrl: null
     })
+  })
+
+  it('has the raw certification dates, or null', () => {
+    const items = profile =>
+      output(profile).certifications.items.map(item => [
+        item.status,
+        item.maintenanceDueDate,
+        item.dateExpired
+      ])
+
+    expect(items(certificationsProfile())).toEqual([
+      ['Maintenance Due', '2027-3-3', null],
+      ['Active', '2027-4-16', null],
+      ['Expired', '2023-12-15', '2023-12-15'],
+      ['Retired', '2027-8-20', '2026-02-02']
+    ])
+    expect(items(fullProfile())).toEqual([
+      ['Active', null, null],
+      ['Expired', null, null]
+    ])
   })
 
   it('turns missing values into null, so JSON keeps the keys', () => {

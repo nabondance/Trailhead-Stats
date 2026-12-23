@@ -25,6 +25,8 @@ const validSkillTheme = [
 const validHiddenVisible = ['hidden', 'visible']
 const validDisplayChoice = ['hidden', 'icon', 'table', 'detail', 'number']
 const validStampGroup = ['none', 'category']
+const validCertificationGroup = ['visible', 'dimmed', 'hidden']
+const validCertificationSort = ['default', 'newest', 'oldest']
 
 // Inputs removed in v3. The runner only warns about an unknown input and still
 // passes it, so a v2 `no-commit: true` would otherwise start committing.
@@ -100,6 +102,21 @@ class ActionInputs {
     this.showCertificationLatest = core.getInput('show-certification-latest', {
       required: false
     })
+    this.showCertificationMaintenance = core.getInput(
+      'show-certification-maintenance',
+      {
+        required: false
+      }
+    )
+    this.certificationExpired = core.getInput('certification-expired', {
+      required: false
+    })
+    this.certificationRetired = core.getInput('certification-retired', {
+      required: false
+    })
+    this.certificationSort = core.getInput('certification-sort', {
+      required: false
+    })
     this.showBadge = core.getInput('show-badge', { required: false })
     this.showBadgeLatest = core.getInput('show-badge-latest', {
       required: false
@@ -148,6 +165,10 @@ class ActionInputs {
       this.validateShowSkill()
       this.validateShowCertification()
       this.validateShowCertificationLatest()
+      this.validateShowCertificationMaintenance()
+      this.validateCertificationExpired()
+      this.validateCertificationRetired()
+      this.validateCertificationSort()
       this.validateShowBadge()
       this.validateShowBadgeLatest()
       this.validateShowSuperBadge()
@@ -330,6 +351,45 @@ class ActionInputs {
       this.showCertificationLatest,
       'show-certification-latest',
       validHiddenVisible
+    )
+  }
+
+  validateShowCertificationMaintenance() {
+    validateStringField(
+      this.showCertificationMaintenance,
+      'show-certification-maintenance'
+    )
+    validateStringInListField(
+      this.showCertificationMaintenance,
+      'show-certification-maintenance',
+      validHiddenVisible
+    )
+  }
+
+  validateCertificationExpired() {
+    validateStringField(this.certificationExpired, 'certification-expired')
+    validateStringInListField(
+      this.certificationExpired,
+      'certification-expired',
+      validCertificationGroup
+    )
+  }
+
+  validateCertificationRetired() {
+    validateStringField(this.certificationRetired, 'certification-retired')
+    validateStringInListField(
+      this.certificationRetired,
+      'certification-retired',
+      validCertificationGroup
+    )
+  }
+
+  validateCertificationSort() {
+    validateStringField(this.certificationSort, 'certification-sort')
+    validateStringInListField(
+      this.certificationSort,
+      'certification-sort',
+      validCertificationSort
     )
   }
 

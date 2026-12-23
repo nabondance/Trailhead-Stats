@@ -38,6 +38,10 @@ describe('Input Validation Tests', () => {
     inputs.showSkill = 'visible'
     inputs.showCertification = 'detail'
     inputs.showCertificationLatest = 'visible'
+    inputs.showCertificationMaintenance = 'hidden'
+    inputs.certificationExpired = 'visible'
+    inputs.certificationRetired = 'visible'
+    inputs.certificationSort = 'default'
     inputs.showBadge = 'hidden'
     inputs.showBadgeLatest = 'visible'
     inputs.showSuperBadge = 'icon'
@@ -576,6 +580,53 @@ describe('Input Validation Tests', () => {
       expect(() => {
         inputs.validateShowCertificationLatest()
       }).not.toThrow()
+    })
+  })
+
+  describe.each([
+    [
+      'show-certification-maintenance',
+      'showCertificationMaintenance',
+      ['hidden', 'visible']
+    ],
+    [
+      'certification-expired',
+      'certificationExpired',
+      ['visible', 'dimmed', 'hidden']
+    ],
+    [
+      'certification-retired',
+      'certificationRetired',
+      ['visible', 'dimmed', 'hidden']
+    ],
+    ['certification-sort', 'certificationSort', ['default', 'newest', 'oldest']]
+  ])('%s', (name, field, values) => {
+    it.each(values)('accepts %s', value => {
+      inputs[field] = value
+      expect(() => inputs.validateInputs()).not.toThrow()
+    })
+
+    it.each(['', 'invalidValue', values[1].toUpperCase()])(
+      'rejects "%s"',
+      value => {
+        inputs[field] = value
+        expect(() => inputs.validateInputs()).toThrow(
+          `Error during inputs validation: ${name} must be one of [${values.join(', ')}], got: ${value}`
+        )
+      }
+    )
+
+    it('is read from its input and defaults to the current output', () => {
+      const spec = readActionInputs().get(name)
+      expect(spec.default).toBe(values[0])
+      core.getInput.mockImplementation(input =>
+        input === name ? values[1] : ''
+      )
+      vi.spyOn(ActionInputs.prototype, 'validateInputs').mockImplementationOnce(
+        () => {}
+      )
+      expect(new ActionInputs()[field]).toBe(values[1])
+      core.getInput.mockReset()
     })
   })
 
