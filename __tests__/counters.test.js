@@ -2,9 +2,10 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('@actions/core')
 vi.mock('puppeteer-core', () => ({ default: {} }))
 
+import fs from 'fs'
 import { prepareData } from '../src/displayStats.js'
 import { generateHtmlContent } from '../src/card/html.js'
-import { COUNTERS } from '../src/card/counters.js'
+import { COUNTERS, STYLES, parseCounters } from '../src/card/counters.js'
 import { contrast } from '../src/card/palette.js'
 import { findRenderIssues } from '../scripts/agent/lib/render-issues.js'
 import {
@@ -36,12 +37,16 @@ const pills = html =>
     match[1].replace(/<\/?b>/g, '').replace(/\s/g, ' ')
   )
 
-describe.each(LAYOUTS)('card-counters, %s layout', cardLayout => {
-  const counters = (cardCounters, data, profile, overrides = {}) =>
-    render({ cardLayout, cardCounters, ...overrides }, data, profile)
+describe.each(LAYOUTS)('show-counter, %s layout', cardLayout => {
+  const counters = (showCounterList, data, profile, overrides = {}) =>
+    render(
+      { cardLayout, showCounter: 'pill', showCounterList, ...overrides },
+      data,
+      profile
+    )
 
-  it.each([undefined, '', []])('keeps the default card with %j', value => {
-    const html = counters(value)
+  it.each([undefined, '', 'hidden'])('keeps the card with %j', showCounter => {
+    const html = counters(ALL, {}, undefined, { showCounter })
     expect(html).toBe(render({ cardLayout }))
     expect(html).not.toContain('counter')
   })
@@ -61,6 +66,42 @@ describe.each(LAYOUTS)('card-counters, %s layout', cardLayout => {
     expect(html).not.toContain('</b> Points,')
     expect(html).not.toMatch(/<\/b>Points<\/div>/)
     expect(findRenderIssues('card', html)).toEqual([])
+  })
+
+  it.each([undefined, '', []])('draws the default ones for %j', value => {
+    expect(pills(counters(value))).toEqual([
+      expect.stringContaining('Badges'),
+      expect.stringContaining('Superbadge'),
+      '2 Certifications'
+    ])
+  })
+
+  it.each([
+    [
+      'stat',
+      '<b>9</b><small>Stamps</small>',
+      '<b>2</b><small>FDE Level</small>'
+    ],
+    [
+      'label',
+      '<small>Stamps</small><b style="background-color: #0B7A70">9</b>',
+      '<small>FDE Level</small><b style="background-color: #0B5CAB">2</b>'
+    ]
+  ])('draws the %s style', (showCounter, ...items) => {
+    const html = counters('stamps,fde-level', {}, undefined, { showCounter })
+    const drawn = items.map(item => `<span class="counter">${item}</span>`)
+    expect(html).toContain(
+      `<div class="counters counters-${showCounter}">${drawn.join('')}</div>`
+    )
+    expect(html).not.toContain('border-radius: 999px')
+    expect(findRenderIssues('card', html)).toEqual([])
+  })
+
+  it.each(Object.keys(STYLES))('escapes hostile values in %s', showCounter => {
+    const data = { nbBadges: '<script>x</script>' }
+    const html = counters(ALL, data, hostileProfile(), { showCounter })
+    expect(html).not.toContain('<script>')
+    expect(html).toContain('&lt;script&gt;x')
   })
 
   it('takes the raw input, in its order, without duplicates', () => {
@@ -115,20 +156,17 @@ describe.each(LAYOUTS)('card-counters, %s layout', cardLayout => {
       pills(counters('points', data, undefined, { locale: 'de' }))
     ).toEqual(['1.234.567 Points'])
   })
-
-  it('escapes hostile values', () => {
-    const html = counters(
-      ALL,
-      { nbBadges: '<script>x</script>' },
-      hostileProfile()
-    )
-    expect(html).not.toContain('<script>')
-    expect(pills(html)[0]).toBe('&lt;script&gt;x&lt;/script&gt; Badge')
-  })
 })
 
 describe('counter colors', () => {
   it.each([...COUNTERS])('%s carries white text', (name, { color }) => {
     expect(contrast(color, '#FFFFFF')).toBeGreaterThanOrEqual(4.5)
   })
+})
+
+it('has the same default list as action.yml', () => {
+  const [, list] = /show-counter-list:[^]*?default: '(.*)'/.exec(
+    fs.readFileSync(new URL('../action.yml', import.meta.url), 'utf8')
+  )
+  expect(parseCounters('')).toEqual(list.split(','))
 })

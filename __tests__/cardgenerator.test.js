@@ -649,6 +649,7 @@ describe('cardGenerator Tests', () => {
         'dark-style': 'dimmed',
         'card-background': 'theme',
         'card-layout': 'full',
+        'show-counter': 'hidden',
         'show-agentblazer': 'hidden',
         'show-next-rank': 'hidden',
         'show-skill': 'visible',

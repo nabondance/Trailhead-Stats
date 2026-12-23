@@ -47,14 +47,19 @@ inputs:
     description: 'Layout of both cards: full|compact'
     required: false
     default: 'full'
-  card-counters:
+  show-counter:
     description:
-      'Counters drawn as colored pills, in this order. Names separated by
-      commas: badges, superbadges, certifications, trails, points, stamps,
-      fde-level, implementation-ready. Empty keeps the line of badges, points
-      and trails'
+      'Counters in the header of both cards, in place of the line of badges,
+      points and trails: hidden|pill|stat|label'
     required: false
-    default: ''
+    default: 'hidden'
+  show-counter-list:
+    description:
+      'Counters to show, in this order. Names separated by commas: badges,
+      superbadges, certifications, trails, points, stamps, fde-level,
+      implementation-ready'
+    required: false
+    default: 'badges,superbadges,certifications'
   commit:
     description:
       'Commit and push the updated file. Set to false to update the file in the

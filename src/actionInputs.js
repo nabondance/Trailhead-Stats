@@ -18,6 +18,7 @@ const COMMIT_MESSAGE_MAX_LENGTH = 256
 
 const validDarkStyle = ['dimmed', 'dark', 'high-contrast']
 const validCardBackground = ['theme', 'transparent', ...GENERATIVE_BACKGROUNDS]
+const validCounter = ['hidden', 'pill', 'stat', 'label']
 const validCardLayout = ['full', 'compact']
 const validSkillTheme = [
   'default',
@@ -99,7 +100,10 @@ class ActionInputs {
     this.darkStyle = core.getInput('dark-style', { required: false })
     this.cardBackground = core.getInput('card-background', { required: false })
     this.cardLayout = core.getInput('card-layout', { required: false })
-    this.cardCounters = core.getInput('card-counters', { required: false })
+    this.showCounter = core.getInput('show-counter', { required: false })
+    this.showCounterList = core.getInput('show-counter-list', {
+      required: false
+    })
     this.showAgentblazer = core.getInput('show-agentblazer', {
       required: false
     })
@@ -182,7 +186,8 @@ class ActionInputs {
       this.validateDarkStyle()
       this.validateCardBackground()
       this.validateCardLayout()
-      this.validateCardCounters()
+      this.validateShowCounter()
+      this.validateShowCounterList()
       this.validateShowAgentblazer()
       this.validateShowNextRank()
       this.validateShowSkill()
@@ -347,10 +352,15 @@ class ActionInputs {
     validateStringInListField(this.cardLayout, 'card-layout', validCardLayout)
   }
 
-  validateCardCounters() {
-    this.cardCounters = validateCounterListField(
-      this.cardCounters,
-      'card-counters'
+  validateShowCounter() {
+    validateStringField(this.showCounter, 'show-counter')
+    validateStringInListField(this.showCounter, 'show-counter', validCounter)
+  }
+
+  validateShowCounterList() {
+    this.showCounterList = validateCounterListField(
+      this.showCounterList,
+      'show-counter-list'
     )
   }
 

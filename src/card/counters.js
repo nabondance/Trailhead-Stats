@@ -1,4 +1,5 @@
-// The `card-counters` input: figures drawn as colored pills.
+// The counters of the card header: `show-counter` is their style, and
+// `show-counter-list` their names, in order.
 import { escapeHtml } from '../escape.js'
 import { formatNumber } from '../format.js'
 import { certificationList } from './certifications.js'
@@ -71,10 +72,8 @@ const COUNTERS = new Map([
   ]
 ])
 
-// Only emitted with pills, so the default card keeps the same CSS. The light
-// border sets the pills apart from the dark cards.
-const css = `
-                <style>
+// Only the CSS of the chosen style is emitted, so the default card keeps its own.
+const layoutCss = `
                   .counters {
                     display: flex;
                     flex-wrap: wrap;
@@ -84,13 +83,7 @@ const css = `
                     line-height: 1.2;
                   }
                   .counter {
-                    padding: 6px 14px;
-                    border: 1px solid color-mix(in srgb, white 25%, transparent);
-                    border-radius: 999px;
-                    color: white;
-                    font-weight: 500;
                     white-space: nowrap;
-                    text-shadow: none;
                   }
                   .compact .counters {
                     gap: 8px;
@@ -99,33 +92,128 @@ const css = `
                   }
                   .compact-only .counters {
                     justify-content: center;
-                  }
-                </style>`
+                  }`
 
-// Empty means no pills. The renderer skips an unknown name: only the action
-// refuses it.
+// The light border sets the pills apart from the dark cards.
+const pillCss = `
+                  .counter {
+                    padding: 6px 14px;
+                    border: 1px solid color-mix(in srgb, white 25%, transparent);
+                    border-radius: 999px;
+                    color: white;
+                    font-weight: 500;
+                    text-shadow: none;
+                  }`
+
+// The clip hides the separator of the first counter of each line.
+const statCss = `
+                  .counters.counters-stat {
+                    gap: 14px 0;
+                    margin-left: -20px;
+                    clip-path: inset(0 0 0 2px);
+                  }
+                  .counter {
+                    display: flex;
+                    flex-direction: column;
+                    padding: 0 19px;
+                    border-left: 1px solid color-mix(in srgb, var(--color-text) 25%, transparent);
+                    font-size: 30px;
+                    line-height: 1.1;
+                  }
+                  .counter small {
+                    color: color-mix(in srgb, var(--color-text) 75%, transparent);
+                    font-size: 16px;
+                    line-height: 1.3;
+                  }
+                  .compact .counters.counters-stat {
+                    gap: 12px 0;
+                  }
+                  .compact .counter {
+                    font-size: 26px;
+                  }
+                  .compact-only .counters.counters-stat {
+                    margin-left: 0;
+                  }
+                  .compact-only .counter {
+                    border-color: transparent;
+                  }`
+
+const labelCss = `
+                  .counters.counters-label {
+                    gap: 8px;
+                    font-size: 18px;
+                  }
+                  .counter {
+                    display: flex;
+                    overflow: hidden;
+                    border-radius: 5px;
+                    background-color: #555;
+                    color: white;
+                    line-height: 1;
+                    text-shadow: none;
+                  }
+                  .counter > * {
+                    padding: 8px 11px;
+                    background-image: linear-gradient(rgb(255 255 255 / 10%), rgb(0 0 0 / 10%));
+                    font-size: inherit;
+                  }
+                  .counter small {
+                    font-weight: 600;
+                  }
+                  .compact .counters.counters-label {
+                    font-size: 16px;
+                  }`
+
+// How each value of `show-counter` draws one counter.
+const STYLES = {
+  pill: {
+    css: pillCss,
+    draw: ({ number, label, color, labelFirst }) =>
+      `<span class="counter" style="background-color: ${color}">${labelFirst ? `${label} <b>${number}</b>` : `<b>${number}</b> ${label}`}</span>`
+  },
+  stat: {
+    css: statCss,
+    draw: ({ number, label }) =>
+      `<span class="counter"><b>${number}</b><small>${label}</small></span>`
+  },
+  label: {
+    css: labelCss,
+    draw: ({ number, label, color }) =>
+      `<span class="counter"><small>${label}</small><b style="background-color: ${color}">${number}</b></span>`
+  }
+}
+
+// Same as in action.yml, for an empty list.
+const DEFAULT_COUNTERS = ['badges', 'superbadges', 'certifications']
+
+// The renderer skips an unknown name: only the action refuses it.
 function parseCounters(value) {
   const names = String(value ?? '')
     .split(',')
     .map(name => name.trim().toLowerCase())
     .filter(Boolean)
-  return [...new Set(names)]
+  return names.length > 0 ? [...new Set(names)] : DEFAULT_COUNTERS
 }
 
-function pill(name, data, inputs) {
-  const counter = COUNTERS.get(name)
-  const value = counter?.value(data, inputs)
-  if (!value) return ''
-  const number = `<b>${escapeHtml(formatNumber(value, inputs.locale))}</b>`
-  const label = counter.label(value)
-  const text = counter.labelFirst ? `${label} ${number}` : `${number} ${label}`
-  return `<span class="counter" style="background-color: ${counter.color}">${text}</span>`
-}
+const hasCounters = inputs => Object.hasOwn(STYLES, inputs.showCounter ?? '')
 
 // Nothing, not even a wrapper, when every counter is missing or 0.
-function counterPills(names, data, inputs) {
-  const pills = names.map(name => pill(name, data, inputs)).join('')
-  return pills ? `${css}<div class="counters">${pills}</div>` : ''
+function countersBlock(data, inputs) {
+  const { css, draw } = STYLES[inputs.showCounter]
+  const items = parseCounters(inputs.showCounterList).flatMap(name => {
+    const counter = COUNTERS.get(name)
+    const value = counter?.value(data, inputs)
+    if (!value) return []
+    return draw({
+      ...counter,
+      label: counter.label(value),
+      number: escapeHtml(formatNumber(value, inputs.locale))
+    })
+  })
+  if (items.length === 0) return ''
+  return `
+                <style>${layoutCss}${css}
+                </style><div class="counters counters-${inputs.showCounter}">${items.join('')}</div>`
 }
 
-export { COUNTERS, parseCounters, counterPills }
+export { COUNTERS, STYLES, countersBlock, hasCounters, parseCounters }

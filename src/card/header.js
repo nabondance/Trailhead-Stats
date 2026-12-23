@@ -1,16 +1,15 @@
 import { escapeHtml } from '../escape.js'
 import { formatNumber } from '../format.js'
-import { counterPills, parseCounters } from './counters.js'
+import { countersBlock, hasCounters } from './counters.js'
 
 function headerSection(data, inputs) {
-  const counters = parseCounters(inputs.cardCounters)
   return `<div class="card-header">
                         <img src="${escapeHtml(data.rankIcon)}" alt="Rank Logo" class="rank-logo">
                         <div>
                             <h1>${escapeHtml(data.rank)}</h1>
                             ${
-                              counters.length > 0
-                                ? counterPills(counters, data, inputs)
+                              hasCounters(inputs)
+                                ? countersBlock(data, inputs)
                                 : figuresLine(data, inputs)
                             }
                         </div>

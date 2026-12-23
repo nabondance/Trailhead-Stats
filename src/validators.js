@@ -62,7 +62,7 @@ function validateOptionalLocaleField(field, fieldName) {
   return locale
 }
 
-// Returns the names separated by commas, empty when the input is.
+// Returns the names separated by commas, the default ones for an empty input.
 function validateCounterListField(field, fieldName) {
   const names = parseCounters(field)
   const unknown = names.find(name => !COUNTERS.has(name))
