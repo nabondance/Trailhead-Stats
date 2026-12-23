@@ -117,6 +117,82 @@ function emptyProfile() {
   ]
 }
 
+const stamp = (name, kind, apiName, color, fields) => ({
+  node: { name, kind, apiName, iconUrl: icon(color), ...fields }
+})
+
+// Stamps of every category, newest first like the API. WORKSHOP_GLOBAL is what
+// Trailhead returns for the FDE and Implementation Ready stamps.
+function stampsProfile() {
+  const WORKSHOP = 'WORKSHOP_GLOBAL'
+  return [
+    ...fullProfile().slice(0, 6),
+    stamps([
+      stamp(
+        'Agentforce FDE Ready Practitioner',
+        WORKSHOP,
+        'agentforce-fde-level-2-2026',
+        '9050e9',
+        { eventDate: '2026-05-28', eventLocation: 'Global' }
+      ),
+      stamp(
+        'Agentforce FDE Ready Foundation',
+        WORKSHOP,
+        'agentforce-fde-level-1-2026',
+        'c398f5',
+        { eventDate: '2026-04-17', eventLocation: 'Global' }
+      ),
+      stamp(
+        'Data 360 Implementation Ready',
+        WORKSHOP,
+        'data-360-ir-2026',
+        '0176d3',
+        { eventDate: '2026-03-27', eventLocation: null }
+      ),
+      stamp(
+        'Agentforce Implementation Ready 2026',
+        WORKSHOP,
+        'agentforce-ir-2026',
+        '1b96ff',
+        { eventDate: '2026-01-02', eventLocation: null }
+      ),
+      stamp(
+        'Agentforce Implementation Ready 2025',
+        WORKSHOP,
+        'agentforce-ir-2025',
+        '78b0fd',
+        { eventDate: '2025-12-11', eventLocation: null }
+      ),
+      stamp(
+        'Dreamforce 2025',
+        'EVENT_IN_PERSON',
+        'dreamforce-san-francisco-in-person-2025',
+        'fe9339',
+        { eventDate: '2025-10-13', eventLocation: 'San Francisco, CA' }
+      ),
+      stamp(
+        'Dreamforce 2024',
+        'EVENT_VIRTUAL',
+        'dreamforce-san-francisco-virtual-2024',
+        '06a59a',
+        { eventDate: '2024-09-17', eventLocation: null }
+      ),
+      stamp(
+        'Community Workshop',
+        WORKSHOP,
+        'community-workshop-2024',
+        'ba0517',
+        {
+          eventDate: '2024-05-02',
+          eventLocation: 'Paris'
+        }
+      ),
+      // Only a name and an icon.
+      { node: { name: 'Mystery Stamp', iconUrl: icon('706e6b') } }
+    ])
+  ]
+}
+
 // Names a hostile profile could carry. Rendering must show them as text,
 // and the remote icon must be blocked by the card's image allowlist.
 const HOSTILE = '<img src=x onerror=alert(1)>'
@@ -182,7 +258,14 @@ const fixtureInputs = {
   showEventBadge: 'detail',
   showEventBadgeLatest: 'visible',
   showStamp: 'table',
-  showStampLatest: 'visible'
+  showStampLatest: 'visible',
+  showStampGroup: 'none'
 }
 
-export { fixtureInputs, fullProfile, emptyProfile, hostileProfile }
+export {
+  fixtureInputs,
+  fullProfile,
+  emptyProfile,
+  stampsProfile,
+  hostileProfile
+}

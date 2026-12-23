@@ -61,13 +61,13 @@ describe('scenarios', () => {
     expect(LIVE_SCENARIOS.map(s => s.theme).sort()).toEqual(['dark', 'light'])
   })
 
-  it('cover every dark style and the empty and hostile profiles', () => {
-    const darkStyles = SCENARIOS.filter(s => s.theme === 'dark').map(
-      s => s.inputs['dark-style']
+  it('cover every dark style and every fixture profile', () => {
+    const darkStyles = SCENARIOS.map(s => s.inputs['dark-style']).filter(
+      Boolean
     )
     expect(darkStyles.sort()).toEqual(['dark', 'dimmed', 'high-contrast'])
     const profiles = new Set(SCENARIOS.map(s => s.profile))
-    expect([...profiles].sort()).toEqual(['empty', 'full', 'hostile'])
+    expect([...profiles].sort()).toEqual(['empty', 'full', 'hostile', 'stamps'])
   })
 
   it.each(SCENARIOS.map(scenario => [scenario.id, scenario]))(

@@ -4,12 +4,14 @@ import { loadInputs } from '../agent/lib/inputs.js'
 import {
   fullProfile,
   emptyProfile,
+  stampsProfile,
   hostileProfile
 } from '../../__tests__/fixtures/trailhead.js'
 
 const PROFILES = {
   full: fullProfile,
   empty: emptyProfile,
+  stamps: stampsProfile,
   hostile: hostileProfile
 }
 
@@ -108,6 +110,20 @@ const SCENARIOS = [
       'show-skill-custom-color-medium': 'ffb75d',
       'show-skill-custom-color-low': '04844b'
     }
+  },
+  ...['table', 'detail'].map(display => ({
+    id: `stamps-category-${display}`,
+    title: `Stamps by category (${display})`,
+    profile: 'stamps',
+    theme: 'light',
+    inputs: { 'show-stamp': display, 'show-stamp-group': 'category' }
+  })),
+  {
+    id: 'stamps-category-dark',
+    title: 'Stamps by category (detail), dark',
+    profile: 'stamps',
+    theme: 'dark',
+    inputs: { 'show-stamp': 'detail', 'show-stamp-group': 'category' }
   },
   {
     id: 'hostile',

@@ -5,7 +5,8 @@ import { generateHtmlContent } from '../src/card/html.js'
 import {
   fixtureInputs,
   fullProfile,
-  emptyProfile
+  emptyProfile,
+  stampsProfile
 } from './fixtures/trailhead.js'
 
 vi.mock('@actions/core')
@@ -55,6 +56,28 @@ describe('toStatsOutput', () => {
       'Virtual'
     ])
     expect(stats.skills[0]).toEqual({ name: 'Apex', points: 50000 })
+  })
+
+  it('never exposes the raw kind of a stamp, nor the grouping fields', () => {
+    const { stamps } = output(stampsProfile())
+
+    expect(stamps.count).toBe(9)
+    expect(stamps.latest).toBe('Agentforce FDE Ready Practitioner')
+    expect(stamps.items.map(stamp => stamp.location)).toEqual([
+      'Global',
+      'Global',
+      null,
+      null,
+      null,
+      'San Francisco, CA',
+      'Virtual',
+      'Paris',
+      null
+    ])
+    for (const item of stamps.items) {
+      expect(Object.keys(item)).toEqual(ITEM_KEYS.stamps)
+    }
+    expect(JSON.stringify(stamps)).not.toContain('WORKSHOP_GLOBAL')
   })
 
   it('keeps every key, with nulls and empty lists, for an empty profile', () => {

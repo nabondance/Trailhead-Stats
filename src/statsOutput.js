@@ -17,7 +17,7 @@ const CERTIFICATION = {
 const STAMP = {
   title: 'title',
   eventDate: 'eventDate',
-  // The city of an in-person event, or "Virtual".
+  // Where it was earned, such as a city or "Virtual". Null when unknown.
   location: 'kind',
   iconUrl: 'iconUrl'
 }

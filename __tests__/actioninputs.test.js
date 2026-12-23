@@ -43,6 +43,7 @@ describe('Input Validation Tests', () => {
     inputs.showEventBadgeLatest = 'visible'
     inputs.showStamp = 'icon'
     inputs.showStampLatest = 'visible'
+    inputs.showStampGroup = 'none'
   })
 
   // Tests for validateTrailheadUsername
@@ -675,6 +676,29 @@ describe('Input Validation Tests', () => {
         inputs.validateShowStampLatest()
       }).not.toThrow()
     })
+  })
+
+  // Tests for validateShowStampGroup
+  describe('validateShowStampGroup', () => {
+    it.each(['invalidValue', 'Category', ''])(
+      'should throw an error for show-stamp-group: "%s"',
+      value => {
+        inputs.showStampGroup = value
+
+        expect(() => inputs.validateInputs()).toThrow(
+          `Error during inputs validation: show-stamp-group must be one of [none, category], got: ${value}`
+        )
+      }
+    )
+
+    it.each(['none', 'category'])(
+      'should not throw an error for show-stamp-group: %s',
+      value => {
+        inputs.showStampGroup = value
+
+        expect(() => inputs.validateInputs()).not.toThrow()
+      }
+    )
   })
 
   describe('validateToken', () => {
