@@ -600,6 +600,7 @@ describe('cardGenerator Tests', () => {
         'show-skill-custom-color-low': '#0000FF',
         'commit-message': 'Update Trailhead Stats in {file}',
         'dark-style': 'dimmed',
+        'card-background': 'theme',
         'show-skill': 'visible',
         'show-certification': 'detail',
         'show-certification-latest': 'visible',

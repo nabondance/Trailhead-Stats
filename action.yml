@@ -31,6 +31,10 @@ inputs:
     description: 'The dark theme style: dimmed|dark|high-contrast'
     required: false
     default: 'dimmed'
+  card-background:
+    description: 'Background of both cards: theme|transparent'
+    required: false
+    default: 'theme'
   commit:
     description:
       'Commit and push the updated file. Set to false to update the file in the

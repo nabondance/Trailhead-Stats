@@ -32,6 +32,7 @@ describe('Input Validation Tests', () => {
     inputs.branch = ''
     inputs.commitMessage = 'Update Trailhead Stats in {file}'
     inputs.darkStyle = 'dimmed'
+    inputs.cardBackground = 'theme'
     inputs.showSkill = 'visible'
     inputs.showCertification = 'detail'
     inputs.showCertificationLatest = 'visible'
@@ -444,6 +445,46 @@ describe('Input Validation Tests', () => {
       expect(() => {
         inputs.validateDarkStyle()
       }).not.toThrow()
+    })
+  })
+
+  // Tests for cardBackground
+  describe('validateCardBackground', () => {
+    it.each(['', 'none', 'Transparent', 'red;} body {display: none'])(
+      'should throw an error for %j',
+      value => {
+        inputs.cardBackground = value
+
+        expect(() => {
+          inputs.validateCardBackground()
+        }).toThrow(
+          `card-background must be one of [theme, transparent], got: ${value}`
+        )
+      }
+    )
+
+    it('should throw an error if cardBackground is not a string', () => {
+      inputs.cardBackground = undefined
+
+      expect(() => {
+        inputs.validateCardBackground()
+      }).toThrow('card-background must be a string, got undefined: undefined')
+    })
+
+    it.each(['theme', 'transparent'])('should accept %s', value => {
+      inputs.cardBackground = value
+
+      expect(() => {
+        inputs.validateCardBackground()
+      }).not.toThrow()
+    })
+
+    it('should be checked with the other inputs', () => {
+      inputs.cardBackground = 'none'
+
+      expect(() => {
+        inputs.validateInputs()
+      }).toThrow('card-background must be one of')
     })
   })
 

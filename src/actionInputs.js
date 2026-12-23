@@ -13,6 +13,7 @@ import {
 const COMMIT_MESSAGE_MAX_LENGTH = 256
 
 const validDarkStyle = ['dimmed', 'dark', 'high-contrast']
+const validCardBackground = ['theme', 'transparent']
 const validSkillTheme = [
   'default',
   'olympic',
@@ -87,6 +88,7 @@ class ActionInputs {
     delete process.env.INPUT_TOKEN
     this.branch = core.getInput('branch', { required: false })
     this.darkStyle = core.getInput('dark-style', { required: false })
+    this.cardBackground = core.getInput('card-background', { required: false })
     this.showSkill = core.getInput('show-skill', { required: false })
     this.showCertification = core.getInput('show-certification', {
       required: false
@@ -136,6 +138,7 @@ class ActionInputs {
       this.validateToken()
       this.validateBranch()
       this.validateDarkStyle()
+      this.validateCardBackground()
       this.validateShowSkill()
       this.validateShowCertification()
       this.validateShowCertificationLatest()
@@ -269,6 +272,15 @@ class ActionInputs {
   validateDarkStyle() {
     validateStringField(this.darkStyle, 'dark-style')
     validateStringInListField(this.darkStyle, 'dark-style', validDarkStyle)
+  }
+
+  validateCardBackground() {
+    validateStringField(this.cardBackground, 'card-background')
+    validateStringInListField(
+      this.cardBackground,
+      'card-background',
+      validCardBackground
+    )
   }
 
   validateShowSkill() {

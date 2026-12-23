@@ -1,4 +1,4 @@
-function generateCss(styleTheme, darkStyle) {
+function generateCss(styleTheme, darkStyle, cardBackground = 'theme') {
   let colorBackground
   let colorText
   let colorTextSkill
@@ -39,6 +39,9 @@ function generateCss(styleTheme, darkStyle) {
       }
       break
   }
+
+  // Only the card itself: the detail blocks, text and lines keep the theme.
+  if (cardBackground === 'transparent') colorBackground = 'transparent'
 
   const style = `
   <style>
