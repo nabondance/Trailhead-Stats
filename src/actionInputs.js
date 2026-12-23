@@ -95,6 +95,7 @@ class ActionInputs {
     this.branch = core.getInput('branch', { required: false })
     this.darkStyle = core.getInput('dark-style', { required: false })
     this.cardBackground = core.getInput('card-background', { required: false })
+    this.cardGlow = core.getInput('card-glow', { required: false })
     this.cardLayout = core.getInput('card-layout', { required: false })
     this.showAgentblazer = core.getInput('show-agentblazer', {
       required: false
@@ -176,6 +177,7 @@ class ActionInputs {
       this.validateBranch()
       this.validateDarkStyle()
       this.validateCardBackground()
+      this.validateCardGlow()
       this.validateCardLayout()
       this.validateShowAgentblazer()
       this.validateShowNextRank()
@@ -330,6 +332,11 @@ class ActionInputs {
       'card-background',
       validCardBackground
     )
+  }
+
+  validateCardGlow() {
+    validateStringField(this.cardGlow, 'card-glow')
+    validateStringInListField(this.cardGlow, 'card-glow', validHiddenVisible)
   }
 
   validateCardLayout() {

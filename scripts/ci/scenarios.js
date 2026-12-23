@@ -249,6 +249,25 @@ const SCENARIOS = [
     }
   },
   {
+    id: 'glow-light',
+    title: 'Icon glow, light',
+    profile: 'climbing',
+    theme: 'light',
+    inputs: { 'card-glow': 'visible', 'show-agentblazer': 'visible' }
+  },
+  {
+    id: 'glow-compact',
+    title: 'Icon glow, compact layout, dark',
+    profile: 'certifications',
+    theme: 'dark',
+    inputs: {
+      'card-glow': 'visible',
+      'card-layout': 'compact',
+      'certification-expired': 'dimmed',
+      'certification-retired': 'dimmed'
+    }
+  },
+  {
     id: 'hostile',
     title: 'Hostile names (HTML and markdown in values)',
     profile: 'hostile',
