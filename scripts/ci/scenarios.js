@@ -249,6 +249,13 @@ const SCENARIOS = [
     }
   },
   {
+    id: 'resolution-high',
+    title: 'Double resolution, compact layout, dark',
+    profile: 'certifications',
+    theme: 'dark',
+    inputs: { 'card-layout': 'compact', 'card-resolution': 'high' }
+  },
+  {
     id: 'hostile',
     title: 'Hostile names (HTML and markdown in values)',
     profile: 'hostile',

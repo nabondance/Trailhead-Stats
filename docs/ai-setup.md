@@ -55,6 +55,7 @@ input to get its default.
 | `card-path`                      | no       | `images`                           | folder path                                                             | Where the card images are written.  |
 | `dark-style`                     | no       | `dimmed`                           | `dimmed`, `dark`, `high-contrast`                                       | Colors of the dark card.            |
 | `card-background`                | no       | `theme`                            | `theme`, `transparent`, `topographic`, `mountains`, `night-sky`         | Background of both cards.           |
+| `card-resolution`                | no       | `standard`                         | `standard`, `high`, `xhigh`                                             | Pixel density of both cards.        |
 | `card-layout`                    | no       | `full`                             | `full`, `compact`                                                       | Layout of both cards.               |
 | `commit`                         | no       | `true`                             | boolean: `true` or `false`                                              | Commit and push.                    |
 | `commit-message`                 | no       | `Update Trailhead Stats in {file}` | one line, at most 256 characters                                        | `{file}` is the display file path.  |
@@ -94,8 +95,9 @@ input to get its default.
 `display-type`:
 
 - `text`: writes a list of stats in `display-file`. `card-path`, `dark-style`,
-  `card-background`, `card-layout` and every `show-*` input have no effect,
-  except `show-agentblazer` and `show-next-rank`, which each add a line.
+  `card-background`, `card-resolution`, `card-layout` and every `show-*` input
+  have no effect, except `show-agentblazer` and `show-next-rank`, which each add
+  a line.
 - `card`: writes `TScard-light.png` and `TScard-dark.png` in `card-path`, and
   links them from `display-file`, with paths relative to that file.
 - `output`: only sets the `stats` output. No file is written, nothing is
@@ -144,12 +146,19 @@ Card elements:
   `show-stamp-group: category`.
 - `card-layout: compact` draws a landscape card with a fixed content: rank,
   badges, points, trails, top 3 skills and certification icons. Only these
-  inputs still change it: `dark-style`, `card-background`, `show-skill` and
-  `show-certification` (`hidden` removes the block, any other value shows it),
-  `show-skill-theme`, the custom colors, `certification-expired`,
-  `certification-retired`, `certification-sort` and `show-certification-limit`.
-  Every other `show-*` input is ignored, `show-skill-number` included. Without a
-  limit, it draws up to 12 certifications, or the first 11 and a "+X" tile.
+  inputs still change it: `dark-style`, `card-background`, `card-resolution`,
+  `show-skill` and `show-certification` (`hidden` removes the block, any other
+  value shows it), `show-skill-theme`, the custom colors,
+  `certification-expired`, `certification-retired`, `certification-sort` and
+  `show-certification-limit`. Every other `show-*` input is ignored,
+  `show-skill-number` included. Without a limit, it draws up to 12
+  certifications, or the first 11 and a "+X" tile.
+- `card-resolution` draws both cards with 2 (`high`) or 3 (`xhigh`) times more
+  pixels in each direction, for high density screens. The displayed size stays
+  the same, but the images, committed on every update, get about 2.5 or 5 times
+  heavier. Suggest `high` when the card looks blurry, and `xhigh` only on
+  request. A card above 6000 px (`high`) or 4000 px (`xhigh`) of height gets a
+  lower resolution, with a warning in the log.
 - `show-skill: hidden` makes `show-skill-number`, `show-skill-theme` and the
   custom colors useless.
 - `show-skill-theme: rank` derives the colors from the Trailhead rank of the

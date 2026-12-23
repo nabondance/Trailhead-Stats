@@ -306,6 +306,28 @@ describe('displayStats Function', () => {
     )
   })
 
+  it.each([
+    ['standard', 'html', false],
+    ['high', 'html', true],
+    ['xhigh', 'html', true],
+    ['high', 'md', false]
+  ])('sets the width of a %s image in %s: %s', async (...args) => {
+    const [cardResolution, fileFormat, hasWidth] = args
+    const result = await render(
+      { ...mockInputs, displayType: 'card', fileFormat, cardResolution },
+      mockTrailheadRankData,
+      mockTrailheadBadgesData,
+      mockTrailheadSuperBadgesData,
+      mockTrailheadEventBadgesData,
+      mockTrailheadCertifsData,
+      mockTrailheadSkillsData,
+      mockTrailheadEarnedStampsData
+    )
+    expect(result).toContain('TScard-light.png')
+    expect(result.includes('.png" width="840">')).toBe(hasWidth)
+    expect(result.includes('width=')).toBe(hasWidth)
+  })
+
   it('should throw when nothing is rendered', async () => {
     await expect(
       render(

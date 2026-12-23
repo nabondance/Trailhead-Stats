@@ -16,6 +16,7 @@ const COMMIT_MESSAGE_MAX_LENGTH = 256
 
 const validDarkStyle = ['dimmed', 'dark', 'high-contrast']
 const validCardBackground = ['theme', 'transparent', ...GENERATIVE_BACKGROUNDS]
+const validCardResolution = ['standard', 'high', 'xhigh']
 const validCardLayout = ['full', 'compact']
 const validSkillTheme = [
   'default',
@@ -95,6 +96,7 @@ class ActionInputs {
     this.branch = core.getInput('branch', { required: false })
     this.darkStyle = core.getInput('dark-style', { required: false })
     this.cardBackground = core.getInput('card-background', { required: false })
+    this.cardResolution = core.getInput('card-resolution', { required: false })
     this.cardLayout = core.getInput('card-layout', { required: false })
     this.showAgentblazer = core.getInput('show-agentblazer', {
       required: false
@@ -176,6 +178,7 @@ class ActionInputs {
       this.validateBranch()
       this.validateDarkStyle()
       this.validateCardBackground()
+      this.validateCardResolution()
       this.validateCardLayout()
       this.validateShowAgentblazer()
       this.validateShowNextRank()
@@ -329,6 +332,15 @@ class ActionInputs {
       this.cardBackground,
       'card-background',
       validCardBackground
+    )
+  }
+
+  validateCardResolution() {
+    validateStringField(this.cardResolution, 'card-resolution')
+    validateStringInListField(
+      this.cardResolution,
+      'card-resolution',
+      validCardResolution
     )
   }
 
