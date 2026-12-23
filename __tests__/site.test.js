@@ -291,6 +291,43 @@ describe('wording', () => {
     const dates = 'show-certification-maintenance'
     expect(useful({ 'show-certification': 'detail' })).toContain(dates)
     expect(useful({ 'show-certification': 'icon' })).not.toContain(dates)
+    const limit = 'show-certification-limit'
+    expect(useful({ 'show-certification': 'icon' })).toContain(limit)
+    expect(useful({ 'show-certification': 'number' })).not.toContain(limit)
+  })
+
+  // Compared with the real card, so that both keep the same list.
+  it('only offers what changes the compact card', () => {
+    const compact = { 'card-layout': 'compact' }
+    const COLORS = /^show-skill-custom-color-/
+    const colors = Object.fromEntries(
+      options.filter(({ name }) => COLORS.test(name)).map(o => [o.name, '#abc'])
+    )
+    const stats = data.profiles[0].data
+    const card = values =>
+      ['light', 'dark']
+        .map(theme =>
+          generateHtmlContent(
+            stats,
+            toActionInputs(options, withValues(values), data.baseInputs),
+            theme
+          )
+        )
+        .join()
+    for (const group of groupOptions(options)) {
+      for (const item of group.options.filter(o => /^show-/.test(o.name))) {
+        const others = item.choices?.filter(v => v !== item.default) ?? ['2']
+        const changes = COLORS.test(item.name)
+          ? [colors]
+          : others.map(value => ({ [item.name]: value }))
+        const isDrawn = changes.some(
+          change => card({ ...compact, ...change }) !== card(compact)
+        )
+        expect([item.name, isUseful(item, group, withValues(compact))]).toEqual(
+          [item.name, isDrawn]
+        )
+      }
+    }
   })
 })
 

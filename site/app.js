@@ -101,6 +101,10 @@ function start({ version, options, baseInputs, profiles, text }) {
   function update() {
     for (const group of groups) {
       if (group.id === 'you') continue
+      // A part that the card does not draw has nothing to choose.
+      $(`group-${group.id}`).hidden = !group.options.some(option =>
+        isUseful(option, group, values)
+      )
       const state = $(`state-${group.id}`)
       state.textContent = summarize(group, values, initial)
       state.classList.toggle(

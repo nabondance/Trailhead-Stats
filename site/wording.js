@@ -147,8 +147,22 @@ const isOnOff = ({ kind, choices }) =>
     choices.includes('hidden') &&
     choices.includes('visible'))
 
+// The compact card has a fixed content, and only these inputs still change it.
+const IN_COMPACT =
+  /^show-(skill(-theme|-custom-color-.*)?|certification(-limit)?)$/
+const isCompact = values => values['card-layout'] === 'compact'
+
 // An option that would do nothing with the current values is not offered.
 function isUseful(option, { lead }, values) {
+  if (
+    isCompact(values) &&
+    option.name.startsWith('show-') &&
+    !IN_COMPACT.test(option.name)
+  ) {
+    return false
+  }
+  const isCount = !isCompact(values) && values[lead] === 'number'
+  if (isCount && option.name.endsWith('-limit')) return false
   const needs = Object.entries(describeOption(option).needs ?? {})
   return (
     (option.name === lead || values[lead] !== 'hidden') &&
@@ -160,7 +174,10 @@ function isUseful(option, { lead }, values) {
 function summarize({ id, lead, options }, values, initial) {
   const leadOption = options.find(({ name }) => name === lead)
   if (values[lead] === 'hidden') return 'Hidden'
-  if (id === 'skills') return `Top ${values['show-skill-number']}`
+  if (id === 'skills') {
+    return `Top ${isCompact(values) ? 3 : values['show-skill-number']}`
+  }
+  if (isCompact(values) && lead) return VALUES.icon
   if (leadOption) return valueLabel(leadOption, values[lead])
   if (options.every(isOnOff)) {
     const shown = options.filter(({ name }) =>
