@@ -157,6 +157,8 @@ function prepareData(
     expired: cert.status.expired === true,
     maintenanceDueDate: cert.maintenanceDueDate,
     dateExpired: cert.dateExpired,
+    // Only used by the generative card backgrounds.
+    product: cert.product,
     iconUrl: cert.logoUrl
   }))
   const sortedCertifications = [...certificationsDetails].sort(

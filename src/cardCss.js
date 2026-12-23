@@ -1,3 +1,5 @@
+import { rankSkillColors } from './card/palette.js'
+
 function generateCss(styleTheme, darkStyle, cardBackground = 'theme') {
   let colorBackground
   let colorText
@@ -184,7 +186,8 @@ function generateCss(styleTheme, darkStyle, cardBackground = 'theme') {
   return style
 }
 
-function getSkillColorMap(styleTheme, inputs) {
+// `rank` is only read by the `rank` theme.
+function getSkillColorMap(styleTheme, inputs, rank) {
   let skillColorsMap = new Map()
   // Take custom colors if they are defined
   if (
@@ -197,12 +200,16 @@ function getSkillColorMap(styleTheme, inputs) {
     skillColorsMap.set('low', inputs.showSkillCustomColorLow)
   } else {
     // Get the theme colors
-    skillColorsMap = getSkillThemeColors(styleTheme, inputs.showSkillTheme)
+    skillColorsMap = getSkillThemeColors(
+      styleTheme,
+      inputs.showSkillTheme,
+      rank
+    )
   }
   return skillColorsMap
 }
 
-function getSkillThemeColors(styleTheme, skillTheme) {
+function getSkillThemeColors(styleTheme, skillTheme, rank) {
   const skillColorsMap = new Map()
   switch (skillTheme) {
     case 'olympic':
@@ -230,6 +237,8 @@ function getSkillThemeColors(styleTheme, skillTheme) {
       skillColorsMap.set('medium', '#006d32')
       skillColorsMap.set('low', '#0e4429')
       break
+    case 'rank':
+      return new Map(Object.entries(rankSkillColors(rank, styleTheme)))
     default:
       switch (styleTheme) {
         case 'light':

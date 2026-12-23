@@ -10,11 +10,12 @@ import {
   validateBranchNameField,
   validateSingleLineField
 } from './validators.js'
+import { GENERATIVE_BACKGROUNDS } from './card/backgrounds/index.js'
 
 const COMMIT_MESSAGE_MAX_LENGTH = 256
 
 const validDarkStyle = ['dimmed', 'dark', 'high-contrast']
-const validCardBackground = ['theme', 'transparent']
+const validCardBackground = ['theme', 'transparent', ...GENERATIVE_BACKGROUNDS]
 const validCardLayout = ['full', 'compact']
 const validSkillTheme = [
   'default',
@@ -22,7 +23,8 @@ const validSkillTheme = [
   'halloween',
   'winter',
   'spring',
-  'summer'
+  'summer',
+  'rank'
 ]
 const validHiddenVisible = ['hidden', 'visible']
 const validDisplayChoice = ['hidden', 'icon', 'table', 'detail', 'number']

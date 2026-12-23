@@ -1,0 +1,58 @@
+// The generative values of `card-background`. A style is a function that gets
+// the art of the profile and returns CSS background layers, the first on top.
+import { backgroundArt } from './art.js'
+import { topographic } from './topographic.js'
+import { mountains } from './mountains.js'
+import { nightSky } from './nightSky.js'
+
+const STYLES = new Map([
+  ['topographic', topographic],
+  ['mountains', mountains],
+  ['night-sky', nightSky]
+])
+const GENERATIVE_BACKGROUNDS = [...STYLES.keys()]
+
+// Text sits on the art, so it gets a halo in the card color, like the labels of
+// a map. The skill bars and the detail blocks have their own background.
+const HALO = [1, 2, 3, 5]
+  .map(blur => `0 0 ${blur}px var(--color-background)`)
+  .join(', ')
+
+// The art is drawn at the size of the card, which is only known once the card is
+// laid out. So the HTML holds an empty style for it, and what shows the card
+// measures it, then fills this style with what
+// artDrawer gives.
+const ART_STYLE_ID = 'card-art'
+
+// Chromium captures nothing below, so a taller card needs no more art.
+const MAX_HEIGHT = 16384
+
+// Only emitted with a generative background, so the other cards keep the same
+// CSS.
+function backgroundStyles(inputs) {
+  if (!STYLES.has(inputs.cardBackground)) return ''
+  return `
+                <style>
+                  .card {
+                    text-shadow: ${HALO};
+                  }
+                  .skill-bar, .detail {
+                    text-shadow: none;
+                  }
+                </style>
+                <style id="${ART_STYLE_ID}"></style>`
+}
+
+// Returns what draws the art of the card: a function of its height in pixels, which
+// gives the CSS. Nothing without a generative background.
+function artDrawer(data, inputs, styleTheme) {
+  const draw = STYLES.get(inputs.cardBackground)
+  if (!draw) return undefined
+  return height => {
+    const artHeight = Math.min(Math.ceil(height), MAX_HEIGHT)
+    const images = draw(backgroundArt(data, inputs, styleTheme, artHeight))
+    return `.card { background-image: ${images.join(', ')}; background-repeat: no-repeat; }`
+  }
+}
+
+export { ART_STYLE_ID, GENERATIVE_BACKGROUNDS, artDrawer, backgroundStyles }

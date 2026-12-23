@@ -318,6 +318,29 @@ function busyProfile(certificationCount = 40) {
   return profile
 }
 
+// A top profile with certifications of several products, for the generative
+// backgrounds.
+function generativeProfile() {
+  const profile = fullProfile()
+  const certification = (title, product, color, status = 'Active') => ({
+    title,
+    product,
+    dateCompleted: '2024-06-20',
+    status: { title: status, expired: status === 'Expired' },
+    logoUrl: icon(color)
+  })
+  profile[0] = rank('All Star Ranger', 311525, 855, 95)
+  profile[2].data.profile.trailheadStats.superbadgeCount = 16
+  profile[4] = certifs([
+    certification('Platform Administrator', 'Platform', '0176d3'),
+    certification('Platform Developer', 'Platform', '0176d3'),
+    certification('Agentforce Specialist', 'Agentforce', '06a59a'),
+    certification('Data 360 Consultant', 'Data 360', 'fe9339'),
+    certification('Sales Cloud Consultant', 'Sales', '2e844a', 'Expired')
+  ])
+  return profile
+}
+
 // Names a hostile profile could carry. Rendering must show them as text,
 // and the remote icon must be blocked by the card's image allowlist.
 const HOSTILE = '<img src=x onerror=alert(1)>'
@@ -396,5 +419,6 @@ export {
   climbingProfile,
   busyProfile,
   certificationsProfile,
+  generativeProfile,
   hostileProfile
 }

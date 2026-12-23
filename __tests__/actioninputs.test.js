@@ -241,8 +241,16 @@ describe('Input Validation Tests', () => {
       expect(() => {
         inputs.validateShowSkillTheme()
       }).toThrow(
-        'show-skill-theme must be one of [default, olympic, halloween, winter, spring, summer], got: invalidValue'
+        'show-skill-theme must be one of [default, olympic, halloween, winter, spring, summer, rank], got: invalidValue'
       )
+    })
+
+    it('should accept the rank theme', () => {
+      inputs.showSkillTheme = 'rank'
+
+      expect(() => {
+        inputs.validateShowSkillTheme()
+      }).not.toThrow()
     })
 
     it('should not throw an error for a valid showSkillTheme', () => {
@@ -470,7 +478,7 @@ describe('Input Validation Tests', () => {
         expect(() => {
           inputs.validateCardBackground()
         }).toThrow(
-          `card-background must be one of [theme, transparent], got: ${value}`
+          `card-background must be one of [theme, transparent, topographic, mountains, night-sky], got: ${value}`
         )
       }
     )
@@ -483,13 +491,16 @@ describe('Input Validation Tests', () => {
       }).toThrow('card-background must be a string, got undefined: undefined')
     })
 
-    it.each(['theme', 'transparent'])('should accept %s', value => {
-      inputs.cardBackground = value
+    it.each(['theme', 'transparent', 'topographic', 'mountains', 'night-sky'])(
+      'should accept %s',
+      value => {
+        inputs.cardBackground = value
 
-      expect(() => {
-        inputs.validateCardBackground()
-      }).not.toThrow()
-    })
+        expect(() => {
+          inputs.validateCardBackground()
+        }).not.toThrow()
+      }
+    )
 
     it('should be checked with the other inputs', () => {
       inputs.cardBackground = 'none'
