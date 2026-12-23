@@ -119,6 +119,13 @@ const SCENARIOS = [
     inputs: { 'show-stamp': display, 'show-stamp-group': 'category' }
   })),
   {
+    id: 'stamps-category-dark',
+    title: 'Stamps by category (detail), dark',
+    profile: 'stamps',
+    theme: 'dark',
+    inputs: { 'show-stamp': 'detail', 'show-stamp-group': 'category' }
+  },
+  {
     id: 'hostile',
     title: 'Hostile names (HTML and markdown in values)',
     profile: 'hostile',
