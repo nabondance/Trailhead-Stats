@@ -288,6 +288,36 @@ function climbingProfile() {
   return profile
 }
 
+// More certifications and event badges than fit on a line, and the longest rank
+// name.
+const COLORS = ['0176d3', '2e844a', 'dd7a01', '9050e9', 'ba0517', '06a59a']
+
+function busyProfile(certificationCount = 40) {
+  const profile = fullProfile()
+  const items = (count, toItem) =>
+    Array.from({ length: count }, (_, index) =>
+      toItem(index + 1, COLORS[index % COLORS.length])
+    )
+  Object.assign(profile[0].data.profile.trailheadStats, {
+    earnedPointsSum: 1234567,
+    earnedBadgesCount: 1234,
+    completedTrailCount: 321,
+    rank: { title: 'Triple Star Ranger', imageUrl: icon('1b96ff') }
+  })
+  profile[3] = awards(
+    items(18, (number, color) => award(`Event ${number}`, color))
+  )
+  profile[4] = certifs(
+    items(certificationCount, (number, color) => ({
+      title: `Certification ${number}`,
+      dateCompleted: '2024-1-1',
+      status: { title: 'Active', expired: false },
+      logoUrl: icon(color)
+    }))
+  )
+  return profile
+}
+
 // Names a hostile profile could carry. Rendering must show them as text,
 // and the remote icon must be blocked by the card's image allowlist.
 const HOSTILE = '<img src=x onerror=alert(1)>'
@@ -364,6 +394,7 @@ export {
   emptyProfile,
   stampsProfile,
   climbingProfile,
+  busyProfile,
   certificationsProfile,
   hostileProfile
 }

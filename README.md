@@ -272,31 +272,36 @@ the shell would execute what they contain.
 
 Theses inputs allows you to select what is displayed and how.
 
-| Input Name                       | Description                                      | Options                                       | Default   |
-| -------------------------------- | ------------------------------------------------ | --------------------------------------------- | --------- |
-| `show-agentblazer`               | Display or hide the Agentblazer level.           | `hidden`, `visible`                           | `hidden`  |
-| `show-next-rank`                 | Display or hide the next rank progress.          | `hidden`, `visible`                           | `hidden`  |
-| `show-skill`                     | Display or hide the skill bar.                   | `hidden`, `visible`                           | `visible` |
-| `show-skill-number`              | The max number of skills to display in the card. | any number                                    | `5`       |
-| `show-skill-theme`               | Color theme for the skills in the card.          | see Card skill theme                          | `default` |
-| `show-skill-custom-color-high`   | Hexadecimal color of the highest skills          | any valid hexadecimal                         | ``        |
-| `show-skill-custom-color-medium` | Hexadecimal color of the medium skills           | any valid hexadecimal                         | ``        |
-| `show-skill-custom-color-low`    | Hexadecimal color of the lowest skills           | any valid hexadecimal                         | ``        |
-| `show-certification-latest`      | Display or hide the latest certification.        | `hidden`, `visible`                           | `visible` |
-| `show-certification-maintenance` | Display or hide the maintenance due dates.       | `hidden`, `visible`                           | `hidden`  |
-| `certification-expired`          | How to show the expired certifications.          | `visible`, `dimmed`, `hidden`                 | `visible` |
-| `certification-retired`          | How to show the retired certifications.          | `visible`, `dimmed`, `hidden`                 | `visible` |
-| `certification-sort`             | Order of the certifications, by completion date. | `default`, `newest`, `oldest`                 | `default` |
-| `show-badge-latest`              | Display or hide the latest badge.                | `hidden`, `visible`                           | `visible` |
-| `show-superbadge-latest`         | Display or hide the latest superbadge.           | `hidden`, `visible`                           | `visible` |
-| `show-event-badge-latest`        | Display or hide the latest event badge.          | `hidden`, `visible`                           | `visible` |
-| `show-stamp-latest`              | Display or hide the latest stamp.                | `hidden`, `visible`                           | `visible` |
-| `show-stamp-group`               | Group the stamps, see Stamp categories.          | `none`, `category`                            | `none`    |
-| `show-certification`             | How to display the certifications.               | `hidden`, `icon`, `table`, `detail`, `number` | `detail`  |
-| `show-badge`                     | How to display the badges.                       | `hidden`, `icon`, `table`, `detail`, `number` | `hidden`  |
-| `show-superbadge`                | How to display the superbadges.                  | `hidden`, `icon`, `table`, `detail`, `number` | `icon`    |
-| `show-event-badge`               | How to display the event badges.                 | `hidden`, `icon`, `table`, `detail`, `number` | `icon`    |
-| `show-stamp`                     | How to display the stamps.                       | `hidden`, `icon`, `table`, `detail`, `number` | `table`   |
+| Input Name                       | Description                                           | Options                                       | Default   |
+| -------------------------------- | ----------------------------------------------------- | --------------------------------------------- | --------- |
+| `show-agentblazer`               | Display or hide the Agentblazer level.                | `hidden`, `visible`                           | `hidden`  |
+| `show-next-rank`                 | Display or hide the next rank progress.               | `hidden`, `visible`                           | `hidden`  |
+| `show-skill`                     | Display or hide the skill bar.                        | `hidden`, `visible`                           | `visible` |
+| `show-skill-number`              | The max number of skills to display in the card.      | any number                                    | `5`       |
+| `show-skill-theme`               | Color theme for the skills in the card.               | see Card skill theme                          | `default` |
+| `show-skill-custom-color-high`   | Hexadecimal color of the highest skills               | any valid hexadecimal                         | ``        |
+| `show-skill-custom-color-medium` | Hexadecimal color of the medium skills                | any valid hexadecimal                         | ``        |
+| `show-skill-custom-color-low`    | Hexadecimal color of the lowest skills                | any valid hexadecimal                         | ``        |
+| `show-certification-latest`      | Display or hide the latest certification.             | `hidden`, `visible`                           | `visible` |
+| `show-certification-maintenance` | Display or hide the maintenance due dates.            | `hidden`, `visible`                           | `hidden`  |
+| `certification-expired`          | How to show the expired certifications.               | `visible`, `dimmed`, `hidden`                 | `visible` |
+| `certification-retired`          | How to show the retired certifications.               | `visible`, `dimmed`, `hidden`                 | `visible` |
+| `certification-sort`             | Order of the certifications, by completion date.      | `default`, `newest`, `oldest`                 | `default` |
+| `show-certification-limit`       | Max number of certifications to draw, see Icon limit. | empty (no limit), or a positive integer       | ``        |
+| `show-badge-latest`              | Display or hide the latest badge.                     | `hidden`, `visible`                           | `visible` |
+| `show-badge-limit`               | Max number of badges to draw, see Icon limit.         | empty (no limit), or a positive integer       | ``        |
+| `show-superbadge-latest`         | Display or hide the latest superbadge.                | `hidden`, `visible`                           | `visible` |
+| `show-superbadge-limit`          | Max number of superbadges to draw, see Icon limit.    | empty (no limit), or a positive integer       | ``        |
+| `show-event-badge-latest`        | Display or hide the latest event badge.               | `hidden`, `visible`                           | `visible` |
+| `show-event-badge-limit`         | Max number of event badges to draw, see Icon limit.   | empty (no limit), or a positive integer       | ``        |
+| `show-stamp-latest`              | Display or hide the latest stamp.                     | `hidden`, `visible`                           | `visible` |
+| `show-stamp-group`               | Group the stamps, see Stamp categories.               | `none`, `category`                            | `none`    |
+| `show-stamp-limit`               | Max number of stamps to draw, see Icon limit.         | empty (no limit), or a positive integer       | ``        |
+| `show-certification`             | How to display the certifications.                    | `hidden`, `icon`, `table`, `detail`, `number` | `detail`  |
+| `show-badge`                     | How to display the badges.                            | `hidden`, `icon`, `table`, `detail`, `number` | `hidden`  |
+| `show-superbadge`                | How to display the superbadges.                       | `hidden`, `icon`, `table`, `detail`, `number` | `icon`    |
+| `show-event-badge`               | How to display the event badges.                      | `hidden`, `icon`, `table`, `detail`, `number` | `icon`    |
+| `show-stamp`                     | How to display the stamps.                            | `hidden`, `icon`, `table`, `detail`, `number` | `table`   |
 
 `show-agentblazer` and `show-next-rank` also add their line to the `text`
 display:
@@ -329,6 +334,27 @@ You can see how the stat will look depending on the display option:
 | `table`                 | <img src="images/readme/display_table.png" alt="table" width="300"/>     |
 | `detail`                | <img src="images/readme/display_detail.png" alt="detail" width="300"/>   |
 | `number`                | <img src="images/readme/display_number.png" alt="number" width="300"/>   |
+
+### Icon limit
+
+By default, a section draws all its items. Set its limit to keep the card short:
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  display-type: 'card'
+  show-badge: 'icon'
+  show-badge-limit: '10'
+```
+
+- The first items are kept, in the order of the card. For the certifications,
+  that is after `certification-expired`, `certification-retired` and
+  `certification-sort`.
+- A "+X" tile (a "+X" row with `detail`) follows them for the other ones. The
+  title keeps the full count: "42 Badges" with 10 icons ends with "+32".
+- With `show-stamp-group: category`, `show-stamp-limit` applies to each list.
+- The limits have no effect on the `number` and `hidden` displays, the text
+  display and the `stats` output.
 
 ### Stamp categories
 

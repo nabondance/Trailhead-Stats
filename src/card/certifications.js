@@ -32,7 +32,12 @@ function certificationsSection(data, inputs) {
       }
     }
   )
-  return selectHtmlDisplay(inputs.showCertification, details, 'Certification')
+  return selectHtmlDisplay(
+    inputs.showCertification,
+    details,
+    'Certification',
+    inputs.showCertificationLimit
+  )
 }
 
 function dimmedStyle(group, displayType) {

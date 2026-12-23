@@ -4,7 +4,8 @@ function eventBadgesSection(data, inputs) {
   return selectHtmlDisplay(
     inputs.showEventBadge,
     data.eventBadgeDetails,
-    'Event Badge'
+    'Event Badge',
+    inputs.showEventBadgeLimit
   )
 }
 

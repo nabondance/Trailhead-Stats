@@ -7,6 +7,7 @@ import {
   emptyProfile,
   stampsProfile,
   climbingProfile,
+  busyProfile,
   hostileProfile
 } from '../../__tests__/fixtures/trailhead.js'
 
@@ -16,6 +17,7 @@ const PROFILES = {
   empty: emptyProfile,
   stamps: stampsProfile,
   climbing: climbingProfile,
+  busy: busyProfile,
   hostile: hostileProfile
 }
 
@@ -172,6 +174,24 @@ const SCENARIOS = [
       'certification-retired': 'hidden',
       'certification-sort': 'newest'
     }
+  },
+  {
+    id: 'limit-icons',
+    title: 'Icon limits with a +X tile',
+    profile: 'busy',
+    theme: 'light',
+    inputs: {
+      'show-certification': 'table',
+      'show-certification-limit': '6',
+      'show-event-badge-limit': '5'
+    }
+  },
+  {
+    id: 'limit-details',
+    title: 'Certification limit in detail, dark',
+    profile: 'busy',
+    theme: 'dark',
+    inputs: { 'show-certification-limit': '3' }
   },
   {
     id: 'hostile',

@@ -4,6 +4,7 @@ import {
   validateStringField,
   validateSecretStringField,
   validateIntegerField,
+  validateOptionalPositiveIntegerField,
   validateStringInListField,
   validateHexadecimalField,
   validateBranchNameField,
@@ -117,16 +118,26 @@ class ActionInputs {
     this.certificationSort = core.getInput('certification-sort', {
       required: false
     })
+    this.showCertificationLimit = core.getInput('show-certification-limit', {
+      required: false
+    })
     this.showBadge = core.getInput('show-badge', { required: false })
     this.showBadgeLatest = core.getInput('show-badge-latest', {
       required: false
     })
+    this.showBadgeLimit = core.getInput('show-badge-limit', { required: false })
     this.showSuperBadge = core.getInput('show-superbadge', { required: false })
     this.showSuperBadgeLatest = core.getInput('show-superbadge-latest', {
       required: false
     })
+    this.showSuperBadgeLimit = core.getInput('show-superbadge-limit', {
+      required: false
+    })
     this.showEventBadge = core.getInput('show-event-badge', { required: false })
     this.showEventBadgeLatest = core.getInput('show-event-badge-latest', {
+      required: false
+    })
+    this.showEventBadgeLimit = core.getInput('show-event-badge-limit', {
       required: false
     })
     this.showStamp = core.getInput('show-stamp', { required: false })
@@ -134,6 +145,7 @@ class ActionInputs {
       required: false
     })
     this.showStampGroup = core.getInput('show-stamp-group', { required: false })
+    this.showStampLimit = core.getInput('show-stamp-limit', { required: false })
 
     // Debug
     core.debug('Action inputs:', this)
@@ -169,15 +181,20 @@ class ActionInputs {
       this.validateCertificationExpired()
       this.validateCertificationRetired()
       this.validateCertificationSort()
+      this.validateShowCertificationLimit()
       this.validateShowBadge()
       this.validateShowBadgeLatest()
+      this.validateShowBadgeLimit()
       this.validateShowSuperBadge()
       this.validateShowSuperBadgeLatest()
+      this.validateShowSuperBadgeLimit()
       this.validateShowEventBadge()
       this.validateShowEventBadgeLatest()
+      this.validateShowEventBadgeLimit()
       this.validateShowStamp()
       this.validateShowStampLatest()
       this.validateShowStampGroup()
+      this.validateShowStampLimit()
     } catch (error) {
       throw new Error(`Error during inputs validation: ${error.message}`)
     }
@@ -393,6 +410,13 @@ class ActionInputs {
     )
   }
 
+  validateShowCertificationLimit() {
+    this.showCertificationLimit = validateOptionalPositiveIntegerField(
+      this.showCertificationLimit,
+      'show-certification-limit'
+    )
+  }
+
   validateShowBadge() {
     validateStringField(this.showBadge, 'show-badge')
     validateStringInListField(this.showBadge, 'show-badge', validDisplayChoice)
@@ -404,6 +428,13 @@ class ActionInputs {
       this.showBadgeLatest,
       'show-badge-latest',
       validHiddenVisible
+    )
+  }
+
+  validateShowBadgeLimit() {
+    this.showBadgeLimit = validateOptionalPositiveIntegerField(
+      this.showBadgeLimit,
+      'show-badge-limit'
     )
   }
 
@@ -425,6 +456,13 @@ class ActionInputs {
     )
   }
 
+  validateShowSuperBadgeLimit() {
+    this.showSuperBadgeLimit = validateOptionalPositiveIntegerField(
+      this.showSuperBadgeLimit,
+      'show-superbadge-limit'
+    )
+  }
+
   validateShowEventBadge() {
     validateStringField(this.showEventBadge, 'show-event-badge')
     validateStringInListField(
@@ -440,6 +478,13 @@ class ActionInputs {
       this.showEventBadgeLatest,
       'show-event-badge-latest',
       validHiddenVisible
+    )
+  }
+
+  validateShowEventBadgeLimit() {
+    this.showEventBadgeLimit = validateOptionalPositiveIntegerField(
+      this.showEventBadgeLimit,
+      'show-event-badge-limit'
     )
   }
 
@@ -463,6 +508,13 @@ class ActionInputs {
       this.showStampGroup,
       'show-stamp-group',
       validStampGroup
+    )
+  }
+
+  validateShowStampLimit() {
+    this.showStampLimit = validateOptionalPositiveIntegerField(
+      this.showStampLimit,
+      'show-stamp-limit'
     )
   }
 }
