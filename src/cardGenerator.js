@@ -46,14 +46,19 @@ function requestHost(requestUrl) {
   }
 }
 
-// The card only loads images from Trailhead. A redirect is a new request, so
-// it goes through the same check.
+// Images from Trailhead, and the font that the HTML embeds. Never a remote font.
+function isAllowedRequest(request) {
+  const type = request.resourceType()
+  if (type === 'image') return isAllowedImageUrl(request.url())
+  return type === 'font' && request.url().startsWith('data:font/woff2;base64,')
+}
+
+// A redirect is a new request, so it goes through the same check.
 async function restrictRequests(page) {
   const warned = new Set()
   await page.setRequestInterception(true)
   page.on('request', request => {
-    const allowed =
-      request.resourceType() === 'image' && isAllowedImageUrl(request.url())
+    const allowed = isAllowedRequest(request)
     if (!allowed) {
       const host = requestHost(request.url())
       if (!warned.has(host)) {
@@ -186,5 +191,6 @@ export {
   cardFiles,
   generateCard,
   isAllowedImageUrl,
+  isAllowedRequest,
   hashHtml
 }

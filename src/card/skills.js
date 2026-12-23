@@ -1,6 +1,7 @@
 import { getSkillColorMap, getSkillBackgroundColor } from '../cardCss.js'
 import { escapeHtml } from '../escape.js'
 import { formatNumber } from '../format.js'
+import { heading } from './display.js'
 
 function skillsSection(data, inputs, styleTheme) {
   const numberTopSkills = inputs.showSkillNumber
@@ -9,7 +10,10 @@ function skillsSection(data, inputs, styleTheme) {
     const skills = topSkills(data.skillPointsDetails, numberTopSkills)
 
     // Generate the HTML for the skills bar chart
-    skillsBarChartHtml = `<h2>Top ${formatNumber(numberTopSkills, inputs.locale)} Skill${numberTopSkills > 1 ? 's' : ''}:</h2>`
+    skillsBarChartHtml = heading(
+      `Top ${formatNumber(numberTopSkills, inputs.locale)} Skill${numberTopSkills > 1 ? 's' : ''}`,
+      inputs
+    )
     skillsBarChartHtml += '<div class="skills-bar-chart">'
     skillsBarChartHtml += skillBars(
       skills,

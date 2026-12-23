@@ -13,6 +13,7 @@ import { superBadgesSection } from './superbadges.js'
 import { eventBadgesSection } from './eventBadges.js'
 import { stampsSection } from './stamps.js'
 import { compactCard } from './compact.js'
+import { isModern, modernStyles } from './modern.js'
 
 function generateHtmlContent(data, inputs, styleTheme) {
   return `
@@ -21,13 +22,13 @@ function generateHtmlContent(data, inputs, styleTheme) {
                 <meta charset="UTF-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
                 <title>Trailhead Stats Card</title>
-                ${generateCss(styleTheme, inputs.darkStyle, inputs.cardBackground)}${backgroundStyles(inputs)}
+                ${generateCss(styleTheme, inputs.darkStyle, inputs.cardBackground)}${backgroundStyles(inputs)}${modernStyles(inputs)}
             </head>
             <body>
                 ${
                   inputs.cardLayout === 'compact'
                     ? compactCard(data, inputs, styleTheme)
-                    : `<div class="card">
+                    : `<div class="card${isModern(inputs) ? ' modern' : ''}">
                     ${headerSection(data, inputs)}${agentblazerSection(data, inputs)}${nextRankSection(data, inputs, styleTheme)}
                     <div class="card-content">
                         ${latestSection(data, inputs)}

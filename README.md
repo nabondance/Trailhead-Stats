@@ -122,6 +122,7 @@ daily. It is also available as a file to copy:
 | `dark-style`         | Preference | The kind of dark theme. Options: `dimmed`, `dark`, `high-contrast`                                                      | `dimmed`                           |
 | `card-background`    | Preference | The background of both cards. Options: `theme`, `transparent`, `topographic`, `mountains`, `night-sky`. See Card theme. | `theme`                            |
 | `card-layout`        | Preference | The layout of both cards. Options: `full`, `compact`. See Compact layout.                                               | `full`                             |
+| `card-style`         | Preference | The style of both cards. Options: `classic`, `modern`. See Card style.                                                  | `classic`                          |
 | `show-*`             | Preference | On a card, customize the element. See Card Display customization.                                                       |                                    |
 | `commit`             | Config     | Commit and push the updated file. `false` updates it in the workspace only.                                             | `true`                             |
 | `token`              | Config     | Token used to push. Empty uses the `actions/checkout` credentials; set a PAT for a protected branch.                    |                                    |
@@ -411,6 +412,7 @@ These inputs still change the compact card:
 | Input Name                                                             | Effect on the compact card                        |
 | ---------------------------------------------------------------------- | ------------------------------------------------- |
 | `dark-style`, `card-background`                                        | Same as on the full card.                         |
+| `card-style`                                                           | `modern` changes the type only.                   |
 | `locale`                                                               | Same as on the full card.                         |
 | `show-skill`                                                           | `hidden` removes the skills.                      |
 | `show-skill-theme`, `show-skill-custom-color-*`                        | Same as on the full card.                         |
@@ -423,6 +425,29 @@ These inputs still change the compact card:
 - Without a limit, up to 12 certifications are drawn. With more, the first 11
   are followed by a "+X" tile. A limit above 11 can make the card taller.
 - A block without data is not displayed.
+
+### Card style
+
+Set `card-style: modern` for a new look on both cards:
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  display-type: 'card'
+  card-style: 'modern'
+```
+
+| Light                                                                                       | Dark                                                                                      |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| <img src="images/readme/card-style-modern-light.png" alt="Modern card, light" width="400"/> | <img src="images/readme/card-style-modern-dark.png" alt="Modern card, dark" width="400"/> |
+
+- "Latest Achievements" shows each item with its icon, and certifications and
+  stamps with their date. The `show-*-latest` inputs still pick the items.
+- Section titles have no colon, and `detail` rows show the status under the
+  title.
+- On the compact card, only the type changes.
+- The font is [Figtree](https://github.com/erikdkennedy/figtree), embedded in
+  the card under the [SIL Open Font License 1.1](src/card/fonts/OFL.txt).
 
 ### Card theme
 

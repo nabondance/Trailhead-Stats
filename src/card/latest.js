@@ -1,7 +1,70 @@
 import { escapeHtml } from '../escape.js'
-import { lastCertification } from './certifications.js'
+import { dayTime, formatDay, newestFirst } from '../format.js'
+import { latestCertification, lastCertification } from './certifications.js'
+import { heading } from './display.js'
+import { isModern } from './modern.js'
+
+// The `modern` rows: the same achievements as the classic lines, with their icon
+// and, for certifications and stamps, their date.
+function latestRows(data, inputs) {
+  const achievements = [
+    {
+      show: inputs.showCertificationLatest,
+      kind: 'Certification',
+      item: latestCertification(data, inputs),
+      dateKey: 'dateCompleted'
+    },
+    {
+      show: inputs.showBadgeLatest,
+      kind: 'Badge',
+      item: data.badgeDetails?.[0]
+    },
+    {
+      show: inputs.showSuperBadgeLatest,
+      kind: 'Superbadge',
+      item: data.superBadgeDetails?.[0]
+    },
+    {
+      show: inputs.showEventBadgeLatest,
+      kind: 'Event badge',
+      item: data.eventBadgeDetails?.[0]
+    },
+    {
+      show: inputs.showStampLatest,
+      kind: 'Stamp',
+      item: newestFirst(data.earnedStampsDetails ?? [], 'eventDate')[0],
+      dateKey: 'eventDate'
+    }
+  ]
+  const rows = achievements
+    .filter(
+      ({ show, item }) =>
+        show === 'visible' && item?.title !== null && item?.title !== undefined
+    )
+    .map(({ kind, item, dateKey }) => latestRow(kind, item, dateKey, inputs))
+  if (rows.length === 0) return ''
+  return `${heading('Latest achievements', inputs)}
+                        <div class="latest">${rows.join('')}
+                        </div>`
+}
+
+function latestRow(kind, item, dateKey, { locale }) {
+  const time = dateKey ? dayTime(item[dateKey]) : null
+  const date = time === null ? '' : ` · ${formatDay(time, locale)}`
+  // The kind already says it is a superbadge.
+  const title = String(item.title)
+    .trim()
+    .replace(/^Superbadge: /, '')
+  // An empty box keeps the text in line with the other rows.
+  const icon = item.iconUrl
+    ? `<img src="${escapeHtml(item.iconUrl)}" alt="" class="latest-icon">`
+    : '<span class="latest-icon"></span>'
+  return `
+                          <div class="latest-row">${icon}<div><span class="latest-kind">${kind}${escapeHtml(date)}</span><span class="latest-title">${escapeHtml(title)}</span></div></div>`
+}
 
 function latestSection(data, inputs) {
+  if (isModern(inputs)) return latestRows(data, inputs)
   let headingHtml = ''
   if (
     inputs.showBadgeLatest == 'visible' ||

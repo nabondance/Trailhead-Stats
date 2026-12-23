@@ -3,6 +3,7 @@ import { escapeHtml } from '../escape.js'
 import { formatNumber } from '../format.js'
 import { certificationList } from './certifications.js'
 import { limitItems, moreText } from './display.js'
+import { isModern } from './modern.js'
 import { moreTile } from './moreTile.js'
 import { skillBars, topSkills } from './skills.js'
 
@@ -187,7 +188,7 @@ function compactCard(data, inputs, styleTheme) {
     ? `<img src="${escapeHtml(data.rankIcon)}" alt="">`
     : ''
   return `${css}
-                <div class="card compact${details ? '' : ' compact-only'}">
+                <div class="card compact${isModern(inputs) ? ' modern' : ''}${details ? '' : ' compact-only'}">
                     <div class="compact-rank">${rankIcon}<h1>${escapeHtml(data.rank ?? '')}</h1></div>
                     <div class="compact-content">
                         ${statsLine(data, inputs)}${details}

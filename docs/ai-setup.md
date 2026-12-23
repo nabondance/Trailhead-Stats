@@ -57,6 +57,7 @@ input to get its default.
 | `dark-style`                     | no       | `dimmed`                           | `dimmed`, `dark`, `high-contrast`                                       | Colors of the dark card.            |
 | `card-background`                | no       | `theme`                            | `theme`, `transparent`, `topographic`, `mountains`, `night-sky`         | Background of both cards.           |
 | `card-layout`                    | no       | `full`                             | `full`, `compact`                                                       | Layout of both cards.               |
+| `card-style`                     | no       | `classic`                          | `classic`, `modern`                                                     | Style of both cards.                |
 | `commit`                         | no       | `true`                             | boolean: `true` or `false`                                              | Commit and push.                    |
 | `commit-message`                 | no       | `Update Trailhead Stats in {file}` | one line, at most 256 characters                                        | `{file}` is the display file path.  |
 | `token`                          | no       |                                    | secret                                                                  | Token used to push.                 |
@@ -95,8 +96,9 @@ input to get its default.
 `display-type`:
 
 - `text`: writes a list of stats in `display-file`. `card-path`, `dark-style`,
-  `card-background`, `card-layout` and every `show-*` input have no effect,
-  except `show-agentblazer` and `show-next-rank`, which each add a line.
+  `card-background`, `card-layout`, `card-style` and every `show-*` input have
+  no effect, except `show-agentblazer` and `show-next-rank`, which each add a
+  line.
 - `card`: writes `TScard-light.png` and `TScard-dark.png` in `card-path`, and
   links them from `display-file`, with paths relative to that file.
 - `output`: only sets the `stats` output. No file is written, nothing is
@@ -155,12 +157,17 @@ Card elements:
 - `card-layout: compact` draws a landscape card with a fixed content: rank,
   badges, points, trails, top 3 skills and certification icons. Only these
   inputs still change it: `locale`, `dark-style`, `card-background`,
-  `show-skill` and `show-certification` (`hidden` removes the block, any other
-  value shows it), `show-skill-theme`, the custom colors,
+  `card-style`, `show-skill` and `show-certification` (`hidden` removes the
+  block, any other value shows it), `show-skill-theme`, the custom colors,
   `certification-expired`, `certification-retired`, `certification-sort` and
   `show-certification-limit`. Every other `show-*` input is ignored,
   `show-skill-number` included. Without a limit, it draws up to 12
   certifications, or the first 11 and a "+X" tile.
+- `card-style: modern` changes the look of both cards, with an embedded font. On
+  the full card, "Latest Achievements" becomes a grid with icons, and with dates
+  for certifications and stamps. Section titles lose their colon, and `detail`
+  rows show the status under the title. `show-X-latest` still picks the grid
+  items. On the compact card, only the type changes.
 - `show-skill: hidden` makes `show-skill-number`, `show-skill-theme` and the
   custom colors useless.
 - `show-skill-theme: rank` derives the colors from the Trailhead rank of the
@@ -364,6 +371,7 @@ jobs:
 | Only the data                              | `display-type: output`                                                                     |
 | To commit themselves or upload an artifact | `commit: false`                                                                            |
 | Their commit convention                    | `commit-message`                                                                           |
+| A newer look, with icons and dates         | `card-style: modern`                                                                       |
 | A compact card                             | `show-*` and `show-*-latest` set to `hidden`                                               |
 | More or fewer skills                       | `show-skill-number`                                                                        |
 

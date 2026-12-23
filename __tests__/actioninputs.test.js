@@ -34,6 +34,7 @@ describe('Input Validation Tests', () => {
     inputs.darkStyle = 'dimmed'
     inputs.cardBackground = 'theme'
     inputs.cardLayout = 'full'
+    inputs.cardStyle = 'classic'
     inputs.locale = ''
     inputs.showAgentblazer = 'hidden'
     inputs.showNextRank = 'hidden'
@@ -647,7 +648,8 @@ describe('Input Validation Tests', () => {
       'certificationSort',
       ['default', 'newest', 'oldest']
     ],
-    ['card-layout', 'cardLayout', ['full', 'compact']]
+    ['card-layout', 'cardLayout', ['full', 'compact']],
+    ['card-style', 'cardStyle', ['classic', 'modern']]
   ])('%s', (name, field, values) => {
     it.each(values)('accepts %s', value => {
       inputs[field] = value

@@ -47,6 +47,10 @@ inputs:
     description: 'Layout of both cards: full|compact'
     required: false
     default: 'full'
+  card-style:
+    description: 'Style of both cards: classic|modern'
+    required: false
+    default: 'classic'
   commit:
     description:
       'Commit and push the updated file. Set to false to update the file in the
