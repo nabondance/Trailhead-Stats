@@ -22,7 +22,7 @@ file of the user's repository.
    release.
 6. **Track work in the private GitHub Project #1** (owner `nabondance`). Never
    create repo issues, labels or milestones. The `Version` field is the roadmap:
-   `v3.1` is next, then `v3.2`. `v3.x` items are not planned yet.
+   the lowest version with open items is next. `v3.x` items are not planned yet.
 7. **Commits** follow `type(scope): description`. Common scopes: `core`, `deps`,
    `ui`, `config`, `release`, `util`, `auth`. PRs are squash merged and the PR
    title becomes the commit, so it follows the same format, with a `!` for a
