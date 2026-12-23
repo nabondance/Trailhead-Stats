@@ -1,6 +1,11 @@
 const { prepareData } = require('../src/displayStats')
 const { toStatsOutput } = require('../src/statsOutput')
-const { fullProfile, emptyProfile } = require('./fixtures/trailhead')
+const { generateHtmlContent } = require('../src/cardGenerator')
+const {
+  fixtureInputs,
+  fullProfile,
+  emptyProfile
+} = require('./fixtures/trailhead')
 
 jest.mock('@actions/core')
 jest.mock('puppeteer-core', () => ({}))
@@ -76,4 +81,14 @@ describe('toStatsOutput', () => {
     ])
     expect(JSON.parse(JSON.stringify(stats))).toStrictEqual(stats)
   })
+})
+
+it('does not change once the card is rendered from the same data', () => {
+  const data = prepareData(...fullProfile())
+  data.skillPointsDetails.reverse() // not sorted by points
+  const before = toStatsOutput('someone', data)
+
+  generateHtmlContent(data, fixtureInputs, 'light')
+
+  expect(toStatsOutput('someone', data)).toStrictEqual(before)
 })

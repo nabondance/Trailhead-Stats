@@ -163,8 +163,8 @@ function generateHtmlContent(data, inputs, styleTheme) {
   // Generate the skills bar chart HTML
   let skillsBarChartHtml = ``
   if (inputs.showSkill == 'visible' && data.skillPointsDetails) {
-    // Ensure skills are sorted by points in descending order
-    const sortedSkills = data.skillPointsDetails.sort(
+    // Sort a copy by points, descending: the stats output reads the same data
+    const sortedSkills = [...data.skillPointsDetails].sort(
       (a, b) => b.points - a.points
     )
 
