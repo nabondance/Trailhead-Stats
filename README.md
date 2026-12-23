@@ -211,6 +211,8 @@ there is none.
         "title": "Platform Administrator",
         "dateCompleted": "2023-03-15",
         "status": "Active",
+        "maintenanceDueDate": "2027-4-16",
+        "dateExpired": null,
         "iconUrl": "..."
       }
     ]
@@ -230,6 +232,10 @@ there is none.
   "skills": [{ "name": "Apex", "points": 50000 }]
 }
 ```
+
+The dates are the raw Trailhead values, and a month or a day can have one digit.
+Active and retired certifications can have a `maintenanceDueDate` or a
+`dateExpired` too. Maintenance is due only when `status` is `Maintenance Due`.
 
 Give the step an `id` and read the fields with `fromJSON`:
 
@@ -277,6 +283,10 @@ Theses inputs allows you to select what is displayed and how.
 | `show-skill-custom-color-medium` | Hexadecimal color of the medium skills           | any valid hexadecimal                         | ``        |
 | `show-skill-custom-color-low`    | Hexadecimal color of the lowest skills           | any valid hexadecimal                         | ``        |
 | `show-certification-latest`      | Display or hide the latest certification.        | `hidden`, `visible`                           | `visible` |
+| `show-certification-maintenance` | Display or hide the maintenance due dates.       | `hidden`, `visible`                           | `hidden`  |
+| `certification-expired`          | How to show the expired certifications.          | `visible`, `dimmed`, `hidden`                 | `visible` |
+| `certification-retired`          | How to show the retired certifications.          | `visible`, `dimmed`, `hidden`                 | `visible` |
+| `certification-sort`             | Order of the certifications, by completion date. | `default`, `newest`, `oldest`                 | `default` |
 | `show-badge-latest`              | Display or hide the latest badge.                | `hidden`, `visible`                           | `visible` |
 | `show-superbadge-latest`         | Display or hide the latest superbadge.           | `hidden`, `visible`                           | `visible` |
 | `show-event-badge-latest`        | Display or hide the latest event badge.          | `hidden`, `visible`                           | `visible` |
@@ -296,6 +306,18 @@ display:
 - `show-next-rank` shows the points and badges still needed for the next rank,
   with a progress bar on the card. A rank needs both, so the bar follows the one
   that is the furthest behind. Nothing is shown at the top rank.
+
+The certification options only change the certification list of the card. The
+text display, the "Last Certification" line and the `stats` output always cover
+every certification.
+
+- `show-certification-maintenance: visible` needs `show-certification: detail`,
+  the only display with a text per certification. A certification with the
+  `Maintenance Due` status then shows `Maintenance due by March 3, 2027`.
+- `dimmed` shows the logo in grayscale (expired) or at 50% opacity (retired).
+- `hidden` removes the certifications from the list and from its count.
+- `certification-sort: default` keeps the Trailhead order. With `newest` or
+  `oldest`, certifications without a completion date come last.
 
 You can see how the stat will look depending on the display option:
 

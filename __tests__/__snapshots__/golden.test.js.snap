@@ -905,13 +905,17 @@ exports[`golden output: full profile > returns the v3 JSON output 1`] = `
     "items": [
       {
         "dateCompleted": "2023-03-15",
+        "dateExpired": null,
         "iconUrl": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230176d3'/%3E%3C/svg%3E",
+        "maintenanceDueDate": null,
         "status": "Active",
         "title": "Platform Administrator",
       },
       {
         "dateCompleted": "2024-06-20",
+        "dateExpired": null,
         "iconUrl": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23706e6b'/%3E%3C/svg%3E",
+        "maintenanceDueDate": null,
         "status": "Expired",
         "title": "Platform Developer",
       },

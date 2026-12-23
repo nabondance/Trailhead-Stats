@@ -154,6 +154,9 @@ function prepareData(
     title: cert.title,
     dateCompleted: cert.dateCompleted,
     status: cert.status.title,
+    expired: cert.status.expired === true,
+    maintenanceDueDate: cert.maintenanceDueDate,
+    dateExpired: cert.dateExpired,
     iconUrl: cert.logoUrl
   }))
   const sortedCertifications = [...certificationsDetails].sort(
