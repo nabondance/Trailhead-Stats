@@ -136,7 +136,9 @@ describe('card-style modern', () => {
 
   it('escapes the latest titles and the detail rows', () => {
     const html = render(hostileProfile, { showBadge: 'detail' })
-    expect(html).not.toMatch(/<script|<i>|<b>Active|onerror=alert\(1\)>/)
+    for (const raw of ['<script', '<i>', '<b>Active', 'onerror=alert(1)>']) {
+      expect(html).not.toContain(raw)
+    }
     expect(html).toContain('&lt;script&gt;')
   })
 
