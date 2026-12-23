@@ -12,10 +12,10 @@ disable-model-invocation: true
 
 Never create repo issues, labels or milestones. Never touch `dist/`.
 
-1. **List** the roadmap: the open items of the lowest planned version (`v3.1`,
-   then `v3.2`). `v3.x` items are not planned: take one only if the user names
-   it. Older items keep their original titles, so filter on the `Version` field,
-   never on a title prefix.
+1. **List** the roadmap: the open items of the lowest planned version. `v3.x`
+   items are not planned: take one only if the user names it. Older items keep
+   their original titles, so filter on the `Version` field, never on a title
+   prefix.
    ```bash
    gh project item-list 1 --owner nabondance --format json --limit 500 \
      --jq '[.items[] | select((.version // "" | test("^v3\\.[0-9]+$"))
