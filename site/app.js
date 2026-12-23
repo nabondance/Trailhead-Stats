@@ -106,6 +106,7 @@ function start({ version, options, baseInputs, profiles, text }) {
   }
 
   function update() {
+    keepListHeight()
     for (const group of groups) {
       if (group.id === 'you') continue
       // A part that the card does not draw has nothing to choose.
@@ -142,6 +143,13 @@ function start({ version, options, baseInputs, profiles, text }) {
     showPreview()
     pictures.refresh()
     saveLink()
+  }
+
+  // A choice can hide the ones below it. Scrolled to its end, a shorter list would
+  // move under the pointer, so it only gets shorter when a part opens or closes.
+  function keepListHeight() {
+    $('groups').style.minHeight =
+      `${$('groups').getBoundingClientRect().height}px`
   }
 
   function sameValues(other) {
@@ -184,6 +192,7 @@ function start({ version, options, baseInputs, profiles, text }) {
       )
       if (group.id === 'file') details.lastElementChild.append(tokenNote())
       details.addEventListener('toggle', () => {
+        $('groups').style.minHeight = ''
         if (!details.open) return
         pictures.refresh()
         details.scrollIntoView({ block: 'nearest', behavior: motion() })
@@ -393,11 +402,15 @@ function start({ version, options, baseInputs, profiles, text }) {
         sheet.classList.add('is-marked')
         setTimeout(() => sheet.classList.remove('is-marked'), 900)
       }
-      const bar = $('preview-bar').offsetHeight
-      const top = sheet.getBoundingClientRect().top + part.top - bar
-      const height = Math.min(part.bottom - part.top, innerHeight / 2)
-      if (top < 0 || top + height > innerHeight - bar) {
-        scrollBy({ top: top - 24, behavior: motion() })
+      // Both are only shown together where the card scrolls on its own.
+      const pane = $('preview')
+      const start =
+        pane.getBoundingClientRect().top + $('preview-bar').offsetHeight
+      const top = sheet.getBoundingClientRect().top + part.top - start
+      const height = Math.min(part.bottom - part.top, pane.clientHeight / 2)
+      const room = pane.clientHeight - $('preview-bar').offsetHeight
+      if (top < 0 || top + height > room) {
+        pane.scrollBy({ top: top - 24, behavior: motion() })
       }
       // Side by side, both cards have the same parts at the same height.
       return

@@ -957,7 +957,8 @@ summary:hover > :first-child {
   }
 }
 
-/* The choices stay in view, and the page scrolls along the card. */
+/* The choices and the card scroll on their own: the height of the card changes
+with the choices, and must not move them. */
 @media (width >= 50rem) {
   .views {
     display: none;
@@ -972,12 +973,19 @@ summary:hover > :first-child {
     grid-template-columns: 21rem minmax(0, 1fr);
   }
 
+  .choose,
+  .preview {
+    height: 100dvh;
+  }
+
+  .preview {
+    overflow: auto;
+    scrollbar-gutter: stable;
+  }
+
   .choose {
-    position: sticky;
-    top: 0;
     display: flex;
     flex-direction: column;
-    height: 100dvh;
     border-right: 1px solid var(--line);
   }
 
@@ -985,6 +993,7 @@ summary:hover > :first-child {
     flex: 1;
     min-height: 0;
     overflow: auto;
+    scrollbar-gutter: stable;
   }
 
   .publish {
@@ -1000,6 +1009,13 @@ summary:hover > :first-child {
   .publish-columns {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   }
+}
+
+/* A choice stays where it is when options appear below it. */
+:root,
+.choose,
+.choose-body {
+  overflow-anchor: none;
 }
 
 /* On a short window, the choices need all the height. */
