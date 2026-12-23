@@ -336,7 +336,7 @@ async function displayStatsCard(inputs, dataToFormat) {
     const fullPathDark = cardLinks.dark
 
     // Above `standard`, the PNG has more pixels than the card is wide. Markdown
-    // has no width: GitHub fits the image in the column.
+    // has no width, so its images are then HTML tags, which GitHub accepts.
     const isStandard = (inputs.cardResolution ?? 'standard') === 'standard'
     const width = isStandard ? '' : ' width="840"'
 
@@ -344,9 +344,13 @@ async function displayStatsCard(inputs, dataToFormat) {
     let dataContent = ''
     switch (inputs.fileFormat) {
       case 'md':
-        dataContent = `
+        dataContent = isStandard
+          ? `
 ![Trailhead-Stats-Light](${fullPathLight}#gh-light-mode-only)
 ![Trailhead-Stats-Dark](${fullPathDark}#gh-dark-mode-only)`
+          : `
+<img alt="Trailhead-Stats-Light" src="${fullPathLight}#gh-light-mode-only"${width}>
+<img alt="Trailhead-Stats-Dark" src="${fullPathDark}#gh-dark-mode-only"${width}>`
         break
       case 'html':
         dataContent = `

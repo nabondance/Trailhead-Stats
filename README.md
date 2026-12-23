@@ -431,8 +431,8 @@ with:
 - `high` is enough for most screens.
 - A very tall card gets a lower resolution, with a warning in the log: `high`
   stops at 6000 px of card height and `xhigh` at 4000 px.
-- With `file-format: md`, GitHub fits the image to the width of the page. With
-  `html`, the action sets its width to 840 px.
+- Above `standard`, the images are written as HTML tags with a width of 840 px,
+  with `file-format: md` too.
 
 ### Card theme
 
