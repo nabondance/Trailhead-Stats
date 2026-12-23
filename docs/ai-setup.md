@@ -82,7 +82,7 @@ input to get its default.
 - `text`: writes a list of stats in `display-file`. `card-path`, `dark-style`
   and every `show-*` input have no effect.
 - `card`: writes `TScard-light.png` and `TScard-dark.png` in `card-path`, and
-  links them from `display-file`.
+  links them from `display-file`, with paths relative to that file.
 - `output`: only sets the `stats` output. No file is written, nothing is
   committed. `display-file`, `file-format`, `card-path`, `commit`,
   `commit-message`, `token` and `branch` have no effect.
@@ -192,9 +192,30 @@ jobs:
 ### Stats on another branch
 
 The branch must already exist on `origin`, with the display file and its
-markers. To create it from the current branch:
+markers. Commit the markers first, then create it from the current branch:
 `git switch -c stats && git push -u origin stats`. This does not work in
 `pull_request*` workflows.
+
+**GitHub shows a README from the default branch only**, profile README included.
+With `branch: 'stats'`, the default branch is never updated. For a profile
+README, either leave `branch` out and accept one commit per change on the
+default branch, or put this block, without markers, in the README of the default
+branch. It shows the card images of the `stats` branch:
+
+```html
+<a href="https://www.salesforce.com/trailblazer/your_trailhead_username">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="
+        https://raw.githubusercontent.com/OWNER/REPO/stats/images/TScard-dark.png
+      " />
+    <img
+      alt="Trailhead Stats"
+      src="https://raw.githubusercontent.com/OWNER/REPO/stats/images/TScard-light.png" />
+  </picture>
+</a>
+```
 
 ```yaml
 name: Update Trailhead Stats
@@ -271,19 +292,19 @@ jobs:
 
 ## Decision rules
 
-| If the user wants                          | Set                                                       |
-| ------------------------------------------ | --------------------------------------------------------- |
-| A visual card                              | `display-type: card`                                      |
-| A clickable card                           | `display-type: card` and `file-format: html`              |
-| Another file                               | `display-file`, with the markers in it                    |
-| An HTML page                               | `display-file` and `file-format: html`                    |
-| Fewer commits on the main branch           | `branch`                                                  |
-| To push to a protected branch              | `token: ${{ secrets.NAME }}`, a PAT allowed to push there |
-| Only the data                              | `display-type: output`                                    |
-| To commit themselves or upload an artifact | `commit: false`                                           |
-| Their commit convention                    | `commit-message`                                          |
-| A compact card                             | `show-*` and `show-*-latest` set to `hidden`              |
-| More or fewer skills                       | `show-skill-number`                                       |
+| If the user wants                          | Set                                                                                        |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| A visual card                              | `display-type: card`                                                                       |
+| A clickable card                           | `display-type: card` and `file-format: html`                                               |
+| Another file                               | `display-file`, with the markers in it                                                     |
+| An HTML page                               | `display-file` and `file-format: html`                                                     |
+| Fewer commits on the default branch        | `branch`, and see [Stats on another branch](#stats-on-another-branch) for a profile README |
+| To push to a protected branch              | `token: ${{ secrets.NAME }}`, a PAT allowed to push there                                  |
+| Only the data                              | `display-type: output`                                                                     |
+| To commit themselves or upload an artifact | `commit: false`                                                                            |
+| Their commit convention                    | `commit-message`                                                                           |
+| A compact card                             | `show-*` and `show-*-latest` set to `hidden`                                               |
+| More or fewer skills                       | `show-skill-number`                                                                        |
 
 ## Do not use
 
