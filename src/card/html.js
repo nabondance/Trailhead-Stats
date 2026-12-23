@@ -11,6 +11,7 @@ import { badgesSection } from './badges.js'
 import { superBadgesSection } from './superbadges.js'
 import { eventBadgesSection } from './eventBadges.js'
 import { stampsSection } from './stamps.js'
+import { compactCard } from './compact.js'
 
 function generateHtmlContent(data, inputs, styleTheme) {
   return `
@@ -22,7 +23,10 @@ function generateHtmlContent(data, inputs, styleTheme) {
                 ${generateCss(styleTheme, inputs.darkStyle, inputs.cardBackground)}
             </head>
             <body>
-                <div class="card">
+                ${
+                  inputs.cardLayout === 'compact'
+                    ? compactCard(data, inputs, styleTheme)
+                    : `<div class="card">
                     ${headerSection(data)}${agentblazerSection(data, inputs)}${nextRankSection(data, inputs, styleTheme)}
                     <div class="card-content">
                         ${latestSection(data, inputs)}
@@ -34,7 +38,8 @@ function generateHtmlContent(data, inputs, styleTheme) {
                         ${eventBadgesSection(data, inputs)}
                         ${stampsSection(data, inputs)}
                     </div>
-                </div>
+                </div>`
+                }
             </body>
         </html>
     `

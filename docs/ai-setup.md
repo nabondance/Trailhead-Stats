@@ -46,50 +46,56 @@ invent inputs.
 All inputs are strings in YAML. Write the values exactly as listed. Omit an
 input to get its default.
 
-| Input                            | Required | Default                            | Type and allowed values                                         | Effect                             |
-| -------------------------------- | -------- | ---------------------------------- | --------------------------------------------------------------- | ---------------------------------- |
-| `trailhead-username`             | yes      |                                    | string                                                          | Profile to fetch.                  |
-| `display-type`                   | no       | `text`                             | `text`, `card`, `output`                                        | What to produce.                   |
-| `file-format`                    | no       | `md`                               | `md`, `html`                                                    | Markup written in the file.        |
-| `display-file`                   | no       | `README.md`                        | path in the repository                                          | File that holds the markers.       |
-| `card-path`                      | no       | `images`                           | folder path                                                     | Where the card images are written. |
-| `dark-style`                     | no       | `dimmed`                           | `dimmed`, `dark`, `high-contrast`                               | Colors of the dark card.           |
-| `card-background`                | no       | `theme`                            | `theme`, `transparent`                                          | Background of both cards.          |
-| `commit`                         | no       | `true`                             | boolean: `true` or `false`                                      | Commit and push.                   |
-| `commit-message`                 | no       | `Update Trailhead Stats in {file}` | one line, at most 256 characters                                | `{file}` is the display file path. |
-| `token`                          | no       |                                    | secret                                                          | Token used to push.                |
-| `branch`                         | no       |                                    | name of an existing branch                                      | Commit there instead.              |
-| `show-agentblazer`               | no       | `hidden`                           | `hidden`, `visible`                                             | Current Agentblazer level.         |
-| `show-next-rank`                 | no       | `hidden`                           | `hidden`, `visible`                                             | Progress to the next rank.         |
-| `show-skill`                     | no       | `visible`                          | `hidden`, `visible`                                             | Skill bars.                        |
-| `show-skill-number`              | no       | `5`                                | positive integer                                                | Number of skill bars.              |
-| `show-skill-theme`               | no       | `default`                          | `default`, `olympic`, `halloween`, `winter`, `spring`, `summer` | Skill bar colors.                  |
-| `show-skill-custom-color-high`   | no       |                                    | hexadecimal color, 3 or 6 digits                                | Color of the highest skills.       |
-| `show-skill-custom-color-medium` | no       |                                    | hexadecimal color, 3 or 6 digits                                | Color of the medium skills.        |
-| `show-skill-custom-color-low`    | no       |                                    | hexadecimal color, 3 or 6 digits                                | Color of the lowest skills.        |
-| `show-certification`             | no       | `detail`                           | `hidden`, `icon`, `table`, `detail`, `number`                   | Certification list.                |
-| `show-certification-latest`      | no       | `visible`                          | `hidden`, `visible`                                             | "Last Certification" line.         |
-| `show-certification-maintenance` | no       | `hidden`                           | `hidden`, `visible`                                             | Maintenance due dates.             |
-| `certification-expired`          | no       | `visible`                          | `visible`, `dimmed`, `hidden`                                   | Expired certifications.            |
-| `certification-retired`          | no       | `visible`                          | `visible`, `dimmed`, `hidden`                                   | Retired certifications.            |
-| `certification-sort`             | no       | `default`                          | `default`, `newest`, `oldest`                                   | Order of the certifications.       |
-| `show-badge`                     | no       | `hidden`                           | `hidden`, `icon`, `table`, `detail`, `number`                   | Badge list.                        |
-| `show-badge-latest`              | no       | `visible`                          | `hidden`, `visible`                                             | "Last Badge" line.                 |
-| `show-superbadge`                | no       | `icon`                             | `hidden`, `icon`, `table`, `detail`, `number`                   | Superbadge list.                   |
-| `show-superbadge-latest`         | no       | `visible`                          | `hidden`, `visible`                                             | "Last Superbadge" line.            |
-| `show-event-badge`               | no       | `icon`                             | `hidden`, `icon`, `table`, `detail`, `number`                   | Event badge list.                  |
-| `show-event-badge-latest`        | no       | `visible`                          | `hidden`, `visible`                                             | "Last Event Badge" line.           |
-| `show-stamp`                     | no       | `table`                            | `hidden`, `icon`, `table`, `detail`, `number`                   | Stamp list.                        |
-| `show-stamp-latest`              | no       | `visible`                          | `hidden`, `visible`                                             | "Last Stamp" line.                 |
-| `show-stamp-group`               | no       | `none`                             | `none`, `category`                                              | Stamp list by category.            |
+| Input                            | Required | Default                            | Type and allowed values                                         | Effect                              |
+| -------------------------------- | -------- | ---------------------------------- | --------------------------------------------------------------- | ----------------------------------- |
+| `trailhead-username`             | yes      |                                    | string                                                          | Profile to fetch.                   |
+| `display-type`                   | no       | `text`                             | `text`, `card`, `output`                                        | What to produce.                    |
+| `file-format`                    | no       | `md`                               | `md`, `html`                                                    | Markup written in the file.         |
+| `display-file`                   | no       | `README.md`                        | path in the repository                                          | File that holds the markers.        |
+| `card-path`                      | no       | `images`                           | folder path                                                     | Where the card images are written.  |
+| `dark-style`                     | no       | `dimmed`                           | `dimmed`, `dark`, `high-contrast`                               | Colors of the dark card.            |
+| `card-background`                | no       | `theme`                            | `theme`, `transparent`                                          | Background of both cards.           |
+| `card-layout`                    | no       | `full`                             | `full`, `compact`                                               | Layout of both cards.               |
+| `commit`                         | no       | `true`                             | boolean: `true` or `false`                                      | Commit and push.                    |
+| `commit-message`                 | no       | `Update Trailhead Stats in {file}` | one line, at most 256 characters                                | `{file}` is the display file path.  |
+| `token`                          | no       |                                    | secret                                                          | Token used to push.                 |
+| `branch`                         | no       |                                    | name of an existing branch                                      | Commit there instead.               |
+| `show-agentblazer`               | no       | `hidden`                           | `hidden`, `visible`                                             | Current Agentblazer level.          |
+| `show-next-rank`                 | no       | `hidden`                           | `hidden`, `visible`                                             | Progress to the next rank.          |
+| `show-skill`                     | no       | `visible`                          | `hidden`, `visible`                                             | Skill bars.                         |
+| `show-skill-number`              | no       | `5`                                | positive integer                                                | Number of skill bars.               |
+| `show-skill-theme`               | no       | `default`                          | `default`, `olympic`, `halloween`, `winter`, `spring`, `summer` | Skill bar colors.                   |
+| `show-skill-custom-color-high`   | no       |                                    | hexadecimal color, 3 or 6 digits                                | Color of the highest skills.        |
+| `show-skill-custom-color-medium` | no       |                                    | hexadecimal color, 3 or 6 digits                                | Color of the medium skills.         |
+| `show-skill-custom-color-low`    | no       |                                    | hexadecimal color, 3 or 6 digits                                | Color of the lowest skills.         |
+| `show-certification`             | no       | `detail`                           | `hidden`, `icon`, `table`, `detail`, `number`                   | Certification list.                 |
+| `show-certification-latest`      | no       | `visible`                          | `hidden`, `visible`                                             | "Last Certification" line.          |
+| `show-certification-maintenance` | no       | `hidden`                           | `hidden`, `visible`                                             | Maintenance due dates.              |
+| `certification-expired`          | no       | `visible`                          | `visible`, `dimmed`, `hidden`                                   | Expired certifications.             |
+| `certification-retired`          | no       | `visible`                          | `visible`, `dimmed`, `hidden`                                   | Retired certifications.             |
+| `certification-sort`             | no       | `default`                          | `default`, `newest`, `oldest`                                   | Order of the certifications.        |
+| `show-certification-limit`       | no       |                                    | empty, or a positive integer                                    | Max number of certifications drawn. |
+| `show-badge`                     | no       | `hidden`                           | `hidden`, `icon`, `table`, `detail`, `number`                   | Badge list.                         |
+| `show-badge-latest`              | no       | `visible`                          | `hidden`, `visible`                                             | "Last Badge" line.                  |
+| `show-badge-limit`               | no       |                                    | empty, or a positive integer                                    | Max number of badges drawn.         |
+| `show-superbadge`                | no       | `icon`                             | `hidden`, `icon`, `table`, `detail`, `number`                   | Superbadge list.                    |
+| `show-superbadge-latest`         | no       | `visible`                          | `hidden`, `visible`                                             | "Last Superbadge" line.             |
+| `show-superbadge-limit`          | no       |                                    | empty, or a positive integer                                    | Max number of superbadges drawn.    |
+| `show-event-badge`               | no       | `icon`                             | `hidden`, `icon`, `table`, `detail`, `number`                   | Event badge list.                   |
+| `show-event-badge-latest`        | no       | `visible`                          | `hidden`, `visible`                                             | "Last Event Badge" line.            |
+| `show-event-badge-limit`         | no       |                                    | empty, or a positive integer                                    | Max number of event badges drawn.   |
+| `show-stamp`                     | no       | `table`                            | `hidden`, `icon`, `table`, `detail`, `number`                   | Stamp list.                         |
+| `show-stamp-latest`              | no       | `visible`                          | `hidden`, `visible`                                             | "Last Stamp" line.                  |
+| `show-stamp-group`               | no       | `none`                             | `none`, `category`                                              | Stamp list by category.             |
+| `show-stamp-limit`               | no       |                                    | empty, or a positive integer                                    | Max number of stamps drawn.         |
 
 ## How inputs interact
 
 `display-type`:
 
 - `text`: writes a list of stats in `display-file`. `card-path`, `dark-style`,
-  `card-background` and every `show-*` input have no effect, except
-  `show-agentblazer` and `show-next-rank`, which each add a line.
+  `card-background`, `card-layout` and every `show-*` input have no effect,
+  except `show-agentblazer` and `show-next-rank`, which each add a line.
 - `card`: writes `TScard-light.png` and `TScard-dark.png` in `card-path`, and
   links them from `display-file`, with paths relative to that file.
 - `output`: only sets the `stats` output. No file is written, nothing is
@@ -131,6 +137,19 @@ Card elements:
   change the certification list of the card. "Last Certification" and the
   `stats` output keep every certification. `hidden` also lowers the count,
   `dimmed` fades the logo only.
+- `show-X-limit` keeps the first items of a section, with a "+X" tile for the
+  others. It works with `icon`, `table` and `detail`, not with `number` or
+  `hidden`. The title keeps the full count. The certification limit applies
+  after the filters and the sort, and the stamp limit applies to each list of
+  `show-stamp-group: category`.
+- `card-layout: compact` draws a landscape card with a fixed content: rank,
+  badges, points, trails, top 3 skills and certification icons. Only these
+  inputs still change it: `dark-style`, `card-background`, `show-skill` and
+  `show-certification` (`hidden` removes the block, any other value shows it),
+  `show-skill-theme`, the custom colors, `certification-expired`,
+  `certification-retired`, `certification-sort` and `show-certification-limit`.
+  Every other `show-*` input is ignored, `show-skill-number` included. Without a
+  limit, it draws up to 12 certifications, or the first 11 and a "+X" tile.
 - `show-skill: hidden` makes `show-skill-number`, `show-skill-theme` and the
   custom colors useless.
 - Custom colors apply only when all three are set, and then replace

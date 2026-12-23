@@ -27,6 +27,19 @@ function validateIntegerField(field, fieldName) {
   }
 }
 
+// Returns the number, or '' when empty. Checks the whole text: parseInt would
+// read '1.5' as 1.
+function validateOptionalPositiveIntegerField(field, fieldName) {
+  const value = String(field).trim()
+  if (value === '') return ''
+  if (!/^\d+$/.test(value) || Number(value) === 0) {
+    throw new Error(
+      `${fieldName} must be a positive integer or empty, got: ${field}`
+    )
+  }
+  return Number(value)
+}
+
 function validateStringInListField(field, fieldName, validValues) {
   if (!validValues.includes(field)) {
     throw new Error(
@@ -112,6 +125,7 @@ export {
   validateStringField,
   validateSecretStringField,
   validateIntegerField,
+  validateOptionalPositiveIntegerField,
   validateStringInListField,
   validateHexadecimalField,
   validateBranchNameField

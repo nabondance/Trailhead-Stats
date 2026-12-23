@@ -8,7 +8,8 @@ const DIMMED_STYLES = {
 // shadows fill its shape with the card background: the same look, but opaque.
 const RETIRED_ICON_STYLE = `filter: opacity(0.5)${' drop-shadow(0 0 0 var(--color-background))'.repeat(3)}`
 
-function certificationsSection(data, inputs) {
+// The certifications in display order, with the style of their logo.
+function certificationList(data, inputs, displayType) {
   const modes = {
     expired: inputs.certificationExpired,
     retired: inputs.certificationRetired
@@ -16,23 +17,28 @@ function certificationsSection(data, inputs) {
   const shown = (data.certificationsDetails ?? []).filter(
     cert => modes[certificationGroup(cert)] !== 'hidden'
   )
-  const details = sortCertifications(shown, inputs.certificationSort).map(
-    cert => {
-      const group = certificationGroup(cert)
-      const dueStatus =
-        inputs.showCertificationMaintenance === 'visible' &&
-        maintenanceStatus(cert)
-      return {
-        ...cert,
-        ...(dueStatus && { status: dueStatus, longStatus: true }),
-        logoStyle:
-          modes[group] === 'dimmed'
-            ? dimmedStyle(group, inputs.showCertification)
-            : undefined
-      }
+  return sortCertifications(shown, inputs.certificationSort).map(cert => {
+    const group = certificationGroup(cert)
+    const dueStatus =
+      inputs.showCertificationMaintenance === 'visible' &&
+      maintenanceStatus(cert)
+    return {
+      ...cert,
+      ...(dueStatus && { status: dueStatus, longStatus: true }),
+      logoStyle:
+        modes[group] === 'dimmed' ? dimmedStyle(group, displayType) : undefined
     }
+  })
+}
+
+function certificationsSection(data, inputs) {
+  return selectHtmlDisplay(
+    inputs.showCertification,
+    certificationList(data, inputs, inputs.showCertification),
+    'Certification',
+    inputs.showCertificationLimit,
+    'certification'
   )
-  return selectHtmlDisplay(inputs.showCertification, details, 'Certification')
 }
 
 function dimmedStyle(group, displayType) {
@@ -92,4 +98,4 @@ function dayTime(value) {
   return valid ? date.getTime() : null
 }
 
-export { certificationsSection }
+export { certificationsSection, certificationList }

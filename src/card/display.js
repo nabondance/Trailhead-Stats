@@ -1,50 +1,43 @@
 import { escapeHtml } from '../escape.js'
+import { moreTile } from './moreTile.js'
 
 // Optional CSS a section sets on the logo of one item.
 function logoStyle(detail) {
   return detail.logoStyle ? ` style="${escapeHtml(detail.logoStyle)}"` : ''
 }
 
-function makeIconDisplay(details, name) {
-  let iconDisplayHtml = ''
-  const detailsLength = details?.length
-  if (detailsLength > 0) {
-    iconDisplayHtml = `<h2>${detailsLength?.toLocaleString('fr')} ${name}:</h2>`
-    iconDisplayHtml += `<div class="icon-container">`
-    iconDisplayHtml += details
-      .filter(detail => detail.iconUrl !== undefined)
-      .map(
-        detail => `
-          <div class="icon">
-            <img src="${escapeHtml(detail.iconUrl)}" alt="${escapeHtml(detail.title)}" class="icon-logo"${logoStyle(detail)}>
-          </div>`
-      )
-      .join('')
-    iconDisplayHtml += '</div>'
-  }
+const hasIconField = detail => detail.iconUrl !== undefined
 
-  return iconDisplayHtml
+// The items to draw, and the number the "+X" tile shows: 0 without a tile. The
+// title counts every item, even one that has no icon to draw, so X does too and
+// both add up. The tile needs a drawable item that the limit leaves out.
+function limitItems(details, limit, isDrawable = detail => detail.iconUrl) {
+  if (!(limit > 0)) return { shown: details.filter(hasIconField), hidden: 0 }
+  const drawable = details.filter(isDrawable)
+  if (drawable.length <= limit) return { shown: drawable, hidden: 0 }
+  return { shown: drawable.slice(0, limit), hidden: details.length - limit }
 }
 
-function makeTableDisplay(details, name) {
-  let iconDisplayHtml = ''
-  const detailsLength = details?.length
-  if (detailsLength > 0) {
-    iconDisplayHtml = `<h2>${detailsLength?.toLocaleString('fr')} ${name}:</h2>`
-    iconDisplayHtml += `<div class="table-container">`
-    iconDisplayHtml += details
-      .filter(detail => detail.iconUrl !== undefined)
-      .map(
-        detail => `
-          <div class="table">
-            <img src="${escapeHtml(detail.iconUrl)}" alt="${escapeHtml(detail.title)}" class="table-logo"${logoStyle(detail)}>
-          </div>`
-      )
-      .join('')
-    iconDisplayHtml += '</div>'
-  }
+const moreText = hidden => `+${hidden.toLocaleString('fr')}`
 
-  return iconDisplayHtml
+// The logos of the `icon` and `table` displays. The "+X" tile is placed like one
+// more logo, so it overlaps the last one with `icon`.
+function makeLogoDisplay(display, details, name, limit, shape) {
+  if (!(details?.length > 0)) return ''
+  const { shown, hidden } = limitItems(details, limit)
+  const logos = shown.map(
+    detail => `
+          <div class="${display}">
+            <img src="${escapeHtml(detail.iconUrl)}" alt="${escapeHtml(detail.title)}" class="${display}-logo"${logoStyle(detail)}>
+          </div>`
+  )
+  if (hidden > 0) {
+    logos.push(`
+          <div class="${display}">
+            ${moreTile(moreText(hidden), shape, `${display}-logo`)}
+          </div>`)
+  }
+  return `<h2>${details.length.toLocaleString('fr')} ${name}:</h2><div class="${display}-container">${logos.join('')}</div>`
 }
 
 // The title and the rest are two columns of the row. A section sets longStatus
@@ -53,13 +46,14 @@ function detailText(detail) {
   return `<b>${escapeHtml(detail?.title)}</b>${detail?.status ? `&nbsp;-&nbsp;` + escapeHtml(detail.status) : ''}${detail?.kind ? `&nbsp;-&nbsp;` + escapeHtml(detail.kind) : ''}`
 }
 
-function makeDetailDisplay(details, name) {
+function makeDetailDisplay(details, name, limit) {
   let detailHtml = ''
   const detailsLength = details?.length
   if (detailsLength > 0) {
+    // A row has a text, so it is drawn even when its icon is empty.
+    const { shown, hidden } = limitItems(details, limit, hasIconField)
     detailHtml = `<h2>${detailsLength?.toLocaleString('fr')} ${name}:</h2>`
-    detailHtml += details
-      .filter(detail => detail.iconUrl !== undefined)
+    detailHtml += shown
       .map(
         detail => `
       <div class="detail">
@@ -68,6 +62,12 @@ function makeDetailDisplay(details, name) {
       </div>`
       )
       .join('')
+    if (hidden > 0) {
+      detailHtml += `
+      <div class="detail" style="justify-content: center; padding: 15px 5px">
+        <b>${moreText(hidden)}</b>
+      </div>`
+    }
   }
 
   return detailHtml
@@ -83,7 +83,8 @@ function makeNumberDisplay(details, name) {
   return numberHtml
 }
 
-function selectHtmlDisplay(displayType, details, name) {
+// `shape` is the one of the icons, for the "+X" tile: see moreTile.js.
+function selectHtmlDisplay(displayType, details, name, limit, shape) {
   // Pluralize name if there are multiple
   if (details?.length > 1) {
     name = name + 's'
@@ -91,11 +92,10 @@ function selectHtmlDisplay(displayType, details, name) {
   // Select correct display based on display type
   switch (displayType) {
     case 'icon':
-      return makeIconDisplay(details, name)
     case 'table':
-      return makeTableDisplay(details, name)
+      return makeLogoDisplay(displayType, details, name, limit, shape)
     case 'detail':
-      return makeDetailDisplay(details, name)
+      return makeDetailDisplay(details, name, limit)
     case 'number':
       return makeNumberDisplay(details, name)
     default:
@@ -103,4 +103,4 @@ function selectHtmlDisplay(displayType, details, name) {
   }
 }
 
-export { selectHtmlDisplay }
+export { selectHtmlDisplay, limitItems, moreText }

@@ -33,6 +33,7 @@ describe('Input Validation Tests', () => {
     inputs.commitMessage = 'Update Trailhead Stats in {file}'
     inputs.darkStyle = 'dimmed'
     inputs.cardBackground = 'theme'
+    inputs.cardLayout = 'full'
     inputs.showAgentblazer = 'hidden'
     inputs.showNextRank = 'hidden'
     inputs.showSkill = 'visible'
@@ -42,15 +43,20 @@ describe('Input Validation Tests', () => {
     inputs.certificationExpired = 'visible'
     inputs.certificationRetired = 'visible'
     inputs.certificationSort = 'default'
+    inputs.showCertificationLimit = ''
     inputs.showBadge = 'hidden'
     inputs.showBadgeLatest = 'visible'
+    inputs.showBadgeLimit = ''
     inputs.showSuperBadge = 'icon'
     inputs.showSuperBadgeLatest = 'visible'
+    inputs.showSuperBadgeLimit = ''
     inputs.showEventBadge = 'icon'
     inputs.showEventBadgeLatest = 'visible'
+    inputs.showEventBadgeLimit = ''
     inputs.showStamp = 'icon'
     inputs.showStampLatest = 'visible'
     inputs.showStampGroup = 'none'
+    inputs.showStampLimit = ''
   })
 
   // Tests for validateTrailheadUsername
@@ -599,7 +605,12 @@ describe('Input Validation Tests', () => {
       'certificationRetired',
       ['visible', 'dimmed', 'hidden']
     ],
-    ['certification-sort', 'certificationSort', ['default', 'newest', 'oldest']]
+    [
+      'certification-sort',
+      'certificationSort',
+      ['default', 'newest', 'oldest']
+    ],
+    ['card-layout', 'cardLayout', ['full', 'compact']]
   ])('%s', (name, field, values) => {
     it.each(values)('accepts %s', value => {
       inputs[field] = value
@@ -819,6 +830,44 @@ describe('Input Validation Tests', () => {
         expect(() => inputs.validateInputs()).not.toThrow()
       }
     )
+  })
+
+  describe.each([
+    ['show-certification-limit', 'showCertificationLimit'],
+    ['show-badge-limit', 'showBadgeLimit'],
+    ['show-superbadge-limit', 'showSuperBadgeLimit'],
+    ['show-event-badge-limit', 'showEventBadgeLimit'],
+    ['show-stamp-limit', 'showStampLimit']
+  ])('%s', (name, field) => {
+    it.each([
+      ['', ''],
+      ['1', 1],
+      ['12', 12]
+    ])('reads "%s"', (value, expected) => {
+      inputs[field] = value
+      inputs.validateInputs()
+      expect(inputs[field]).toBe(expected)
+    })
+
+    it.each(['0', '-1', '1.5', '1O', 'ten', '<b>2</b>'])(
+      'rejects "%s"',
+      value => {
+        inputs[field] = value
+        expect(() => inputs.validateInputs()).toThrow(
+          `Error during inputs validation: ${name} must be a positive integer or empty, got: ${value}`
+        )
+      }
+    )
+
+    it('is read from its input and has no limit by default', () => {
+      expect(readActionInputs().get(name).default).toBe('')
+      core.getInput.mockImplementation(input => (input === name ? '3' : ''))
+      vi.spyOn(ActionInputs.prototype, 'validateInputs').mockImplementationOnce(
+        () => {}
+      )
+      expect(new ActionInputs()[field]).toBe('3')
+      core.getInput.mockReset()
+    })
   })
 
   describe('validateToken', () => {

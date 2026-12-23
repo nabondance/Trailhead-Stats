@@ -8,16 +8,26 @@ function stampsSection(data, inputs) {
     return selectHtmlDisplay(
       inputs.showStamp,
       data.earnedStampsDetails,
-      'Stamp'
+      'Stamp',
+      inputs.showStampLimit,
+      'stamp'
     )
   }
 
   const { fde, ir, event, other } = groupStamps(data.earnedStampsDetails ?? [])
+  const list = (stamps, name) =>
+    selectHtmlDisplay(
+      inputs.showStamp,
+      stamps,
+      name,
+      inputs.showStampLimit,
+      'stamp'
+    )
   return [
-    selectHtmlDisplay(inputs.showStamp, fde, 'Agentforce FDE Stamp'),
-    selectHtmlDisplay(inputs.showStamp, ir, 'Implementation Ready Stamp'),
-    selectHtmlDisplay(inputs.showStamp, event, 'Event Stamp'),
-    selectHtmlDisplay(inputs.showStamp, other, 'Other Stamp')
+    list(fde, 'Agentforce FDE Stamp'),
+    list(ir, 'Implementation Ready Stamp'),
+    list(event, 'Event Stamp'),
+    list(other, 'Other Stamp')
   ].join('')
 }
 

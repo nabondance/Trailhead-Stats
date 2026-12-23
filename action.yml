@@ -35,6 +35,10 @@ inputs:
     description: 'Background of both cards: theme|transparent'
     required: false
     default: 'theme'
+  card-layout:
+    description: 'Layout of both cards: full|compact'
+    required: false
+    default: 'full'
   commit:
     description:
       'Commit and push the updated file. Set to false to update the file in the
@@ -123,6 +127,12 @@ inputs:
       default|newest|oldest'
     required: false
     default: 'default'
+  show-certification-limit:
+    description:
+      'Max number of certifications to draw, followed by a +X tile. Empty for no
+      limit'
+    required: false
+    default: ''
   show-badge:
     description: 'Show the badges: hidden|icon|table|detail|number'
     required: false
@@ -131,6 +141,11 @@ inputs:
     description: 'Show the latest badge: hidden|visible'
     required: false
     default: 'visible'
+  show-badge-limit:
+    description:
+      'Max number of badges to draw, followed by a +X tile. Empty for no limit'
+    required: false
+    default: ''
   show-superbadge:
     description: 'Show the superbadge: hidden|icon|table|detail|number'
     required: false
@@ -139,6 +154,12 @@ inputs:
     description: 'Show the latest superbadge: hidden|visible'
     required: false
     default: 'visible'
+  show-superbadge-limit:
+    description:
+      'Max number of superbadges to draw, followed by a +X tile. Empty for no
+      limit'
+    required: false
+    default: ''
   show-event-badge:
     description: 'Show the event badge: hidden|icon|table|detail|number'
     required: false
@@ -147,6 +168,12 @@ inputs:
     description: 'Show the latest event badge: hidden|visible'
     required: false
     default: 'visible'
+  show-event-badge-limit:
+    description:
+      'Max number of event badges to draw, followed by a +X tile. Empty for no
+      limit'
+    required: false
+    default: ''
   show-stamp:
     description: 'Show the stamp: hidden|icon|table|detail|number'
     required: false
@@ -159,6 +186,12 @@ inputs:
     description: 'Group the stamps on the card: none|category'
     required: false
     default: 'none'
+  show-stamp-limit:
+    description:
+      'Max number of stamps to draw (of each list, with show-stamp-group),
+      followed by a +X tile. Empty for no limit'
+    required: false
+    default: ''
 
 outputs:
   stats:
