@@ -1,7 +1,65 @@
 import { selectHtmlDisplay } from './display.js'
 
+const FDE_API_NAME = /^agentforce-fde-level-(\d+)-(\d{4})$/
+const IR_API_NAME = /^(.+)-ir-(\d{4})$/
+
 function stampsSection(data, inputs) {
-  return selectHtmlDisplay(inputs.showStamp, data.earnedStampsDetails, 'Stamp')
+  if (inputs.showStampGroup !== 'category') {
+    return selectHtmlDisplay(
+      inputs.showStamp,
+      data.earnedStampsDetails,
+      'Stamp'
+    )
+  }
+
+  const { fde, ir, event, other } = groupStamps(data.earnedStampsDetails ?? [])
+  return [
+    selectHtmlDisplay(inputs.showStamp, fde, 'Agentforce FDE Stamp'),
+    selectHtmlDisplay(inputs.showStamp, ir, 'Implementation Ready Stamp'),
+    selectHtmlDisplay(inputs.showStamp, event, 'Event Stamp'),
+    selectHtmlDisplay(inputs.showStamp, other, 'Other Stamp')
+  ].join('')
 }
 
-export { stampsSection }
+// Keeps the highest FDE level and the latest year of each Implementation Ready
+// product. A stamp that matches no category goes to `other`, never away.
+function groupStamps(stamps) {
+  const fde = []
+  const ir = []
+  const event = []
+  const other = []
+  for (const stamp of stamps) {
+    const fdeMatch = FDE_API_NAME.exec(stamp.apiName)
+    const irMatch = IR_API_NAME.exec(stamp.apiName)
+    if (fdeMatch) {
+      const [, level, year] = fdeMatch
+      fde.push({ stamp, level: Number(level), year: Number(year) })
+    } else if (irMatch) {
+      const [, product, year] = irMatch
+      ir.push({ stamp, product, year: Number(year) })
+    } else if (/^EVENT/.test(stamp.stampKind)) {
+      event.push(stamp)
+    } else {
+      other.push(stamp)
+    }
+  }
+
+  const topLevel = keepHighest(fde, 'level')
+  const latestIr = ir.filter(
+    ({ product, year }) =>
+      !ir.some(item => item.product === product && item.year > year)
+  )
+  return {
+    fde: keepHighest(topLevel, 'year').map(({ stamp }) => stamp),
+    ir: latestIr.map(({ stamp }) => stamp),
+    event,
+    other
+  }
+}
+
+function keepHighest(items, key) {
+  const highest = Math.max(...items.map(item => item[key]))
+  return items.filter(item => item[key] === highest)
+}
+
+export { stampsSection, groupStamps }

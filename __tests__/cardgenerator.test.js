@@ -610,7 +610,8 @@ describe('cardGenerator Tests', () => {
         'show-event-badge': 'detail',
         'show-event-badge-latest': 'visible',
         'show-stamp': 'table',
-        'show-stamp-latest': 'visible'
+        'show-stamp-latest': 'visible',
+        'show-stamp-group': 'none'
       }
       core.getInput.mockImplementation(name => actionInputs[name] ?? '')
       core.getBooleanInput.mockReturnValue(false)

@@ -122,6 +122,10 @@ inputs:
     description: 'Show the latest stamp: hidden|visible'
     required: false
     default: 'visible'
+  show-stamp-group:
+    description: 'Group the stamps on the card: none|category'
+    required: false
+    default: 'none'
 
 outputs:
   stats:

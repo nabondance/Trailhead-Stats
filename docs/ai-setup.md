@@ -74,6 +74,7 @@ input to get its default.
 | `show-event-badge-latest`        | no       | `visible`                          | `hidden`, `visible`                                             | "Last Event Badge" line.           |
 | `show-stamp`                     | no       | `table`                            | `hidden`, `icon`, `table`, `detail`, `number`                   | Stamp list.                        |
 | `show-stamp-latest`              | no       | `visible`                          | `hidden`, `visible`                                             | "Last Stamp" line.                 |
+| `show-stamp-group`               | no       | `none`                             | `none`, `category`                                              | Stamp list by category.            |
 
 ## How inputs interact
 

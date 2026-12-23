@@ -270,6 +270,7 @@ Theses inputs allows you to select what is displayed and how.
 | `show-superbadge-latest`         | Display or hide the latest superbadge.           | `hidden`, `visible`                           | `visible` |
 | `show-event-badge-latest`        | Display or hide the latest event badge.          | `hidden`, `visible`                           | `visible` |
 | `show-stamp-latest`              | Display or hide the latest stamp.                | `hidden`, `visible`                           | `visible` |
+| `show-stamp-group`               | Group the stamps, see Stamp categories.          | `none`, `category`                            | `none`    |
 | `show-certification`             | How to display the certifications.               | `hidden`, `icon`, `table`, `detail`, `number` | `detail`  |
 | `show-badge`                     | How to display the badges.                       | `hidden`, `icon`, `table`, `detail`, `number` | `hidden`  |
 | `show-superbadge`                | How to display the superbadges.                  | `hidden`, `icon`, `table`, `detail`, `number` | `icon`    |
@@ -286,6 +287,19 @@ You can see how the stat will look depending on the display option:
 | `table`                 | <img src="images/readme/display_table.png" alt="table" width="300"/>     |
 | `detail`                | <img src="images/readme/display_detail.png" alt="detail" width="300"/>   |
 | `number`                | <img src="images/readme/display_number.png" alt="number" width="300"/>   |
+
+### Stamp categories
+
+With `show-stamp-group: category`, the card splits the stamps into up to four
+lists, each with its own count, displayed as set by `show-stamp`:
+
+1. **Agentforce FDE**: only the highest level.
+2. **Implementation Ready**: only the latest year of each product.
+3. **Event**: every event, in person or virtual.
+4. **Other**: every other stamp.
+
+A list without stamps is not displayed. The latest stamp, the text display and
+the `stats` output still cover every stamp.
 
 ### Card theme
 

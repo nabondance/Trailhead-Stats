@@ -166,13 +166,15 @@ function prepareData(
   const earnedStampsDetails = trailheadEarnedStamps?.edges.map(edge => ({
     title: edge.node.name,
     eventDate: edge.node.eventDate,
+    // The location shown to users, never the raw API kind.
     kind:
-      edge.node.kind === 'EVENT_IN_PERSON'
-        ? edge.node?.eventLocation
-        : edge.node.kind === 'EVENT_VIRTUAL'
-          ? 'Virtual'
-          : edge.node.kind,
-    iconUrl: edge.node.iconUrl
+      edge.node.kind === 'EVENT_VIRTUAL'
+        ? 'Virtual'
+        : edge.node.eventLocation || null,
+    iconUrl: edge.node.iconUrl,
+    // Only used to group the stamps on the card.
+    apiName: edge.node.apiName,
+    stampKind: edge.node.kind
   }))
   const sortedEarnedStamps = [...earnedStampsDetails].sort(
     (a, b) => timeOf(b.eventDate) - timeOf(a.eventDate)

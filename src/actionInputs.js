@@ -23,6 +23,7 @@ const validSkillTheme = [
 ]
 const validHiddenVisible = ['hidden', 'visible']
 const validDisplayChoice = ['hidden', 'icon', 'table', 'detail', 'number']
+const validStampGroup = ['none', 'category']
 
 // Inputs removed in v3. The runner only warns about an unknown input and still
 // passes it, so a v2 `no-commit: true` would otherwise start committing.
@@ -109,6 +110,7 @@ class ActionInputs {
     this.showStampLatest = core.getInput('show-stamp-latest', {
       required: false
     })
+    this.showStampGroup = core.getInput('show-stamp-group', { required: false })
 
     // Debug
     core.debug('Action inputs:', this)
@@ -145,6 +147,7 @@ class ActionInputs {
       this.validateShowEventBadgeLatest()
       this.validateShowStamp()
       this.validateShowStampLatest()
+      this.validateShowStampGroup()
     } catch (error) {
       throw new Error(`Error during inputs validation: ${error.message}`)
     }
@@ -355,6 +358,15 @@ class ActionInputs {
       this.showStampLatest,
       'show-stamp-latest',
       validHiddenVisible
+    )
+  }
+
+  validateShowStampGroup() {
+    validateStringField(this.showStampGroup, 'show-stamp-group')
+    validateStringInListField(
+      this.showStampGroup,
+      'show-stamp-group',
+      validStampGroup
     )
   }
 }
