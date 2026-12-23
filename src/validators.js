@@ -62,7 +62,7 @@ function validateOptionalLocaleField(field, fieldName) {
   return locale
 }
 
-// Returns the names as a list, empty when the input is.
+// Returns the names separated by commas, empty when the input is.
 function validateCounterListField(field, fieldName) {
   const names = parseCounters(field)
   const unknown = names.find(name => !COUNTERS.has(name))
@@ -71,7 +71,7 @@ function validateCounterListField(field, fieldName) {
       `${fieldName} must be a comma-separated list of [${[...COUNTERS.keys()].join(', ')}], got: ${JSON.stringify(unknown)}`
     )
   }
-  return names
+  return names.join(',')
 }
 
 function validateStringInListField(field, fieldName, validValues) {

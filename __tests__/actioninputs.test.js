@@ -217,15 +217,15 @@ describe('Input Validation Tests', () => {
 
   describe('card-counters', () => {
     it.each([
-      ['', []],
-      [undefined, []],
-      [' , ', []],
-      ['points', ['points']],
-      [' FDE-Level,badges,, Badges ,points', ['fde-level', 'badges', 'points']]
+      ['', ''],
+      [undefined, ''],
+      [' , ', ''],
+      ['points', 'points'],
+      [' FDE-Level,badges,, Badges ,points', 'fde-level,badges,points']
     ])('stores %j as %j', (value, stored) => {
       inputs.cardCounters = value
       inputs.validateInputs()
-      expect(inputs.cardCounters).toEqual(stored)
+      expect(inputs.cardCounters).toBe(stored)
     })
 
     it('rejects an unknown name and lists the allowed ones', () => {

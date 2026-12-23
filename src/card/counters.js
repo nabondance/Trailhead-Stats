@@ -102,11 +102,13 @@ const css = `
                   }
                 </style>`
 
-// Takes the raw input or the list it gives. Empty means no pills. The renderer
-// skips an unknown name: only the action refuses it.
+// Empty means no pills. The renderer skips an unknown name: only the action
+// refuses it.
 function parseCounters(value) {
-  const items = Array.isArray(value) ? value : String(value ?? '').split(',')
-  const names = items.map(item => item.trim().toLowerCase()).filter(Boolean)
+  const names = String(value ?? '')
+    .split(',')
+    .map(name => name.trim().toLowerCase())
+    .filter(Boolean)
   return [...new Set(names)]
 }
 
