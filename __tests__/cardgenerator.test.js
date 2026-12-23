@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   generateCard,
-  generateHtmlContent,
   isAllowedImageUrl,
-  selectHtmlDisplay,
-  makeLatestHtml,
   hashHtml
 } from '../src/cardGenerator.js'
+import { generateHtmlContent } from '../src/card/html.js'
+import { selectHtmlDisplay } from '../src/card/display.js'
+import { makeLatestHtml } from '../src/card/latest.js'
 import { ActionInputs } from '../src/actionInputs.js'
 import { prepareData } from '../src/displayStats.js'
 import { getSkillColorMap } from '../src/cardCss.js'

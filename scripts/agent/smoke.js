@@ -12,7 +12,7 @@ import {
 } from '../../src/getStats.js'
 import { displayStats, prepareData } from '../../src/displayStats.js'
 import { toStatsOutput } from '../../src/statsOutput.js'
-import { generateHtmlContent } from '../../src/cardGenerator.js'
+import { generateHtmlContent } from '../../src/card/html.js'
 
 function fail(problems) {
   console.error(`Smoke: FAIL (${problems.length})`)
