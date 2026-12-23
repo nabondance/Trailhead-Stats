@@ -59,6 +59,8 @@ input to get its default.
 | `commit-message`                 | no       | `Update Trailhead Stats in {file}` | one line, at most 256 characters                                | `{file}` is the display file path. |
 | `token`                          | no       |                                    | secret                                                          | Token used to push.                |
 | `branch`                         | no       |                                    | name of an existing branch                                      | Commit there instead.              |
+| `show-agentblazer`               | no       | `hidden`                           | `hidden`, `visible`                                             | Current Agentblazer level.         |
+| `show-next-rank`                 | no       | `hidden`                           | `hidden`, `visible`                                             | Progress to the next rank.         |
 | `show-skill`                     | no       | `visible`                          | `hidden`, `visible`                                             | Skill bars.                        |
 | `show-skill-number`              | no       | `5`                                | positive integer                                                | Number of skill bars.              |
 | `show-skill-theme`               | no       | `default`                          | `default`, `olympic`, `halloween`, `winter`, `spring`, `summer` | Skill bar colors.                  |
@@ -82,7 +84,8 @@ input to get its default.
 `display-type`:
 
 - `text`: writes a list of stats in `display-file`. `card-path`, `dark-style`,
-  `card-background` and every `show-*` input have no effect.
+  `card-background` and every `show-*` input have no effect, except
+  `show-agentblazer` and `show-next-rank`, which each add a line.
 - `card`: writes `TScard-light.png` and `TScard-dark.png` in `card-path`, and
   links them from `display-file`, with paths relative to that file.
 - `output`: only sets the `stats` output. No file is written, nothing is
@@ -115,6 +118,8 @@ Card elements:
 - `show-X` and `show-X-latest` are independent. `show-badge` is `hidden` by
   default but the "Last Badge" line still shows. To remove badges entirely, set
   both to `hidden`.
+- `show-agentblazer` shows nothing if no level is earned in the current edition,
+  and `show-next-rank` shows nothing at the top rank (All Star Ranger).
 - `show-skill: hidden` makes `show-skill-number`, `show-skill-theme` and the
   custom colors useless.
 - Custom colors apply only when all three are set, and then replace

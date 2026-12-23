@@ -60,7 +60,8 @@ release PR.
 - The Trailhead API can return HTTP 200 with `trailheadStats: null` or with
   GraphQL `errors`. `src/getStats.js` validates every response, retries, then
   throws, so nothing is rendered or committed. Keep new fetches and fields on
-  that path: never fall back to partial data.
+  that path: never fall back to partial data. The one exception is the optional
+  Agentblazer levels: an error on them alone shows no level.
 - `src/card/` and what it imports must also run in a browser: no Node module and
   no package. `card-browser-safe.test.js` checks it.
 - Changing `action.yml` inputs means updating `actionInputs.js`, the README

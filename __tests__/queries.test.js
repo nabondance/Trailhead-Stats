@@ -15,6 +15,9 @@ describe('GraphQL Queries Test', () => {
       'fragment PublicProfile on PublicProfile'
     )
     expect(GET_TRAILBLAZER_RANK).toContain('query GetTrailheadRank')
+    expect(GET_TRAILBLAZER_RANK).toMatch(
+      /learnerStatusLevels \{[^}]*medalImageUrl[^}]*\}/
+    )
   })
 
   test('GET_TRAILBLAZER_BADGES query structure', () => {

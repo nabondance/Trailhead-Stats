@@ -193,6 +193,45 @@ function stampsProfile() {
   ]
 }
 
+// A lower rank with an Agentblazer level: Innovator is the current one, as
+// Legend is active but not earned yet, and the 2025 Legend is a past edition.
+const agentblazer = (title, level, edition, progress) => ({
+  statusName: 'Agentblazer',
+  title,
+  level,
+  edition,
+  active: edition === '2026',
+  progress,
+  completedAt: progress === 100 ? `${edition}-02-01T10:00:00+00:00` : null,
+  medalImageUrl: icon('5a1ba9')
+})
+
+function climbingProfile() {
+  const profile = fullProfile()
+  Object.assign(profile[0].data.profile.trailheadStats, {
+    earnedPointsSum: 88000,
+    earnedBadgesCount: 185,
+    rank: {
+      title: 'Ranger',
+      requiredPointsSum: 50000,
+      requiredBadgesCount: 100,
+      imageUrl: icon('1b96ff')
+    },
+    nextRank: {
+      title: 'Double Star Ranger',
+      requiredPointsSum: 100000,
+      requiredBadgesCount: 200
+    },
+    learnerStatusLevels: [
+      agentblazer('Legend', 3, '2026', 41.5),
+      agentblazer('Legend', 3, '2025', 100),
+      agentblazer('Champion', 1, '2026', 100),
+      agentblazer('Innovator', 2, '2026', 100)
+    ]
+  })
+  return profile
+}
+
 // Names a hostile profile could carry. Rendering must show them as text,
 // and the remote icon must be blocked by the card's image allowlist.
 const HOSTILE = '<img src=x onerror=alert(1)>'
@@ -268,5 +307,6 @@ export {
   fullProfile,
   emptyProfile,
   stampsProfile,
+  climbingProfile,
   hostileProfile
 }

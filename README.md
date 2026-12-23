@@ -179,7 +179,9 @@ The fetched Trailhead stats as JSON, the same for every `display-type`. With
 nothing is committed.
 
 Every key is always present, and a missing value is `null`. `superbadges` and
-`eventBadges` have the same shape as `badges`.
+`eventBadges` have the same shape as `badges`. `agentblazer` is the highest
+level earned in the current edition, with its medal as `imageUrl`, or `null` if
+there is none.
 
 ```json
 {
@@ -188,6 +190,12 @@ Every key is always present, and a missing value is `null`. `superbadges` and
   "rankIconUrl": "https://...",
   "points": 123456,
   "trails": 45,
+  "agentblazer": {
+    "title": "Legend",
+    "level": 3,
+    "edition": "2026",
+    "imageUrl": "https://..."
+  },
   "badges": {
     "count": 321,
     "latest": "Apex Basics",
@@ -260,6 +268,8 @@ Theses inputs allows you to select what is displayed and how.
 
 | Input Name                       | Description                                      | Options                                       | Default   |
 | -------------------------------- | ------------------------------------------------ | --------------------------------------------- | --------- |
+| `show-agentblazer`               | Display or hide the Agentblazer level.           | `hidden`, `visible`                           | `hidden`  |
+| `show-next-rank`                 | Display or hide the next rank progress.          | `hidden`, `visible`                           | `hidden`  |
 | `show-skill`                     | Display or hide the skill bar.                   | `hidden`, `visible`                           | `visible` |
 | `show-skill-number`              | The max number of skills to display in the card. | any number                                    | `5`       |
 | `show-skill-theme`               | Color theme for the skills in the card.          | see Card skill theme                          | `default` |
@@ -277,6 +287,15 @@ Theses inputs allows you to select what is displayed and how.
 | `show-superbadge`                | How to display the superbadges.                  | `hidden`, `icon`, `table`, `detail`, `number` | `icon`    |
 | `show-event-badge`               | How to display the event badges.                 | `hidden`, `icon`, `table`, `detail`, `number` | `icon`    |
 | `show-stamp`                     | How to display the stamps.                       | `hidden`, `icon`, `table`, `detail`, `number` | `table`   |
+
+`show-agentblazer` and `show-next-rank` also add their line to the `text`
+display:
+
+- `show-agentblazer` shows the highest Agentblazer level earned in the current
+  edition, with its medal on the card. Nothing is shown if none is earned yet.
+- `show-next-rank` shows the points and badges still needed for the next rank,
+  with a progress bar on the card. A rank needs both, so the bar follows the one
+  that is the furthest behind. Nothing is shown at the top rank.
 
 You can see how the stat will look depending on the display option:
 

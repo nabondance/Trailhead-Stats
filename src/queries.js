@@ -22,6 +22,17 @@ const GET_TRAILBLAZER_RANK = `
       nextRank {
         ...TrailheadRank
       }
+      learnerStatusLevels {
+        __typename
+        statusName
+        title
+        level
+        completedAt
+        progress
+        edition
+        medalImageUrl
+        active
+      }
     }
   }
 

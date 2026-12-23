@@ -21,6 +21,12 @@ const STAMP = {
   location: 'kind',
   iconUrl: 'iconUrl'
 }
+const AGENTBLAZER = {
+  title: 'title',
+  level: 'level',
+  edition: 'edition',
+  imageUrl: 'imageUrl'
+}
 
 const section = (count, latest, items, keys) => ({
   count: count ?? null,
@@ -36,6 +42,7 @@ function toStatsOutput(username, data) {
     rankIconUrl: data.rankIcon ?? null,
     points: data.points ?? null,
     trails: data.trails ?? null,
+    agentblazer: data.agentblazer ? pick(data.agentblazer, AGENTBLAZER) : null,
     badges: section(data.nbBadges, data.lastBadge, data.badgeDetails, AWARD),
     superbadges: section(
       data.nbSuperBadges,

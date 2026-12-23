@@ -3,9 +3,9 @@ name: trailhead-api
 description:
   Reference for the Trailhead GraphQL API as used by this action — endpoints,
   queries, variables, response paths and failure modes, plus data not fetched
-  yet (MVP status, community stats, Agentblazer). Use when exploring, debugging
-  or changing src/getStats.js or src/queries.js, when a card shows missing or
-  undefined data, or before deciding some Trailhead data is unavailable.
+  yet (MVP status, community stats). Use when exploring, debugging or changing
+  src/getStats.js or src/queries.js, when a card shows missing or undefined
+  data, or before deciding some Trailhead data is unavailable.
 ---
 
 # Trailhead API
@@ -38,6 +38,21 @@ schema. Before calling some data unavailable, check the sibling project
 [Trailhead-Banner](https://github.com/nabondance/Trailhead-Banner)
 (`src/graphql/queries/`, `src/banner/api/queryBuilder.js`): it already queries
 fields this action does not.
+
+## Rank Query Details
+
+`GET_TRAILBLAZER_RANK` also returns, under `trailheadStats` (read by
+`src/rankStatus.js`):
+
+- **`learnerStatusLevels`**, the Agentblazer status: one entry per level and per
+  edition (`"2025"`, `"2026"`…), or an empty list. The entries of the current
+  edition have `active: true`, **even a level still in progress**: it is earned
+  only with a `completedAt` or `progress: 100`. The round medal is
+  `medalImageUrl`. The `imageUrl` field, not fetched, is a wide banner. This is
+  optional data: a missing or null list means no level, and so does a GraphQL
+  error on this field alone (`requiredErrors()` in `src/getStats.js`).
+- **`nextRank`** `{ title requiredPointsSum requiredBadgesCount }`: `null` at
+  the top rank (All Star Ranger). The requirements are totals, not what is left.
 
 ## Data Not Fetched Yet
 
@@ -78,15 +93,8 @@ Checked live, for use in new features. Each new fetch must go through
   because it is slower (about 6 s for very active members) and less reliable.
   Decide whether a failure there should block the card before adding it.
 
-- **Agentblazer status** (`profile` endpoint):
-  `trailheadStats.learnerStatusLevels`, a list of
-  `{ statusName, title, level, imageUrl, completedAt, progress, edition, medalImageUrl, active }`.
-  There is one entry per level and per edition (`"2025"`, `"2026"`…), and only
-  the current edition has `active: true`.
-
 - **Profile details** (`profile` endpoint, on `PublicProfile`): `name`,
-  `avatarUrl`, `backgroundImageUrl`, `country`, `companyName`, and
-  `nextRank { title requiredPointsSum requiredBadgesCount }`.
+  `avatarUrl`, `backgroundImageUrl`, `country`, `companyName`.
 
 The profile API rate-limits by request count, not by query complexity. Several
 queries merged into one document cost one request (Trailhead-Banner's

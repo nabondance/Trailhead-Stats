@@ -6,7 +6,8 @@ import {
   fixtureInputs,
   fullProfile,
   emptyProfile,
-  stampsProfile
+  stampsProfile,
+  climbingProfile
 } from './fixtures/trailhead.js'
 
 vi.mock('@actions/core')
@@ -20,6 +21,7 @@ const KEYS = [
   'rankIconUrl',
   'points',
   'trails',
+  'agentblazer',
   'badges',
   'superbadges',
   'eventBadges',
@@ -89,6 +91,30 @@ describe('toStatsOutput', () => {
     for (const name of Object.keys(ITEM_KEYS)) {
       expect(stats[name]).toStrictEqual(none)
     }
+  })
+
+  it('gives the current Agentblazer level, or null', () => {
+    expect(output(climbingProfile()).agentblazer).toStrictEqual({
+      title: 'Innovator',
+      level: 2,
+      edition: '2026',
+      imageUrl: expect.stringMatching(/^data:image/)
+    })
+    expect(output(fullProfile()).agentblazer).toBeNull()
+  })
+
+  it('keeps the Agentblazer keys when its values are missing', () => {
+    const profile = climbingProfile()
+    profile[0].data.profile.trailheadStats.learnerStatusLevels = [
+      { statusName: 'Agentblazer', level: 1, active: true, progress: 100 }
+    ]
+
+    expect(output(profile).agentblazer).toStrictEqual({
+      title: null,
+      level: 1,
+      edition: null,
+      imageUrl: null
+    })
   })
 
   it('turns missing values into null, so JSON keeps the keys', () => {
