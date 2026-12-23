@@ -13,6 +13,7 @@ const TARGETS = [
   '.compact-rank img',
   '.agentblazer-medal',
   '.detail-logo',
+  '.latest-icon',
   '.icon-container',
   '.table-container',
   '.compact-icons'
