@@ -44,7 +44,8 @@ describe('card-style modern', () => {
   it.each(['full', 'compact'])('marks the card and embeds the font, %s', l => {
     const html = render(fullProfile, { cardLayout: l })
     expect(html).toMatch(/<div class="card (compact )?modern/)
-    expect(html).toContain('url(data:font/woff2;base64,d09GMg')
+    // Latin, then the letters of the other Latin languages.
+    expect(html.match(/url\(data:font\/woff2;base64,d09GMg/g)).toHaveLength(2)
   })
 
   it('writes the headings without a colon, as plain h2', () => {

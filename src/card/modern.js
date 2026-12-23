@@ -1,15 +1,26 @@
 // The CSS of `card-style: modern`: an embedded font and a new type scale.
-import { FIGTREE_WOFF2 } from './fonts/figtree.js'
+import { FIGTREE_LATIN, FIGTREE_LATIN_EXT } from './fonts/figtree.js'
 
 const isModern = inputs => inputs.cardStyle === 'modern'
 
-const css = `
-                <style>
+// The range given with this subset by Google Fonts.
+const LATIN_EXT_RANGE =
+  'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF'
+
+const fontFace = (base64, range) => `
                   @font-face {
                     font-family: 'Card Figtree';
-                    src: url(data:font/woff2;base64,${FIGTREE_WOFF2}) format('woff2');
-                    font-weight: 300 900;
-                  }
+                    src: url(data:font/woff2;base64,${base64}) format('woff2');
+                    font-weight: 300 900;${
+                      range
+                        ? `
+                    unicode-range: ${range};`
+                        : ''
+                    }
+                  }`
+
+const css = `
+                <style>${fontFace(FIGTREE_LATIN)}${fontFace(FIGTREE_LATIN_EXT, LATIN_EXT_RANGE)}
                   body {
                     font-family: 'Card Figtree', Arial, sans-serif;
                   }
