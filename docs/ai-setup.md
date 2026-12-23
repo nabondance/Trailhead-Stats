@@ -135,6 +135,10 @@ Set on every successful run, for every `display-type`. It is a JSON string. See
 Do not put the whole output in one environment variable: it can exceed the Linux
 limit of 128 KB. Read only the fields you need.
 
+Always pass the values through `env:`, as above. Never write
+`${{ fromJSON(...) }}` directly inside `run:`: titles and names come from
+Trailhead, and the shell would execute what they contain.
+
 ## Workflows
 
 Replace `your_trailhead_username`. Each file is complete.

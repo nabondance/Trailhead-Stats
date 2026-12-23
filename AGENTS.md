@@ -44,7 +44,7 @@ file of the user's repository.
 - `createCardAsPng` hardcodes `/usr/bin/chromium-browser`, so use `card-preview`
   to render locally.
 - Changing `action.yml` inputs means updating `actionInputs.js` and the README
-  tables too. `action-contract` checks them.
+  tables and `docs/ai-setup.md` too. `action-contract` checks them.
 - `__tests__/__snapshots__/golden.test.js.snap` is the v2 output baseline.
   Update it only for an intended output change, and say so in the PR.
 
@@ -54,7 +54,8 @@ file of the user's repository.
 - **`smoke [username]`**: live read-only run, fails on `undefined` or `null`
 - **`golden [--update]`**: compare rendered output with the v2 baseline
 - **`card-preview [--out dir]`**: render text and cards from fixtures
-- **`action-contract`**: check `action.yml`, `actionInputs.js` and README agree
+- **`action-contract`**: check `action.yml`, `actionInputs.js`, README and
+  `docs/ai-setup.md` agree
 - **`trailhead-api`**: endpoints, queries, and how to debug API responses
 - **`v3-next`**: take the next `Version: v3.0` item through to a draft PR
 - **`cold-review [pr]`**: zero-context review by the `code-goldfish` agent
