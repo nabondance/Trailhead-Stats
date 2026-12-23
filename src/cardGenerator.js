@@ -72,7 +72,8 @@ function cardFiles(cardPath) {
 
 // Pixels per CSS pixel.
 const SCALES = { standard: 1, high: 2, xhigh: 3 }
-// Every update commits the images, and a very tall one can weigh tens of MB.
+// The images are committed when they change, and a very tall one can weigh tens
+// of MB.
 const MAX_SCALED_HEIGHT = 12000
 
 // The highest scale, up to the one asked for, at which the image is not too tall.

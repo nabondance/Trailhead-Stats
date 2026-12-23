@@ -425,9 +425,11 @@ with:
   card-resolution: 'high'
 ```
 
-- The weights are for one real profile, and there are two images. Each update
-  commits them again, so your repository grows faster. The `show-*-limit` inputs
-  make the card lighter.
+- Only the resolution you choose is drawn, as two images: the light card and the
+  dark card. The weights above are for one image of a real profile.
+- The images are committed again only when your card changes, but each version
+  stays in the history of your repository. The `show-*-limit` inputs make the
+  card lighter.
 - `high` is enough for most screens.
 - A very tall card gets a lower resolution, with a warning in the log: `high`
   stops at 6000 px of card height and `xhigh` at 4000 px.

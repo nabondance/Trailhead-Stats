@@ -155,10 +155,10 @@ Card elements:
   certifications, or the first 11 and a "+X" tile.
 - `card-resolution` draws both cards with 2 (`high`) or 3 (`xhigh`) times more
   pixels in each direction, for high density screens. The displayed size stays
-  the same, but the images, committed on every update, get about 2.5 or 5 times
-  heavier. Suggest `high` when the card looks blurry, and `xhigh` only on
-  request. A card above 6000 px (`high`) or 4000 px (`xhigh`) of height gets a
-  lower resolution, with a warning in the log.
+  the same, but the images, committed each time the card changes, get about 2.5
+  or 5 times heavier. Suggest `high` when the card looks blurry, and `xhigh`
+  only on request. A card above 6000 px (`high`) or 4000 px (`xhigh`) of height
+  gets a lower resolution, with a warning in the log.
 - `show-skill: hidden` makes `show-skill-number`, `show-skill-theme` and the
   custom colors useless.
 - `show-skill-theme: rank` derives the colors from the Trailhead rank of the
