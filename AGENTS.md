@@ -8,8 +8,9 @@ file of the user's repository.
 
 1. **Use `pnpm`**, never `npm` or `yarn`.
 2. **`dist/` is frozen.** It is what `@main` users run, and it only changes in
-   release-please PRs. Never run `pnpm all`, `pnpm bundle` or `pnpm package`. A
-   hook blocks them and CI (`dist-guard.yml`) fails any PR touching `dist/`.
+   release-please PRs, where CI builds and commits it. Never run `pnpm all`,
+   `pnpm bundle` or `pnpm package`. A hook blocks them and CI (`dist-guard.yml`)
+   fails any other PR touching `dist/`.
 3. **Check with `bash scripts/agent/verify.sh`, not `pnpm test`.** `pnpm test`
    can exit 0 when Jest fails, and it rewrites the coverage badge.
 4. **Never call `run()` locally.** Unless `output-only` or `no-commit` is set,
@@ -21,6 +22,15 @@ file of the user's repository.
    the roadmap.
 7. **Commits** follow `type(scope): description`. Common scopes: `core`, `deps`,
    `ui`, `config`, `release`, `util`, `auth`.
+
+## Releases
+
+`release.yml` keeps a release PR open with the next version, `CHANGELOG.md` and
+a fresh `dist/`, all from the commit types on `main`. **Merging that PR
+publishes the release** and moves the major tag (`v3`), so leave it to the
+owner. Never edit `CHANGELOG.md`, the version or a tag by hand. Dependabot
+auto-merges do not start `release.yml`: run it (`gh workflow run release.yml`)
+and let the checks pass before merging the release PR.
 
 ## Code Map
 

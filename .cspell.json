@@ -5,6 +5,7 @@
     "**/.git/**",
     "**/.pnpm-lock.json",
     ".vscode",
+    "CHANGELOG.md",
     "megalinter",
     "package-lock.json",
     "report"

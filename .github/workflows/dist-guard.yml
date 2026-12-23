@@ -1,7 +1,11 @@
 # dist/ on main is the build that `@main` users run. It must only change at
 # release time, so main keeps serving the last released build while new code
-# lands in src/. Release PRs (release-please) are the only ones allowed to
-# touch dist/.
+# lands in src/. Release PRs (release-please, from this repository) are the
+# only ones allowed to touch dist/, and their dist/ must be the build of their
+# own source.
+#
+# Required check: keep the job name, and give the job no `if`. A skipped job
+# counts as passing.
 ---
 name: Guard dist/
 
@@ -17,8 +21,12 @@ jobs:
   dist-guard:
     name: dist/ unchanged
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    timeout-minutes: 15
+    env:
+      # A fork can use the same branch name, so check the head repository too.
+      RELEASE_PR: >-
+        ${{ startsWith(github.head_ref, 'release-please--') &&
+        github.event.pull_request.head.repo.full_name == github.repository }}
 
     steps:
       - name: Checkout
@@ -28,6 +36,7 @@ jobs:
           fetch-depth: 0
 
       - name: Fail if dist/ is modified
+        if: env.RELEASE_PR != 'true'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
@@ -38,3 +47,35 @@ jobs:
             exit 1
           fi
           echo "dist/ untouched."
+
+      - name: Install pnpm
+        if: env.RELEASE_PR == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        if: env.RELEASE_PR == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      # Same commands as the build in release.yml. Staging the fresh build
+      # shows changed, stale and missing files alike.
+      - name: Fail if dist/ is not the build of this source
+        if: env.RELEASE_PR == 'true'
+        run: |
+          set -euo pipefail
+          major="$(node -p "require('./package.json').version.split('.')[0]")"
+          if [ "$major" -lt 3 ]; then
+            echo "::error::Nothing is released as v2.x. Add a Release-As footer."
+            exit 1
+          fi
+          rm -rf dist
+          pnpm install --frozen-lockfile
+          pnpm run package
+          git add --all --force dist
+          if ! git diff --cached --exit-code --name-status HEAD -- dist; then
+            echo "::error::dist/ is stale. Run the Release workflow to rebuild it."
+            exit 1
+          fi
+          echo "dist/ matches the source."
