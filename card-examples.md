@@ -51,17 +51,17 @@ with:
 with:
   trailhead-username: th-username
   display-type: 'card'
-  showSkill: 'hidden'
-  showCertification: 'hidden'
-  showBadge: 'hidden'
-  showSuperBadge: 'hidden'
-  showEventBadge: 'hidden'
-  showStamp: 'hidden'
-  showCertificationLatest: 'hidden'
-  showBadgeLatest: 'hidden'
-  showSuperBadgeLatest: 'hidden'
-  showEventBadgeLatest: 'hidden'
-  showStampLatest: 'hidden'
+  show-skill: 'hidden'
+  show-certification: 'hidden'
+  show-badge: 'hidden'
+  show-superbadge: 'hidden'
+  show-event-badge: 'hidden'
+  show-stamp: 'hidden'
+  show-certification-latest: 'hidden'
+  show-badge-latest: 'hidden'
+  show-superbadge-latest: 'hidden'
+  show-event-badge-latest: 'hidden'
+  show-stamp-latest: 'hidden'
 ```
 
 | Card on Light Theme                                                    | Card on Dark Theme                                                     |
@@ -76,17 +76,17 @@ with:
 with:
   trailhead-username: th-username
   display-type: 'card'
-  showSkill: 'hidden'
-  showCertification: 'detail'
-  showBadge: 'hidden'
-  showSuperBadge: 'hidden'
-  showEventBadge: 'hidden'
-  showStamp: 'hidden'
-  showCertificationLatest: 'visible'
-  showBadgeLatest: 'hidden'
-  showSuperBadgeLatest: 'hidden'
-  showEventBadgeLatest: 'hidden'
-  showStampLatest: 'hidden'
+  show-skill: 'hidden'
+  show-certification: 'detail'
+  show-badge: 'hidden'
+  show-superbadge: 'hidden'
+  show-event-badge: 'hidden'
+  show-stamp: 'hidden'
+  show-certification-latest: 'visible'
+  show-badge-latest: 'hidden'
+  show-superbadge-latest: 'hidden'
+  show-event-badge-latest: 'hidden'
+  show-stamp-latest: 'hidden'
 ```
 
 | Card on Light Theme                                                  | Card on Dark Theme                                                   |
@@ -101,18 +101,18 @@ with:
 with:
   trailhead-username: th-username
   display-type: 'card'
-  showSkillNumber: 10
-  showSkill: 'visible'
-  showCertification: 'number'
-  showBadge: 'number'
-  showSuperBadge: 'number'
-  showEventBadge: 'number'
-  showStamp: 'number'
-  showCertificationLatest: 'hidden'
-  showBadgeLatest: 'hidden'
-  showSuperBadgeLatest: 'hidden'
-  showEventBadgeLatest: 'hidden'
-  showStampLatest: 'hidden'
+  show-skill-number: 10
+  show-skill: 'visible'
+  show-certification: 'number'
+  show-badge: 'number'
+  show-superbadge: 'number'
+  show-event-badge: 'number'
+  show-stamp: 'number'
+  show-certification-latest: 'hidden'
+  show-badge-latest: 'hidden'
+  show-superbadge-latest: 'hidden'
+  show-event-badge-latest: 'hidden'
+  show-stamp-latest: 'hidden'
 ```
 
 | Card on Light Theme                                                    | Card on Dark Theme                                                     |
@@ -127,17 +127,17 @@ with:
 with:
   trailhead-username: th-username
   display-type: 'card'
-  showSkill: 'visible'
-  showCertification: 'detail'
-  showBadge: 'detail'
-  showSuperBadge: 'detail'
-  showEventBadge: 'detail'
-  showStamp: 'detail'
-  showCertificationLatest: 'hidden'
-  showBadgeLatest: 'hidden'
-  showSuperBadgeLatest: 'hidden'
-  showEventBadgeLatest: 'hidden'
-  showStampLatest: 'hidden'
+  show-skill: 'visible'
+  show-certification: 'detail'
+  show-badge: 'detail'
+  show-superbadge: 'detail'
+  show-event-badge: 'detail'
+  show-stamp: 'detail'
+  show-certification-latest: 'hidden'
+  show-badge-latest: 'hidden'
+  show-superbadge-latest: 'hidden'
+  show-event-badge-latest: 'hidden'
+  show-stamp-latest: 'hidden'
 ```
 
 | Card on Light Theme                                                     | Card on Dark Theme                                                      |
@@ -152,20 +152,20 @@ with:
 with:
   trailhead-username: th-username
   display-type: 'card'
-  darkStyle: 'dark'
-  showSkillNumber: 3
-  showSkillTheme: 'olympic'
-  showSkill: 'visible'
-  showCertification: 'detail'
-  showBadge: 'icon'
-  showSuperBadge: 'icon'
-  showEventBadge: 'icon'
-  showStamp: 'icon'
-  showCertificationLatest: 'hidden'
-  showBadgeLatest: 'hidden'
-  showSuperBadgeLatest: 'hidden'
-  showEventBadgeLatest: 'hidden'
-  showStampLatest: 'hidden'
+  dark-style: 'dark'
+  show-skill-number: 3
+  show-skill-theme: 'olympic'
+  show-skill: 'visible'
+  show-certification: 'detail'
+  show-badge: 'icon'
+  show-superbadge: 'icon'
+  show-event-badge: 'icon'
+  show-stamp: 'icon'
+  show-certification-latest: 'hidden'
+  show-badge-latest: 'hidden'
+  show-superbadge-latest: 'hidden'
+  show-event-badge-latest: 'hidden'
+  show-stamp-latest: 'hidden'
 ```
 
 | Card on Light Theme                                              | Card on Dark Theme                                               |
@@ -180,20 +180,20 @@ with:
 with:
   trailhead-username: th-username
   display-type: 'card'
-  darkStyle: 'high-contrast'
-  showSkillNumber: 6
-  showSkillTheme: 'halloween'
-  showSkill: 'visible'
-  showCertification: 'detail'
-  showBadge: 'hidden'
-  showSuperBadge: 'icon'
-  showEventBadge: 'hidden'
-  showStamp: 'icon'
-  showCertificationLatest: 'hidden'
-  showBadgeLatest: 'hidden'
-  showSuperBadgeLatest: 'hidden'
-  showEventBadgeLatest: 'hidden'
-  showStampLatest: 'hidden'
+  dark-style: 'high-contrast'
+  show-skill-number: 6
+  show-skill-theme: 'halloween'
+  show-skill: 'visible'
+  show-certification: 'detail'
+  show-badge: 'hidden'
+  show-superbadge: 'icon'
+  show-event-badge: 'hidden'
+  show-stamp: 'icon'
+  show-certification-latest: 'hidden'
+  show-badge-latest: 'hidden'
+  show-superbadge-latest: 'hidden'
+  show-event-badge-latest: 'hidden'
+  show-stamp-latest: 'hidden'
 ```
 
 | Card on Light Theme                                                  | Card on Dark Theme                                                   |
@@ -208,18 +208,18 @@ with:
 with:
   trailhead-username: th-username
   display-type: 'card'
-  showSkillTheme: 'winter'
-  showSkill: 'visible'
-  showCertification: 'detail'
-  showBadge: 'hidden'
-  showSuperBadge: 'icon'
-  showEventBadge: 'icon'
-  showStamp: 'icon'
-  showCertificationLatest: 'visible'
-  showBadgeLatest: 'visible'
-  showSuperBadgeLatest: 'visible'
-  showEventBadgeLatest: 'visible'
-  showStampLatest: 'visible'
+  show-skill-theme: 'winter'
+  show-skill: 'visible'
+  show-certification: 'detail'
+  show-badge: 'hidden'
+  show-superbadge: 'icon'
+  show-event-badge: 'icon'
+  show-stamp: 'icon'
+  show-certification-latest: 'visible'
+  show-badge-latest: 'visible'
+  show-superbadge-latest: 'visible'
+  show-event-badge-latest: 'visible'
+  show-stamp-latest: 'visible'
 ```
 
 | Card on Light Theme                                                      | Card on Dark Theme                                                       |

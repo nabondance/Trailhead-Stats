@@ -22,9 +22,22 @@ welcome your pull requests:
 1. Fork the repository and create your branch from `main`.
 1. If you've added code that should be tested, add tests.
 1. If you've changed commands, update the documentation.
-1. Ensure the test suite passes.
-1. Make sure your code lints.
+1. Run the [check](#set-up-and-check) and make sure it passes.
 1. Issue that pull request!
+
+## Set up and check
+
+You need Node 24 and [pnpm](https://pnpm.io). Use `pnpm`, not `npm` or `yarn`.
+
+```bash
+pnpm install
+bash scripts/agent/verify.sh
+```
+
+The script checks the format, the lint, the tests, the inputs contract and the
+build. It must end with `Verify: PASS`.
+
+Never commit `dist/`. It is built in the release pull request.
 
 ## Any contributions you make will be under the [MIT License](LICENSE)
 
@@ -90,6 +103,13 @@ Common type:
 `feat, fix, docs, ci, style, refactor, perf, test, build, chore, revert`
 
 Common scope: `core, deps, ui, config, release, util, auth`
+
+Commit messages drive the releases and the changelog:
+
+- `fix:` gives a patch release.
+- `feat:` gives a minor release.
+- A `!` after the type or scope, or a `BREAKING CHANGE:` footer, gives a major
+  release.
 
 ## License
 

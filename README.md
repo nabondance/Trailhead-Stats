@@ -28,17 +28,23 @@ If you're lost, follow the [quickstart documentation](./QUICKSTART.md).
 
 ### GitHub Action
 
-To use this action in your workflow, add the following step:
+To use this action in your workflow, check out your repository, then add the
+action. The job needs `contents: write` to commit:
 
 ```yaml
-- uses: nabondance/trailhead-stats@v2
-  permissions:
-    contents: write
-  with:
-    trailhead-username: 'your_trailhead_username'
-    display-type: 'card' # Optional
-    display-file: 'README.md' # Optional
-    file-format: 'md' # Optional
+jobs:
+  update-stats:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: nabondance/trailhead-stats@v3
+        with:
+          trailhead-username: 'your_trailhead_username'
+          display-type: 'card' # Optional
+          display-file: 'README.md' # Optional
+          file-format: 'md' # Optional
 ```
 
 This will fetch your Trailhead stats and display them in the specified format.
@@ -79,7 +85,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - uses: nabondance/trailhead-stats@v2
+      - uses: nabondance/trailhead-stats@v3
         with:
           trailhead-username: 'your_trailhead_username'
           display-type: 'card'
@@ -297,7 +303,8 @@ Theses features doesn't require any configuration, they are fully automatic
 
 - Card is displayed inside the file selected by `display-file`, with the correct
   format set by `file-format`.
-- Clicking on the card will redirect to the trailhead profile.
+- With `file-format: html`, clicking on the card redirects to the Trailhead
+  profile.
 - The card won't display empty blocs (Certifications, Superbadges, Stamps).
 - The Card will be displayed on light or dark theme based on the GitHub theme of
   the user.
@@ -306,16 +313,15 @@ Theses features doesn't require any configuration, they are fully automatic
 
 ### Card browser
 
-From v3, the card is rendered by a headless Chrome or Chromium found on the
-runner. On `ubuntu-latest` there is nothing to set up. The action uses the first
-of:
+The card is rendered by a headless Chrome or Chromium found on the runner. On
+`ubuntu-latest` there is nothing to set up. The action uses the first of:
 
 1. the `PUPPETEER_EXECUTABLE_PATH` environment variable,
 2. the `CHROME_PATH` environment variable,
 3. the first existing usual install path: `/usr/bin/chromium-browser`,
    `/usr/bin/chromium`, `/usr/bin/google-chrome`,
-   `/usr/bin/google-chrome-stable`, then the default macOS and Windows Chrome
-   locations.
+   `/usr/bin/google-chrome-stable`, then the default macOS (Chrome or Homebrew
+   Chromium) and Windows Chrome locations.
 
 A variable pointing at a missing file, a folder or a non-executable file is
 skipped. If no browser is found, the step fails with the list of paths tried. On
@@ -339,21 +345,21 @@ There are countless permutations possible.
 
 ## Versions
 
-Pin a
+The current major version is v3. Pin a
 [released version](https://github.com/nabondance/Trailhead-Stats/releases). The
 major version tag gets all new features and fixes of that major. Breaking
 changes only come in a new major version.
 
-`uses: nabondance/trailhead-stats@v2`
+`uses: nabondance/trailhead-stats@v3`
 
 If you want a specific version, you can specify it:
 
-`uses: nabondance/trailhead-stats@v2.0.0`
+`uses: nabondance/trailhead-stats@v3.0.0`
+
+Coming from v2? Follow the [migration guide](docs/migration-v3.md).
 
 `@main` is not supported. It can change at any time, and its build is only
 updated at release time, so it may not match the code or this README.
-
-v3 is coming. It will ship with a migration guide from v2.
 
 ## How it Works
 
