@@ -13,6 +13,7 @@ import { launchBrowser, renderCardPng } from '../agent/lib/card-render.js'
 import { fetchLiveStats } from '../agent/lib/live-stats.js'
 import { displayStats, prepareData } from '../../src/displayStats.js'
 import { generateHtmlContent } from '../../src/card/html.js'
+import { artDrawer } from '../../src/card/backgrounds/index.js'
 import {
   PROFILES,
   SCENARIOS,
@@ -71,7 +72,8 @@ async function renderScenario(browser, scenario, outDir, stats) {
   assertClean(`${scenario.id} card`, html)
   const file = path.join(outDir, pngName(scenario))
   const card = await renderCardPng(browser, html, file, {
-    timeout: SET_CONTENT_TIMEOUT_MS
+    timeout: SET_CONTENT_TIMEOUT_MS,
+    drawArt: artDrawer(data, inputs, scenario.theme)
   })
   return {
     ...card,

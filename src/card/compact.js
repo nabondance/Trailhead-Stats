@@ -134,7 +134,14 @@ function skillsLine(data, inputs, styleTheme) {
   )
   const skills = topSkills(complete, NUMBER_SKILLS)
   if (skills.length === 0) return ''
-  const bars = skillBars(skills, inputs, styleTheme, 260, CONTENT_WIDTH)
+  const bars = skillBars(
+    skills,
+    inputs,
+    styleTheme,
+    data.rank,
+    260,
+    CONTENT_WIDTH
+  )
   return `
                         <div class="compact-line">${figure(`Top ${skills.length}`, `Skill${skills.length > 1 ? 's' : ''}`)}
                           <div class="skills-bar-chart">${bars}</div>

@@ -10,7 +10,14 @@ function skillsSection(data, inputs, styleTheme) {
     // Generate the HTML for the skills bar chart
     skillsBarChartHtml = `<h2>Top ${numberTopSkills?.toLocaleString('fr')} Skill${numberTopSkills > 1 ? 's' : ''}:</h2>`
     skillsBarChartHtml += '<div class="skills-bar-chart">'
-    skillsBarChartHtml += skillBars(skills, inputs, styleTheme, 200, 800)
+    skillsBarChartHtml += skillBars(
+      skills,
+      inputs,
+      styleTheme,
+      data.rank,
+      200,
+      800
+    )
     skillsBarChartHtml += '</div>'
   }
 
@@ -23,7 +30,7 @@ function topSkills(skills, number) {
 }
 
 // One bar per skill, between minWidth and maxWidth pixels.
-function skillBars(skills, inputs, styleTheme, minWidth, maxWidth) {
+function skillBars(skills, inputs, styleTheme, rank, minWidth, maxWidth) {
   // Find the maximum and minimum skill points
   const maxSkillPoints = Math.max(...skills.map(skill => skill.points))
   const minSkillPoints = Math.min(...skills.map(skill => skill.points))
@@ -37,7 +44,7 @@ function skillBars(skills, inputs, styleTheme, minWidth, maxWidth) {
   const logRange = logMax - logMin
 
   // Get the skill color map
-  const skillColorsMap = getSkillColorMap(styleTheme, inputs)
+  const skillColorsMap = getSkillColorMap(styleTheme, inputs, rank)
 
   return skills
     .map(skill => {

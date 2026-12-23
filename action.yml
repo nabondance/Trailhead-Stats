@@ -32,7 +32,9 @@ inputs:
     required: false
     default: 'dimmed'
   card-background:
-    description: 'Background of both cards: theme|transparent'
+    description:
+      'Background of both cards:
+      theme|transparent|topographic|mountains|night-sky'
     required: false
     default: 'theme'
   card-layout:
@@ -84,7 +86,7 @@ inputs:
     default: '5'
   show-skill-theme:
     description:
-      'Skill color theme : default|olympic|halloween|winter|spring|summer'
+      'Skill color theme : default|olympic|halloween|winter|spring|summer|rank'
     required: false
     default: 'default'
   show-skill-custom-color-high:

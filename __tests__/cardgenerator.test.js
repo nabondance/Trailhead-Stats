@@ -238,6 +238,53 @@ describe('cardGenerator Tests', () => {
       expect(calls).toEqual(['disableJs', 'intercept', 'setContent'])
     })
 
+    it('draws a generative background at the height of the card', async () => {
+      const calls = []
+      const track = (name, result = null) =>
+        vi.fn().mockImplementation(async () => {
+          calls.push(name)
+          return result
+        })
+      const $eval = track('art')
+      const screenshot = track('screenshot')
+      puppeteer.launch.mockResolvedValueOnce({
+        newPage: vi.fn().mockResolvedValue({
+          setJavaScriptEnabled: vi.fn(),
+          setRequestInterception: vi.fn(),
+          on: vi.fn(),
+          setViewport: track('viewport'),
+          setContent: track('setContent'),
+          waitForNetworkIdle: track('idle'),
+          $eval,
+          $: vi.fn().mockResolvedValue({
+            boundingBox: track('measure', { width: 840, height: 1234.5 }),
+            screenshot
+          })
+        }),
+        close: vi.fn()
+      })
+
+      const inputs = { ...fixtureInputs, cardBackground: 'mountains' }
+      await generateCard(prepareData(...fullProfile()), inputs, 'light')
+
+      expect(calls).toEqual([
+        'setContent',
+        'viewport',
+        'measure',
+        'art',
+        'idle',
+        'screenshot'
+      ])
+      const [selector, fill, css] = $eval.mock.calls[0]
+      expect(selector).toBe('#card-art')
+      expect(css).toContain("width='840' height='1235'")
+      const style = {
+        ownerDocument: { body: { getBoundingClientRect: vi.fn() } }
+      }
+      fill(style, css)
+      expect(style.textContent).toBe(css)
+    })
+
     it('only lets allowed images through', async () => {
       const on = vi.fn()
       puppeteer.launch.mockResolvedValueOnce({

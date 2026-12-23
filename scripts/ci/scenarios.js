@@ -8,6 +8,7 @@ import {
   stampsProfile,
   climbingProfile,
   busyProfile,
+  generativeProfile,
   hostileProfile
 } from '../../__tests__/fixtures/trailhead.js'
 
@@ -18,6 +19,7 @@ const PROFILES = {
   stamps: stampsProfile,
   climbing: climbingProfile,
   busy: busyProfile,
+  generative: generativeProfile,
   hostile: hostileProfile
 }
 
@@ -175,6 +177,30 @@ const SCENARIOS = [
       'certification-sort': 'newest'
     }
   },
+  ...[
+    ['topographic', 'dimmed', { 'show-skill-theme': 'rank' }],
+    ['mountains', 'dark', {}],
+    ['night-sky', 'high-contrast', {}]
+  ].flatMap(([style, darkStyle, inputs]) => [
+    {
+      id: `background-${style}-light`,
+      title: `Generative background (${style}), light`,
+      profile: 'generative',
+      theme: 'light',
+      inputs: { 'card-background': style, ...inputs }
+    },
+    {
+      id: `background-${style}-dark`,
+      title: `Generative background (${style}), dark (${darkStyle})`,
+      profile: 'generative',
+      theme: 'dark',
+      inputs: {
+        'card-background': style,
+        'dark-style': darkStyle,
+        ...inputs
+      }
+    }
+  ]),
   {
     id: 'limit-icons',
     title: 'Icon limits with a +X tile',
@@ -209,6 +235,17 @@ const SCENARIOS = [
       'card-layout': 'compact',
       'certification-expired': 'dimmed',
       'certification-retired': 'dimmed'
+    }
+  },
+  {
+    id: 'compact-background',
+    title: 'Compact layout on a generative background, dark',
+    profile: 'busy',
+    theme: 'dark',
+    inputs: {
+      'card-layout': 'compact',
+      'card-background': 'topographic',
+      'show-skill-theme': 'rank'
     }
   },
   {

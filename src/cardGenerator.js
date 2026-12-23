@@ -4,6 +4,7 @@ import path from 'path'
 import crypto from 'crypto'
 import { resolveBrowserPath } from './browserPath.js'
 import { generateHtmlContent } from './card/html.js'
+import { ART_STYLE_ID, artDrawer } from './card/backgrounds/index.js'
 
 const CARD_THEMES = ['light', 'dark']
 
@@ -69,6 +70,23 @@ function cardFiles(cardPath) {
   return CARD_THEMES.map(theme => cardFilePath(cardPath, theme))
 }
 
+// Draws a generative background at the exact height of the card, once the card is
+// laid out. `drawArt` comes from artDrawer: without it, nothing changes.
+async function addArt(page, card, drawArt) {
+  if (!drawArt) return
+  const { height } = await card.boundingBox()
+  await page.$eval(
+    `#${ART_STYLE_ID}`,
+    (style, content) => {
+      style.textContent = content
+      // Reading the layout starts loading the image, so the wait below sees it.
+      style.ownerDocument.body.getBoundingClientRect()
+    },
+    drawArt(height)
+  )
+  await page.waitForNetworkIdle({ idleTime: 500, timeout: 90000 })
+}
+
 async function generateCard(dataToFormat, inputs, styleTheme) {
   const cardFullPath = cardFilePath(inputs.cardPath, styleTheme)
   const htmlContent = generateHtmlContent(dataToFormat, inputs, styleTheme)
@@ -82,13 +100,17 @@ async function generateCard(dataToFormat, inputs, styleTheme) {
   core.debug('SHA-256 Hash:', hashHtml(htmlContent))
 
   // Create the card as a PNG image
-  await createCardAsPng(htmlContent, cardFullPath)
+  await createCardAsPng(
+    htmlContent,
+    cardFullPath,
+    artDrawer(dataToFormat, inputs, styleTheme)
+  )
 
   // Return the full path of the generated PNG file
   return cardFullPath
 }
 
-async function createCardAsPng(htmlContent, outputPath) {
+async function createCardAsPng(htmlContent, outputPath, drawArt) {
   // Debug
   core.debug('HTML content:', htmlContent)
   core.debug('Output path:', outputPath)
@@ -138,6 +160,7 @@ async function createCardAsPng(htmlContent, outputPath) {
     const cardSelector = '.card'
     const card = await page.$(cardSelector)
     if (!card) throw new Error(`${cardSelector} not found in the card HTML`)
+    await addArt(page, card, drawArt)
     // Scrolling into view waits on a page script, and scripts are disabled.
     // The page background is transparent and omitted, so the card's rounded
     // corners stay transparent in the PNG.
@@ -158,6 +181,7 @@ function hashHtml(htmlContent) {
 
 export {
   CARD_THEMES,
+  addArt,
   cardFilePath,
   cardFiles,
   generateCard,

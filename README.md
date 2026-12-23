@@ -111,21 +111,21 @@ daily. It is also available as a file to copy:
 
 ## Inputs
 
-| Input Name           | Kind       | Description                                                                                          | Default                            |
-| -------------------- | ---------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `trailhead-username` | Required   | The username on Trailhead.                                                                           |                                    |
-| `display-file`       | Config     | The file to update for displaying the Trailhead stats.                                               | `README.md`                        |
-| `file-format`        | Config     | Format of the file. Options: `md`, `html`.                                                           | `md`                               |
-| `card-path`          | Config     | Folder path to save the card                                                                         | `images`                           |
-| `display-type`       | Preference | The type of display output. Options: `text`, `card`, `output`.                                       | `text`                             |
-| `dark-style`         | Preference | The kind of dark theme. Options: `dimmed`, `dark`, `high-contrast`                                   | `dimmed`                           |
-| `card-background`    | Preference | The background of both cards. Options: `theme`, `transparent`. See Card theme.                       | `theme`                            |
-| `card-layout`        | Preference | The layout of both cards. Options: `full`, `compact`. See Compact layout.                            | `full`                             |
-| `show-*`             | Preference | On a card, customize the element. See Card Display customization.                                    |                                    |
-| `commit`             | Config     | Commit and push the updated file. `false` updates it in the workspace only.                          | `true`                             |
-| `token`              | Config     | Token used to push. Empty uses the `actions/checkout` credentials; set a PAT for a protected branch. |                                    |
-| `commit-message`     | Config     | Message of the commit. `{file}` is replaced with the display file path. See Commit message.          | `Update Trailhead Stats in {file}` |
-| `branch`             | Config     | Existing branch to commit to, instead of the checked out one. See Writing to another branch.         |                                    |
+| Input Name           | Kind       | Description                                                                                                             | Default                            |
+| -------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `trailhead-username` | Required   | The username on Trailhead.                                                                                              |                                    |
+| `display-file`       | Config     | The file to update for displaying the Trailhead stats.                                                                  | `README.md`                        |
+| `file-format`        | Config     | Format of the file. Options: `md`, `html`.                                                                              | `md`                               |
+| `card-path`          | Config     | Folder path to save the card                                                                                            | `images`                           |
+| `display-type`       | Preference | The type of display output. Options: `text`, `card`, `output`.                                                          | `text`                             |
+| `dark-style`         | Preference | The kind of dark theme. Options: `dimmed`, `dark`, `high-contrast`                                                      | `dimmed`                           |
+| `card-background`    | Preference | The background of both cards. Options: `theme`, `transparent`, `topographic`, `mountains`, `night-sky`. See Card theme. | `theme`                            |
+| `card-layout`        | Preference | The layout of both cards. Options: `full`, `compact`. See Compact layout.                                               | `full`                             |
+| `show-*`             | Preference | On a card, customize the element. See Card Display customization.                                                       |                                    |
+| `commit`             | Config     | Commit and push the updated file. `false` updates it in the workspace only.                                             | `true`                             |
+| `token`              | Config     | Token used to push. Empty uses the `actions/checkout` credentials; set a PAT for a protected branch.                    |                                    |
+| `commit-message`     | Config     | Message of the commit. `{file}` is replaced with the display file path. See Commit message.                             | `Update Trailhead Stats in {file}` |
+| `branch`             | Config     | Existing branch to commit to, instead of the checked out one. See Writing to another branch.                            |                                    |
 
 ### Commit message
 
@@ -431,6 +431,32 @@ through:
   transparent light card is not readable on a dark page, and the other way
   around.
 
+#### Generative Backgrounds
+
+Set `card-background` to `topographic`, `mountains` or `night-sky` to draw a
+background from your profile. It is unique to your username, and it changes as
+you earn more:
+
+| Background    | Light                                                                                                       | Dark                                                                                                      |
+| ------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `topographic` | <img src="images/readme/background-topographic-light.png" alt="topographic background, light" width="300"/> | <img src="images/readme/background-topographic-dark.png" alt="topographic background, dark" width="300"/> |
+| `mountains`   | <img src="images/readme/background-mountains-light.png" alt="mountains background, light" width="300"/>     | <img src="images/readme/background-mountains-dark.png" alt="mountains background, dark" width="300"/>     |
+| `night-sky`   | <img src="images/readme/background-night-sky-light.png" alt="night sky background, light" width="300"/>     | <img src="images/readme/background-night-sky-dark.png" alt="night sky background, dark" width="300"/>     |
+
+| Your profile          | `topographic`             | `mountains`           | `night-sky`     |
+| --------------------- | ------------------------- | --------------------- | --------------- |
+| Rank                  | Colors                    | Colors, mountain size | Colors          |
+| Badges                | Contour lines             | Trees                 | Stars           |
+| Superbadges           | Summits                   | Not drawn             | Brightest stars |
+| Trails                | Paths between the summits | Number of ridges      | Shooting stars  |
+| Active certifications | Colored areas             | Colored crests        | Constellations  |
+
+- Active certifications have one color per product, such as Platform or Sales.
+- On the dark card, the art is drawn over the color set by `dark-style`.
+- Text keeps a halo in the color of the card, so it stays readable.
+- The art is drawn at the exact size of your card, so it never repeats.
+- The images are larger than with a plain background.
+
 #### Skill Themes
 
 You can select the colors of the skills by specifying a theme using the input
@@ -445,6 +471,11 @@ You can select the colors of the skills by specifying a theme using the input
 | `winter`                | <img src="images/readme/skill-theme-winter.png" alt="Skill Theme winter" height="50" width="50"/>         |
 | `spring`                | <img src="images/readme/skill-theme-spring.png" alt="Skill Theme spring" height="50" width="50"/>         |
 | `summer`                | <img src="images/readme/skill-theme-summer.png" alt="Skill Theme summer" height="50" width="50"/>         |
+| `rank`                  | <img src="images/readme/skill-theme-rank.png" alt="Skill Theme rank" height="50" width="50"/>             |
+
+`rank` derives the three colors from your Trailhead rank, for example blue for a
+Ranger and magenta for an All Star Ranger (shown here). White text stays
+readable on every one of them.
 
 ### Card automatism
 

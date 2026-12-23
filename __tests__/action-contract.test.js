@@ -57,7 +57,7 @@ describe('action-contract AI setup guide', () => {
 
   it('reads multi-line descriptions of action.yml', () => {
     expect(action.get('show-skill-theme').description).toContain(
-      'default|olympic|halloween|winter|spring|summer'
+      'default|olympic|halloween|winter|spring|summer|rank'
     )
   })
 
