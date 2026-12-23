@@ -16,11 +16,13 @@ file of the user's repository.
 4. **Never call `run()` locally.** Unless `display-type` is `output` or `commit`
    is `false`, it commits and pushes. Use `bash scripts/agent/smoke.sh`, which
    cannot write.
-5. **Everything ships as v3.0.0.** v2 is frozen, so never propose a v2.x
+5. **New work ships as v3 minor releases.** v3.0.0 is out, so nothing may break
+   v3 users: a new input is opt-in and its default keeps the current output. Ask
+   the owner before any breaking change. v2 is frozen, so never propose a v2.x
    release.
 6. **Track work in the private GitHub Project #1** (owner `nabondance`). Never
-   create repo issues, labels or milestones. Items with `Version` = `v3.0` are
-   the roadmap.
+   create repo issues, labels or milestones. The `Version` field is the roadmap:
+   `v3.1` is next, then `v3.2`. `v3.x` items are not planned yet.
 7. **Commits** follow `type(scope): description`. Common scopes: `core`, `deps`,
    `ui`, `config`, `release`, `util`, `auth`. PRs are squash merged and the PR
    title becomes the commit, so it follows the same format, with a `!` for a
@@ -29,7 +31,9 @@ file of the user's repository.
 ## Releases
 
 `release.yml` keeps a release PR open with the next version, `CHANGELOG.md` and
-a fresh `dist/`, all from the commit types on `main`. **Merging that PR creates
+a fresh `dist/`, all from the commit types on `main`: `feat` gives a minor
+version, `fix` a patch, `!` a major. It takes everything merged so far, so do
+not merge an item planned for a later version early. **Merging that PR creates
 the version tag and a draft release.** Publishing the draft, with the
 Marketplace box ticked, releases it for good and moves the major tag (`v3`,
 `major-tag.yml`). Leave both steps to the owner. Never edit `CHANGELOG.md`, the
@@ -70,7 +74,7 @@ release PR.
 - **`action-contract`**: check `action.yml`, `actionInputs.js`, README and
   `docs/ai-setup.md` agree
 - **`trailhead-api`**: endpoints, queries, and how to debug API responses
-- **`v3-next`**: take the next `Version: v3.0` item through to a draft PR
+- **`v3-next`**: take the next roadmap item through to a draft PR
 - **`cold-review [pr]`**: zero-context review by the `code-goldfish` agent
 - **`full-review [pr]`**: cold, full-context and security reviews, merged
 
