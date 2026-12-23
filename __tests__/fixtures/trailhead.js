@@ -166,8 +166,7 @@ const fixtureInputs = {
   fileFormat: 'md',
   cardPath: 'images',
   darkStyle: 'dimmed',
-  outputOnly: 'true',
-  noCommit: 'true',
+  commit: false,
   showSkill: 'visible',
   showSkillNumber: 5,
   showSkillTheme: 'default',
@@ -186,4 +185,4 @@ const fixtureInputs = {
   showStampLatest: 'visible'
 }
 
-module.exports = { fixtureInputs, fullProfile, emptyProfile, hostileProfile }
+export { fixtureInputs, fullProfile, emptyProfile, hostileProfile }

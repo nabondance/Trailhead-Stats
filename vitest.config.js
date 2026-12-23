@@ -1,0 +1,17 @@
+import { configDefaults, defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  test: {
+    reporters: ['verbose'],
+    clearMocks: true,
+    environment: 'node',
+    include: ['**/*.test.js'],
+    exclude: [...configDefaults.exclude, '**/dist/**', '.claude/worktrees/**'],
+    coverage: {
+      enabled: true,
+      provider: 'v8',
+      include: ['src/**'],
+      reporter: ['json-summary', 'text', 'lcov']
+    }
+  }
+})

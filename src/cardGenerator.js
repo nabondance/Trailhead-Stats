@@ -1,14 +1,14 @@
-const core = require('@actions/core')
-const puppeteer = require('puppeteer-core')
-const path = require('path')
-const crypto = require('crypto')
-const {
+import * as core from '@actions/core'
+import puppeteer from 'puppeteer-core'
+import path from 'path'
+import crypto from 'crypto'
+import {
   generateCss,
   getSkillColorMap,
   getSkillBackgroundColor
-} = require('./cardCss')
-const { escapeHtml } = require('./escape')
-const { resolveBrowserPath } = require('./browserPath')
+} from './cardCss.js'
+import { escapeHtml } from './escape.js'
+import { resolveBrowserPath } from './browserPath.js'
 
 const CARD_THEMES = ['light', 'dark']
 
@@ -163,8 +163,8 @@ function generateHtmlContent(data, inputs, styleTheme) {
   // Generate the skills bar chart HTML
   let skillsBarChartHtml = ``
   if (inputs.showSkill == 'visible' && data.skillPointsDetails) {
-    // Ensure skills are sorted by points in descending order
-    const sortedSkills = data.skillPointsDetails.sort(
+    // Sort a copy by points, descending: the stats output reads the same data
+    const sortedSkills = [...data.skillPointsDetails].sort(
       (a, b) => b.points - a.points
     )
 
@@ -440,7 +440,7 @@ function hashHtml(htmlContent) {
   return crypto.createHash('sha256').update(htmlContent).digest('hex')
 }
 
-module.exports = {
+export {
   CARD_THEMES,
   cardFilePath,
   cardFiles,

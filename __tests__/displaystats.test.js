@@ -1,17 +1,18 @@
-const { displayStats } = require('./../src/displayStats')
-const cardGenerator = require('.././src/cardGenerator')
-const core = require('@actions/core')
-const fs = require('fs')
-const os = require('os')
-const path = require('path')
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { displayStats, prepareData } from '../src/displayStats.js'
+import * as cardGenerator from '../src/cardGenerator.js'
+import * as core from '@actions/core'
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
 
-jest.mock('@actions/core')
-jest.mock('puppeteer-core', () => ({}))
+vi.mock('@actions/core')
+vi.mock('puppeteer-core', () => ({ default: {} }))
 
 // Mock generateCard function
-jest.mock('../src/cardGenerator', () => ({
-  ...jest.requireActual('../src/cardGenerator'),
-  generateCard: jest.fn()
+vi.mock('../src/cardGenerator.js', async importOriginal => ({
+  ...(await importOriginal()),
+  generateCard: vi.fn()
 }))
 
 // Cards are written into a throwaway workspace. The generateCard stub writes
@@ -21,6 +22,10 @@ const writeCard = async (_data, inputs, theme) => {
   fs.writeFileSync(file, `${theme} png`)
   return file
 }
+
+// Prepares the raw responses and renders them, as run() does.
+const render = async (inputs, ...responses) =>
+  displayStats(inputs, prepareData(...responses))
 
 describe('displayStats Function', () => {
   const savedWorkspace = process.env.GITHUB_WORKSPACE
@@ -33,7 +38,7 @@ describe('displayStats Function', () => {
   })
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     fs.rmSync(workspace, { recursive: true, force: true })
     if (savedWorkspace === undefined) delete process.env.GITHUB_WORKSPACE
     else process.env.GITHUB_WORKSPACE = savedWorkspace
@@ -247,14 +252,13 @@ describe('displayStats Function', () => {
       fileFormat: 'md',
       cardPath: 'images',
       showSkillNumber: 123,
-      outputOnly: 'false',
-      noCommit: false
+      commit: false
     }
   })
 
   it('should throw when stats are null, as the API sometimes returns', async () => {
     await expect(
-      displayStats(
+      render(
         mockInputs,
         { data: { profile: { trailheadStats: null } } },
         mockTrailheadBadgesData,
@@ -269,7 +273,7 @@ describe('displayStats Function', () => {
 
   it('should name every missing collection', async () => {
     await expect(
-      displayStats(
+      render(
         mockInputs,
         mockTrailheadRankData,
         undefined,
@@ -287,7 +291,7 @@ describe('displayStats Function', () => {
       new Error('Navigation timeout of 30000 ms exceeded')
     )
     await expect(
-      displayStats(
+      render(
         { ...mockInputs, displayType: 'card' },
         mockTrailheadRankData,
         mockTrailheadBadgesData,
@@ -304,7 +308,7 @@ describe('displayStats Function', () => {
 
   it('should throw when nothing is rendered', async () => {
     await expect(
-      displayStats(
+      render(
         { ...mockInputs, displayType: 'card', fileFormat: 'pdf' },
         mockTrailheadRankData,
         mockTrailheadBadgesData,
@@ -322,7 +326,7 @@ describe('displayStats Function', () => {
     const mockEmptyData = { data: { profile: {} } }
 
     await expect(
-      displayStats(
+      render(
         mockInputs,
         undefined, // thRank
         mockTrailheadBadgesData, // thBadges
@@ -342,7 +346,7 @@ describe('displayStats Function', () => {
     mockInputs.fileFormat = 'html'
 
     await expect(
-      displayStats(
+      render(
         mockInputs,
         undefined, // thRank
         mockTrailheadBadgesData, // thBadges
@@ -362,7 +366,7 @@ describe('displayStats Function', () => {
     mockInputs.fileFormat = 'card'
 
     await expect(
-      displayStats(
+      render(
         mockInputs,
         undefined, // thRank
         mockTrailheadBadgesData, // thBadges
@@ -382,7 +386,7 @@ describe('displayStats Function', () => {
     mockInputs.displayType = 'badType'
 
     await expect(
-      displayStats(
+      render(
         mockInputs,
         mockTrailheadRankData, // thRank
         mockTrailheadBadgesData, // thBadges
@@ -399,7 +403,7 @@ describe('displayStats Function', () => {
     // Mock other data as empty or minimal for this test
     const mockEmptyData = { data: { profile: {} } }
 
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -417,7 +421,7 @@ describe('displayStats Function', () => {
   })
 
   it('should correctly format and display badge stats', async () => {
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -432,7 +436,7 @@ describe('displayStats Function', () => {
   })
 
   it('should correctly format and display superbadge stats', async () => {
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -447,7 +451,7 @@ describe('displayStats Function', () => {
   })
 
   it('should correctly format and display event badge stats', async () => {
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -462,7 +466,7 @@ describe('displayStats Function', () => {
   })
 
   it('should correctly format and display certification stats', async () => {
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -477,7 +481,7 @@ describe('displayStats Function', () => {
   })
 
   it('should correctly format and display skill stats', async () => {
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -492,7 +496,7 @@ describe('displayStats Function', () => {
   })
 
   it('should correctly format and display earned stamps stats', async () => {
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -506,28 +510,8 @@ describe('displayStats Function', () => {
     expect(result).toContain(`Dreamforce '24`)
   })
 
-  it('should correctly format and display as output', async () => {
-    mockInputs.displayType = 'output'
-
-    const result = await displayStats(
-      mockInputs,
-      mockTrailheadRankData, // thRank
-      mockTrailheadBadgesData, // thBadges
-      mockTrailheadSuperBadgesData, // thSuperBadges
-      mockTrailheadEventBadgesData, // thEventBadges
-      mockTrailheadCertifsData, // thCertifs
-      mockTrailheadSkillsData, // thSkills
-      mockTrailheadEarnedStampsData // thEarnedStamps
-    )
-
-    expect(result.nbBadges).toBe(480)
-  })
-
-  it('should count the fetched stamps and expose the latest one', async () => {
-    mockInputs.displayType = 'output'
-
-    const result = await displayStats(
-      mockInputs,
+  it('should count the fetched stamps and expose the latest one', () => {
+    const result = prepareData(
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
       mockTrailheadSuperBadgesData, // thSuperBadges
@@ -553,7 +537,7 @@ describe('displayStats Function', () => {
       }
     ]
 
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -582,7 +566,7 @@ describe('displayStats Function', () => {
       }
     ]
 
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -600,8 +584,7 @@ describe('displayStats Function', () => {
     )
   })
 
-  it('should not let an unparseable date hide the latest stamp', async () => {
-    mockInputs.displayType = 'output'
+  it('should not let an unparseable date hide the latest stamp', () => {
     const stamp = (name, eventDate) => ({ node: { name, eventDate } })
     const edges = [
       stamp('No date', 'not-a-date'),
@@ -609,8 +592,7 @@ describe('displayStats Function', () => {
       stamp('Newest', '2025-01-01T00:00:00.000Z')
     ]
 
-    const result = await displayStats(
-      mockInputs,
+    const result = prepareData(
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
       mockTrailheadSuperBadgesData, // thSuperBadges
@@ -632,7 +614,7 @@ describe('displayStats Function', () => {
   it('should correctly format and display as text md', async () => {
     mockInputs.fileFormat = 'md'
 
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -649,7 +631,7 @@ describe('displayStats Function', () => {
   it('should correctly format and display as text html', async () => {
     mockInputs.fileFormat = 'html'
 
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -668,7 +650,7 @@ describe('displayStats Function', () => {
     mockInputs.displayType = 'card'
     mockInputs.fileFormat = 'md'
 
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -697,7 +679,7 @@ describe('displayStats Function', () => {
     mockInputs.fileFormat = 'html'
     mockInputs.cardPath = cardPathFolder
 
-    const result = await displayStats(
+    const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank
       mockTrailheadBadgesData, // thBadges
@@ -725,7 +707,7 @@ describe('displayStats Function', () => {
       .mockRejectedValueOnce(new Error('dark render timed out'))
 
     await expect(
-      displayStats(
+      render(
         { ...mockInputs, displayType: 'card', cardPath: 'images' },
         mockTrailheadRankData,
         mockTrailheadBadgesData,
@@ -752,11 +734,7 @@ describe('displayStats Function', () => {
   })
 
   // As read from the action inputs: a run that commits.
-  const committing = () => ({
-    ...mockInputs,
-    outputOnly: 'false',
-    noCommit: 'false'
-  })
+  const committing = () => ({ ...mockInputs, commit: true })
 
   it('checks both cards before replacing either', async () => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'th-outside-'))
@@ -768,7 +746,7 @@ describe('displayStats Function', () => {
     )
 
     await expect(
-      displayStats(
+      render(
         { ...committing(), displayType: 'card', cardPath: 'images' },
         mockTrailheadRankData,
         mockTrailheadBadgesData,
@@ -791,7 +769,7 @@ describe('displayStats Function', () => {
   })
 
   const renderCard = overrides =>
-    displayStats(
+    render(
       { ...mockInputs, displayType: 'card', fileFormat: 'md', ...overrides },
       mockTrailheadRankData,
       mockTrailheadBadgesData,
@@ -804,8 +782,7 @@ describe('displayStats Function', () => {
 
   it('commits relative links for an absolute card-path', async () => {
     const result = await renderCard({
-      outputOnly: 'false',
-      noCommit: 'false',
+      commit: true,
       cardPath: path.join(workspace, 'images')
     })
 
@@ -818,8 +795,7 @@ describe('displayStats Function', () => {
     fs.writeFileSync(path.join(workspace, 'docs', 'README.md'), 'x')
 
     const result = await renderCard({
-      outputOnly: 'false',
-      noCommit: 'false',
+      commit: true,
       displayFile: 'docs/README.md',
       cardPath: path.join(workspace, 'docs', 'images')
     })
@@ -832,8 +808,7 @@ describe('displayStats Function', () => {
     fs.writeFileSync(path.join(workspace, 'docs', 'README.md'), 'x')
 
     const result = await renderCard({
-      outputOnly: 'false',
-      noCommit: 'false',
+      commit: true,
       displayFile: 'docs/README.md',
       cardPath: 'docs/images'
     })
@@ -845,8 +820,7 @@ describe('displayStats Function', () => {
     fs.writeFileSync(path.join(workspace, 'README.md'), 'x')
 
     const result = await renderCard({
-      outputOnly: 'false',
-      noCommit: 'false',
+      commit: true,
       displayFile: 'README.md',
       cardPath: './TS-cards'
     })
@@ -855,12 +829,11 @@ describe('displayStats Function', () => {
     expect(result).toContain('](TS-cards/TScard-dark.png#gh-dark-mode-only)')
   })
 
-  it('writes a relative link with no-commit when the card is in the repository', async () => {
+  it('writes a relative link without a commit when the card is in the repository', async () => {
     fs.writeFileSync(path.join(workspace, 'README.md'), 'x')
 
     const result = await renderCard({
-      outputOnly: 'false',
-      noCommit: 'true',
+      commit: false,
       displayFile: 'README.md',
       cardPath: path.join(workspace, 'images')
     })
@@ -869,13 +842,12 @@ describe('displayStats Function', () => {
     expect(result).not.toContain(workspace)
   })
 
-  it('keeps the given path for a card outside the repository with no-commit', async () => {
+  it('keeps the given path for a card outside the repository without a commit', async () => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'th-artifact-'))
     fs.writeFileSync(path.join(workspace, 'README.md'), 'x')
 
     const result = await renderCard({
-      outputOnly: 'false',
-      noCommit: 'true',
+      commit: false,
       displayFile: 'README.md',
       cardPath: outside
     })
@@ -891,7 +863,7 @@ describe('displayStats Function', () => {
     fs.writeFileSync(path.join(workspace, 'images', 'TScard-light.png'), 'old')
 
     await expect(
-      renderCard({ outputOnly: 'false', noCommit: 'false', cardPath: 'images' })
+      renderCard({ commit: true, cardPath: 'images' })
     ).rejects.toThrow('TScard-dark.png is a directory')
 
     expect(
@@ -910,7 +882,7 @@ describe('displayStats Function', () => {
       .mockResolvedValueOnce(path.join(workspace, 'missing.png'))
 
     await expect(
-      renderCard({ outputOnly: 'false', noCommit: 'false', cardPath: 'images' })
+      renderCard({ commit: true, cardPath: 'images' })
     ).rejects.toThrow('Error generating the card')
 
     expect(fs.readdirSync(path.join(workspace, 'images'))).toEqual([
@@ -934,7 +906,7 @@ describe('displayStats Function', () => {
     )
 
     await expect(
-      renderCard({ outputOnly: 'true', noCommit: 'true', cardPath: 'images' })
+      renderCard({ commit: false, cardPath: 'images' })
     ).rejects.toThrow('card-path must stay inside the repository')
 
     expect(fs.readFileSync(path.join(outside, 'target.png'), 'utf8')).toBe(
@@ -948,7 +920,7 @@ describe('displayStats Function', () => {
     fs.symlinkSync(outside, path.join(workspace, 'images'))
 
     await expect(
-      renderCard({ outputOnly: 'false', noCommit: 'true', cardPath: 'images' })
+      renderCard({ commit: false, cardPath: 'images' })
     ).rejects.toThrow('card-path must stay inside the repository')
 
     expect(fs.readdirSync(outside)).toEqual([])
@@ -964,8 +936,7 @@ describe('displayStats Function', () => {
     )
 
     await renderCard({
-      outputOnly: 'true',
-      noCommit: 'true',
+      commit: false,
       cardPath: 'images'
     })
 
@@ -980,11 +951,10 @@ describe('displayStats Function', () => {
   it('allows a card-path outside the repository when nothing is committed', async () => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'th-artifact-'))
 
-    const result = await displayStats(
+    const result = await render(
       {
         ...mockInputs,
-        outputOnly: 'true',
-        noCommit: 'false',
+        commit: false,
         displayType: 'card',
         fileFormat: 'md',
         cardPath: outside
@@ -1015,7 +985,7 @@ describe('displayStats Function', () => {
     )
 
     await expect(
-      displayStats(
+      render(
         { ...committing(), displayType: 'card', cardPath: 'images' },
         mockTrailheadRankData,
         mockTrailheadBadgesData,

@@ -1,7 +1,7 @@
 // Live read-only run: fetches and renders, never calls updateFile.
-const { loadInputs } = require('./lib/inputs')
-const { findRenderIssues } = require('./lib/render-issues')
-const {
+import { loadInputs } from './lib/inputs.js'
+import { findRenderIssues, findOutputIssues } from './lib/render-issues.js'
+import {
   fetchTrailblazerRankInfo,
   fetchTrailblazerBadgesInfo,
   fetchTrailblazerSuperBadgesInfo,
@@ -9,9 +9,10 @@ const {
   fetchTrailblazerCertifsInfo,
   fetchTrailblazerSkillsInfo,
   fetchTrailblazerEarnedStampsInfo
-} = require('../../src/getStats')
-const { displayStats } = require('../../src/displayStats')
-const { generateHtmlContent } = require('../../src/cardGenerator')
+} from '../../src/getStats.js'
+import { displayStats, prepareData } from '../../src/displayStats.js'
+import { toStatsOutput } from '../../src/statsOutput.js'
+import { generateHtmlContent } from '../../src/cardGenerator.js'
 
 function fail(problems) {
   console.error(`Smoke: FAIL (${problems.length})`)
@@ -49,8 +50,8 @@ function watchFetchFailures() {
 
 async function main() {
   const username = process.argv[2] || 'nabondance'
-  const base = { 'trailhead-username': username, 'output-only': 'true' }
-  const inputs = loadInputs({ ...base, 'no-commit': 'true' })
+  const base = { 'trailhead-username': username, commit: 'false' }
+  const inputs = loadInputs(base)
   const failures = watchFetchFailures()
 
   const rank = await fetchTrailblazerRankInfo(username)
@@ -73,15 +74,11 @@ async function main() {
   ]
   if (failures.length > 0) fail(failures)
 
+  const data = prepareData(...stats)
   const render = (displayType, fileFormat) =>
-    displayStats({ ...inputs, displayType, fileFormat }, ...stats)
+    displayStats({ ...inputs, displayType, fileFormat }, data)
 
-  const data = await render('output', 'md')
-  for (const field of ['rank', 'points', 'nbBadges']) {
-    if (data[field] === undefined || data[field] === null) {
-      problems.push(`data: ${field} is missing`)
-    }
-  }
+  problems.push(...findOutputIssues(toStatsOutput(username, data)))
 
   const outputs = {
     'text/md': await render('text', 'md'),

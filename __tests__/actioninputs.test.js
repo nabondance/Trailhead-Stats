@@ -1,19 +1,21 @@
-jest.mock('@actions/core')
-const core = require('@actions/core')
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+vi.mock('@actions/core')
+import * as core from '@actions/core'
 
-const { ActionInputs } = require('../src/actionInputs')
+import { ActionInputs } from '../src/actionInputs.js'
+import { readActionInputs } from '../scripts/agent/lib/action-yml.js'
 
 // Do not care about console.error()
-jest.spyOn(console, 'error').mockImplementation(() => {})
+vi.spyOn(console, 'error').mockImplementation(() => {})
 
 describe('Input Validation Tests', () => {
   let inputs
   beforeEach(() => {
     // The mocked core returns no inputs, so skip the constructor's validation
     // and set valid values below.
-    jest
-      .spyOn(ActionInputs.prototype, 'validateInputs')
-      .mockImplementationOnce(() => {})
+    vi.spyOn(ActionInputs.prototype, 'validateInputs').mockImplementationOnce(
+      () => {}
+    )
     inputs = new ActionInputs()
     inputs.trailheadUsername = 'validUsername'
     inputs.displayFile = 'README.md'
@@ -25,8 +27,7 @@ describe('Input Validation Tests', () => {
     inputs.showSkillCustomColorHigh = '#FFFFFF'
     inputs.showSkillCustomColorMedium = '#FFFFFF'
     inputs.showSkillCustomColorLow = '#FFFFFF'
-    inputs.outputOnly = false
-    inputs.noCommit = false
+    inputs.commit = true
     inputs.token = ''
     inputs.branch = ''
     inputs.commitMessage = 'Update Trailhead Stats in {file}'
@@ -372,44 +373,6 @@ describe('Input Validation Tests', () => {
     })
   })
 
-  // Tests for validateOutputOnly
-  describe('validateOutputOnly', () => {
-    it('should throw an error if outputOnly is not a boolean', () => {
-      inputs.outputOnly = 'notABoolean'
-
-      expect(() => {
-        inputs.validateOutputOnly()
-      }).toThrow('output-only must be a boolean, got string: notABoolean')
-    })
-
-    it('should not throw an error for a valid outputOnly', () => {
-      inputs.outputOnly = true
-
-      expect(() => {
-        inputs.validateOutputOnly()
-      }).not.toThrow()
-    })
-  })
-
-  // Tests for validateNoCommit
-  describe('validateNoCommit', () => {
-    it('should throw an error if noCommit is not a boolean', () => {
-      inputs.noCommit = 'notABoolean'
-
-      expect(() => {
-        inputs.validateNoCommit()
-      }).toThrow('no-commit must be a boolean, got string: notABoolean')
-    })
-
-    it('should not throw an error for a valid no-commit', () => {
-      inputs.noCommit = true
-
-      expect(() => {
-        inputs.validateNoCommit()
-      }).not.toThrow()
-    })
-  })
-
   describe('validateCommitMessage', () => {
     it('keeps the default message', () => {
       inputs.validateCommitMessage()
@@ -725,9 +688,9 @@ describe('Input Validation Tests', () => {
       core.getInput.mockImplementation(name =>
         name === 'token' ? 'ghs_input' : ''
       )
-      jest
-        .spyOn(ActionInputs.prototype, 'validateInputs')
-        .mockImplementationOnce(() => {})
+      vi.spyOn(ActionInputs.prototype, 'validateInputs').mockImplementationOnce(
+        () => {}
+      )
 
       const read = new ActionInputs()
 
@@ -821,22 +784,6 @@ describe('Input Validation Tests', () => {
 
       expect(() => inputs.validateInputs()).toThrow(
         'Error during inputs validation: card-path must be a string, got number: 123'
-      )
-    })
-
-    it('should throw for invalid outputOnly', () => {
-      inputs.outputOnly = 'notABoolean'
-
-      expect(() => inputs.validateInputs()).toThrow(
-        'Error during inputs validation: output-only must be a boolean, got string: notABoolean'
-      )
-    })
-
-    it('should throw for invalid noCommit', () => {
-      inputs.noCommit = 'notABoolean'
-
-      expect(() => inputs.validateInputs()).toThrow(
-        'Error during inputs validation: no-commit must be a boolean, got string: notABoolean'
       )
     })
 
@@ -935,5 +882,79 @@ describe('Input Validation Tests', () => {
         'Error during inputs validation: show-stamp-latest must be one of [hidden, visible], got: invalidValue'
       )
     })
+  })
+})
+
+const actual = await vi.importActual('@actions/core')
+
+describe('commit and removed inputs', () => {
+  const REMOVED = ['INPUT_NO-COMMIT', 'INPUT_OUTPUT-ONLY']
+  const NAMES = ['INPUT_TRAILHEAD-USERNAME', 'INPUT_COMMIT', ...REMOVED]
+  const saved = Object.fromEntries(NAMES.map(name => [name, process.env[name]]))
+  const defaults = Object.fromEntries(
+    [...readActionInputs()].map(([name, spec]) => [name, spec.default])
+  )
+  const values = { ...defaults, 'trailhead-username': 'thUsername' }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    for (const name of NAMES) delete process.env[name]
+    core.getInput.mockImplementation(name => values[name] ?? '')
+    core.getBooleanInput.mockImplementation(actual.getBooleanInput)
+    process.env.INPUT_COMMIT = defaults.commit
+  })
+
+  afterAll(() => {
+    for (const name of NAMES) {
+      if (saved[name] === undefined) delete process.env[name]
+      else process.env[name] = saved[name]
+    }
+  })
+
+  it.each([
+    ['true', true],
+    ['TRUE', true],
+    ['false', false],
+    ['False', false]
+  ])('reads commit: %s as a boolean', (value, expected) => {
+    process.env.INPUT_COMMIT = value
+    expect(new ActionInputs().commit).toBe(expected)
+  })
+
+  it.each(['yes', '0', ''])('rejects commit: "%s"', value => {
+    process.env.INPUT_COMMIT = value
+    expect(() => new ActionInputs()).toThrow('commit')
+  })
+
+  it('fails clearly without a username', () => {
+    core.getInput.mockImplementation(actual.getInput)
+    expect(() => new ActionInputs()).toThrow(
+      'Input required and not supplied: trailhead-username'
+    )
+  })
+
+  it.each([
+    ['INPUT_NO-COMMIT', 'true', 'Use `commit: false` instead.'],
+    ['INPUT_NO-COMMIT', ' TRUE ', 'Use `commit: false` instead.'],
+    ['INPUT_NO-COMMIT', 'yes', 'Use `commit: false` instead.'],
+    ['INPUT_OUTPUT-ONLY', 'true', 'Use `display-type: output`']
+  ])('refuses the removed %s: "%s"', (name, value, replacement) => {
+    process.env[name] = value
+    expect(() => new ActionInputs()).toThrow(replacement)
+    expect(core.getInput).not.toHaveBeenCalled()
+  })
+
+  it.each(REMOVED)('only warns about %s: false', name => {
+    process.env[name] = ' False '
+    expect(() => new ActionInputs()).not.toThrow()
+    expect(core.warning).toHaveBeenCalledWith(
+      expect.stringContaining('was removed in v3 and can be deleted')
+    )
+  })
+
+  it('says nothing when the removed inputs are unset or empty', () => {
+    process.env['INPUT_NO-COMMIT'] = ''
+    new ActionInputs()
+    expect(core.warning).not.toHaveBeenCalled()
   })
 })

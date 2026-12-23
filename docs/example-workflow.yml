@@ -16,7 +16,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - uses: nabondance/trailhead-stats@v2
+      - uses: nabondance/trailhead-stats@v3
         with:
           trailhead-username: 'your_trailhead_username'
           display-type: 'card'

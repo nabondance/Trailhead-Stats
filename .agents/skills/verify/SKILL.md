@@ -1,9 +1,9 @@
 ---
 name: verify
 description:
-  Full offline check of the current code — format, lint, Jest with the v2 golden
-  baseline, action contract, a temp build, and proof that dist/ is untouched.
-  Use before committing or opening a PR.
+  Full offline check of the current code — format, lint, Vitest with the v2
+  golden baseline, action contract, a temp build, and proof that dist/ is
+  untouched. Use before committing or opening a PR.
 ---
 
 # Verify

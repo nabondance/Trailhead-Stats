@@ -4,16 +4,16 @@
 // With --live, also renders LIVE_SCENARIOS from that user's real profile;
 // those never change the exit code, as the network is not under test.
 // Usage: node scripts/ci/card-previews.js [--out dir] [--live username]
-const fs = require('fs')
-const path = require('path')
-const { performance } = require('perf_hooks')
-const { ROOT } = require('../agent/lib/action-yml')
-const { findRenderIssues } = require('../agent/lib/render-issues')
-const { launchBrowser, renderCardPng } = require('../agent/lib/card-render')
-const { fetchLiveStats } = require('../agent/lib/live-stats')
-const { displayStats } = require('../../src/displayStats')
-const { generateHtmlContent } = require('../../src/cardGenerator')
-const {
+import fs from 'fs'
+import path from 'path'
+import { performance } from 'perf_hooks'
+import { ROOT } from '../agent/lib/action-yml.js'
+import { findRenderIssues } from '../agent/lib/render-issues.js'
+import { launchBrowser, renderCardPng } from '../agent/lib/card-render.js'
+import { fetchLiveStats } from '../agent/lib/live-stats.js'
+import { displayStats, prepareData } from '../../src/displayStats.js'
+import { generateHtmlContent } from '../../src/cardGenerator.js'
+import {
   PROFILES,
   SCENARIOS,
   LIVE_SCENARIOS,
@@ -21,7 +21,7 @@ const {
   pngName,
   buildManifest,
   buildSummary
-} = require('./scenarios')
+} from './scenarios.js'
 
 const SET_CONTENT_TIMEOUT_MS = 60000
 // The API client retries each request for up to ~97 s, so a slow Trailhead
@@ -66,10 +66,7 @@ function assertClean(label, content) {
 async function renderScenario(browser, scenario, outDir, stats) {
   const started = performance.now()
   const inputs = scenarioInputs(scenario)
-  const data = await displayStats(
-    { ...inputs, displayType: 'output' },
-    ...(stats ?? PROFILES[scenario.profile]())
-  )
+  const data = prepareData(...(stats ?? PROFILES[scenario.profile]()))
   const html = generateHtmlContent(data, inputs, scenario.theme)
   assertClean(`${scenario.id} card`, html)
   const file = path.join(outDir, pngName(scenario))
@@ -89,7 +86,7 @@ async function writeTextOutputs(outDir, text) {
   for (const fileFormat of ['md', 'html']) {
     const content = await displayStats(
       { ...inputs, displayType: 'text', fileFormat },
-      ...PROFILES.full()
+      prepareData(...PROFILES.full())
     )
     text[fileFormat] = `full-text.${fileFormat}`
     fs.writeFileSync(path.join(outDir, text[fileFormat]), content)

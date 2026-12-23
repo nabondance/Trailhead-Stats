@@ -247,7 +247,7 @@ fragment EarnedStamp on StampEarned {
 }
 `
 
-module.exports = {
+export {
   GET_TRAILBLAZER_RANK,
   GET_TRAILBLAZER_BADGES,
   GET_TRAILBLAZER_CERTIFS,

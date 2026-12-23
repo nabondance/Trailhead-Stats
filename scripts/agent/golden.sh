@@ -6,6 +6,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT" || exit 1
 
 if [ "$1" = "--update" ]; then
-  exec pnpm exec jest __tests__/golden.test.js --coverage=false -u
+  exec pnpm exec vitest run __tests__/golden.test.js --coverage.enabled=false -u
 fi
-exec pnpm exec jest __tests__/golden.test.js --coverage=false --ci
+# CI=true: a missing snapshot fails instead of being written.
+CI=true exec pnpm exec vitest run __tests__/golden.test.js --coverage.enabled=false

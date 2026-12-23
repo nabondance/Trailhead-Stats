@@ -1,33 +1,29 @@
-const core = require('@actions/core')
-const os = require('os')
-const path = require('path')
-const { generateCard, cardFilePath, CARD_THEMES } = require('./cardGenerator')
-const { escapeHtml, escapeMarkdown } = require('./escape')
-const {
+import * as core from '@actions/core'
+import os from 'os'
+import path from 'path'
+import { generateCard, cardFilePath, CARD_THEMES } from './cardGenerator.js'
+import { escapeHtml, escapeMarkdown } from './escape.js'
+import {
   copyFileSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
   renameSync,
   rmSync
-} = require('fs')
-const {
+} from 'fs'
+import {
   workspacePath,
   workspaceRoot,
   isInWorkspace,
   isLexicallyInWorkspace,
   linkFromDisplayFile
-} = require('./updateFile')
+} from './updateFile.js'
 
-// Cards that get committed must stay in the repository. Without a commit
-// (output-only or no-commit), a folder outside it works, e.g. runner.temp for
-// an artifact upload. A path inside it can never escape through a symlink.
-function commitsCards(inputs) {
-  return inputs.outputOnly === 'false' && inputs.noCommit === 'false'
-}
-
+// Cards that get committed must stay in the repository. Without a commit, a
+// folder outside it works, e.g. runner.temp for an artifact upload. A path
+// inside it can never escape through a symlink.
 function cardTarget(inputs, file) {
-  return commitsCards(inputs) || isLexicallyInWorkspace(file)
+  return inputs.commit || isLexicallyInWorkspace(file)
     ? workspacePath(file, 'card-path')
     : path.resolve(workspaceRoot(), file)
 }
@@ -36,7 +32,7 @@ function cardTarget(inputs, file) {
 // from a subfolder. A card outside the repository, only possible without a
 // commit, keeps the path it was given.
 function cardLink(inputs, file, target) {
-  if (inputs.outputOnly !== 'false' || !isInWorkspace(target)) return file
+  if (!isInWorkspace(target)) return file
   return linkFromDisplayFile(inputs.displayFile, target)
 }
 
@@ -64,34 +60,13 @@ function replaceCards(staged, targets) {
   }
 }
 
-async function displayStats(
-  inputs,
-  thRank,
-  thBadges,
-  thSuperBadges,
-  thEventBadges,
-  thCertifs,
-  thSkills,
-  thEarnedStamps
-) {
+async function displayStats(inputs, dataToFormat) {
   core.debug(`Will update the file: ${inputs.displayFile}`)
   core.debug(`Starting to display with type: ${inputs.displayType}`)
-
-  const dataToFormat = prepareData(
-    thRank,
-    thBadges,
-    thSuperBadges,
-    thEventBadges,
-    thCertifs,
-    thSkills,
-    thEarnedStamps
-  )
 
   let dataContent
   if (inputs.displayType === 'text') {
     dataContent = displayStatsText(inputs, dataToFormat)
-  } else if (inputs.displayType === 'output') {
-    dataContent = displayStatsOutput(dataToFormat)
   } else if (inputs.displayType === 'card') {
     dataContent = await displayStatsCard(inputs, dataToFormat)
   } else {
@@ -299,11 +274,6 @@ function displayStatsTextHtml(dataToFormat) {
   return dataContent
 }
 
-function displayStatsOutput(dataToFormat) {
-  core.debug(`Stats to be displayed:\n${JSON.stringify(dataToFormat)}`)
-  return dataToFormat
-}
-
 async function displayStatsCard(inputs, dataToFormat) {
   const staging = mkdtempSync(path.join(os.tmpdir(), 'th-cards-'))
   try {
@@ -383,4 +353,4 @@ function appDChtml(propertyLabel, propertyValue) {
   return ''
 }
 
-module.exports = { displayStats, displayStatsCard }
+export { displayStats, displayStatsCard, prepareData }

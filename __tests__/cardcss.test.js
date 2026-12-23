@@ -1,9 +1,10 @@
-const {
+import { describe, expect, it } from 'vitest'
+import {
   generateCss,
   getSkillColorMap,
   getSkillThemeColors,
   getSkillBackgroundColor
-} = require('../src/cardCss')
+} from '../src/cardCss.js'
 
 describe('cardCss Tests', () => {
   describe('getStyle function', () => {

@@ -1,40 +1,47 @@
-const {
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
   generateCard,
   generateHtmlContent,
   isAllowedImageUrl,
   selectHtmlDisplay,
   makeLatestHtml,
   hashHtml
-} = require('../src/cardGenerator')
-const core = require('@actions/core')
-const puppeteer = require('puppeteer-core')
-const { resolveBrowserPath } = require('../src/browserPath')
+} from '../src/cardGenerator.js'
+import { ActionInputs } from '../src/actionInputs.js'
+import { prepareData } from '../src/displayStats.js'
+import { getSkillColorMap } from '../src/cardCss.js'
+import { fixtureInputs, fullProfile } from './fixtures/trailhead.js'
+import * as core from '@actions/core'
+import puppeteer from 'puppeteer-core'
+import { resolveBrowserPath } from '../src/browserPath.js'
 
 // Mocking Puppeteer
-jest.mock('puppeteer-core', () => ({
-  launch: jest.fn().mockResolvedValue({
-    newPage: jest.fn().mockResolvedValue({
-      setJavaScriptEnabled: jest.fn().mockResolvedValue(null),
-      setRequestInterception: jest.fn().mockResolvedValue(null),
-      on: jest.fn(),
-      setViewport: jest.fn().mockResolvedValue(null),
-      setContent: jest.fn().mockResolvedValue(null),
-      screenshot: jest.fn().mockResolvedValue('image data'),
-      $: jest.fn().mockResolvedValue({
-        screenshot: jest.fn().mockResolvedValue('element image data')
-      })
-      // ... other necessary mock implementations
-    }),
-    close: jest.fn().mockResolvedValue(null)
-  })
+vi.mock('puppeteer-core', () => ({
+  default: {
+    launch: vi.fn().mockResolvedValue({
+      newPage: vi.fn().mockResolvedValue({
+        setJavaScriptEnabled: vi.fn().mockResolvedValue(null),
+        setRequestInterception: vi.fn().mockResolvedValue(null),
+        on: vi.fn(),
+        setViewport: vi.fn().mockResolvedValue(null),
+        setContent: vi.fn().mockResolvedValue(null),
+        screenshot: vi.fn().mockResolvedValue('image data'),
+        $: vi.fn().mockResolvedValue({
+          screenshot: vi.fn().mockResolvedValue('element image data')
+        })
+        // ... other necessary mock implementations
+      }),
+      close: vi.fn().mockResolvedValue(null)
+    })
+  }
 }))
 
 // Mocking @actions/core
-jest.mock('@actions/core')
+vi.mock('@actions/core')
 
 // The browser path is resolved from the host, so pin it for these tests
-jest.mock('../src/browserPath', () => ({
-  resolveBrowserPath: jest.fn(() => '/usr/bin/chromium-browser')
+vi.mock('../src/browserPath.js', () => ({
+  resolveBrowserPath: vi.fn(() => '/usr/bin/chromium-browser')
 }))
 
 // Shaped like puppeteer's TimeoutError, which the mock does not export
@@ -45,16 +52,16 @@ function timeoutError(message) {
 }
 
 function mockBrowser(setContent) {
-  const close = jest.fn().mockResolvedValue(null)
-  const screenshot = jest.fn().mockResolvedValue('image')
+  const close = vi.fn().mockResolvedValue(null)
+  const screenshot = vi.fn().mockResolvedValue('image')
   puppeteer.launch.mockResolvedValueOnce({
-    newPage: jest.fn().mockResolvedValue({
-      setJavaScriptEnabled: jest.fn().mockResolvedValue(null),
-      setRequestInterception: jest.fn().mockResolvedValue(null),
-      on: jest.fn(),
-      setViewport: jest.fn().mockResolvedValue(null),
+    newPage: vi.fn().mockResolvedValue({
+      setJavaScriptEnabled: vi.fn().mockResolvedValue(null),
+      setRequestInterception: vi.fn().mockResolvedValue(null),
+      on: vi.fn(),
+      setViewport: vi.fn().mockResolvedValue(null),
       setContent,
-      $: jest.fn().mockResolvedValue({ screenshot })
+      $: vi.fn().mockResolvedValue({ screenshot })
     }),
     close
   })
@@ -142,8 +149,7 @@ describe('cardGenerator Tests', () => {
       fileFormat: 'md',
       cardPath: './path/to/',
       showSkillNumber: 123,
-      outputOnly: 'false',
-      noCommit: false,
+      commit: false,
       showSkill: 'visible',
       showCertification: 'detail',
       showCertificationLatest: 'visible',
@@ -184,17 +190,17 @@ describe('cardGenerator Tests', () => {
       ],
       ['the card element is missing', { card: null }]
     ])('closes the browser when %s', async (_label, failure) => {
-      const close = jest.fn().mockResolvedValue(null)
+      const close = vi.fn().mockResolvedValue(null)
       puppeteer.launch.mockResolvedValueOnce({
-        newPage: jest.fn().mockResolvedValue({
-          setJavaScriptEnabled: jest.fn().mockResolvedValue(null),
-          setRequestInterception: jest.fn().mockResolvedValue(null),
-          on: jest.fn(),
-          setViewport: jest.fn().mockResolvedValue(null),
+        newPage: vi.fn().mockResolvedValue({
+          setJavaScriptEnabled: vi.fn().mockResolvedValue(null),
+          setRequestInterception: vi.fn().mockResolvedValue(null),
+          on: vi.fn(),
+          setViewport: vi.fn().mockResolvedValue(null),
           setContent: failure.setContent
-            ? jest.fn().mockRejectedValue(timeoutError(failure.setContent))
-            : jest.fn().mockResolvedValue(null),
-          $: jest.fn().mockResolvedValue(failure.card)
+            ? vi.fn().mockRejectedValue(timeoutError(failure.setContent))
+            : vi.fn().mockResolvedValue(null),
+          $: vi.fn().mockResolvedValue(failure.card)
         }),
         close
       })
@@ -208,22 +214,22 @@ describe('cardGenerator Tests', () => {
     it('disables JavaScript before loading the card', async () => {
       const calls = []
       const track = name =>
-        jest.fn().mockImplementation(async () => {
+        vi.fn().mockImplementation(async () => {
           calls.push(name)
         })
       const setJavaScriptEnabled = track('disableJs')
       puppeteer.launch.mockResolvedValueOnce({
-        newPage: jest.fn().mockResolvedValue({
+        newPage: vi.fn().mockResolvedValue({
           setJavaScriptEnabled,
           setRequestInterception: track('intercept'),
-          on: jest.fn(),
-          setViewport: jest.fn().mockResolvedValue(null),
+          on: vi.fn(),
+          setViewport: vi.fn().mockResolvedValue(null),
           setContent: track('setContent'),
-          $: jest.fn().mockResolvedValue({
-            screenshot: jest.fn().mockResolvedValue('image')
+          $: vi.fn().mockResolvedValue({
+            screenshot: vi.fn().mockResolvedValue('image')
           })
         }),
-        close: jest.fn().mockResolvedValue(null)
+        close: vi.fn().mockResolvedValue(null)
       })
 
       await generateCard(mockData, mockInputs, 'light')
@@ -233,27 +239,27 @@ describe('cardGenerator Tests', () => {
     })
 
     it('only lets allowed images through', async () => {
-      const on = jest.fn()
+      const on = vi.fn()
       puppeteer.launch.mockResolvedValueOnce({
-        newPage: jest.fn().mockResolvedValue({
-          setJavaScriptEnabled: jest.fn().mockResolvedValue(null),
-          setRequestInterception: jest.fn().mockResolvedValue(null),
+        newPage: vi.fn().mockResolvedValue({
+          setJavaScriptEnabled: vi.fn().mockResolvedValue(null),
+          setRequestInterception: vi.fn().mockResolvedValue(null),
           on,
-          setViewport: jest.fn().mockResolvedValue(null),
-          setContent: jest.fn().mockResolvedValue(null),
-          $: jest.fn().mockResolvedValue({
-            screenshot: jest.fn().mockResolvedValue('image')
+          setViewport: vi.fn().mockResolvedValue(null),
+          setContent: vi.fn().mockResolvedValue(null),
+          $: vi.fn().mockResolvedValue({
+            screenshot: vi.fn().mockResolvedValue('image')
           })
         }),
-        close: jest.fn().mockResolvedValue(null)
+        close: vi.fn().mockResolvedValue(null)
       })
       await generateCard(mockData, mockInputs, 'light')
       const handler = on.mock.calls.find(([event]) => event === 'request')[1]
       const request = (type, url) => ({
         resourceType: () => type,
         url: () => url,
-        continue: jest.fn().mockResolvedValue(null),
-        abort: jest.fn().mockResolvedValue(null)
+        continue: vi.fn().mockResolvedValue(null),
+        abort: vi.fn().mockResolvedValue(null)
       })
 
       const image = request('image', 'https://res.cloudinary.com/a.png')
@@ -286,7 +292,6 @@ describe('cardGenerator Tests', () => {
     })
 
     it('retries the Chromium launch once with a 90 s timeout', async () => {
-      const core = require('@actions/core')
       puppeteer.launch.mockClear()
       puppeteer.launch.mockRejectedValueOnce(
         new Error('Timed out after 90000 ms while waiting for the WS endpoint')
@@ -331,7 +336,7 @@ describe('cardGenerator Tests', () => {
 
     it('retries a timed-out card render once on the same page', async () => {
       core.warning.mockClear()
-      const setContent = jest
+      const setContent = vi
         .fn()
         .mockRejectedValueOnce(
           timeoutError('Navigation timeout of 90000 ms exceeded')
@@ -355,7 +360,7 @@ describe('cardGenerator Tests', () => {
     })
 
     it('screenshots the card without the page background', async () => {
-      const { screenshot } = mockBrowser(jest.fn().mockResolvedValue(null))
+      const { screenshot } = mockBrowser(vi.fn().mockResolvedValue(null))
 
       await generateCard(mockData, mockInputs, 'dark')
 
@@ -370,7 +375,7 @@ describe('cardGenerator Tests', () => {
 
     it('does not retry a card render that fails for another reason', async () => {
       core.warning.mockClear()
-      const setContent = jest
+      const setContent = vi
         .fn()
         .mockRejectedValue(new Error('net::ERR_ABORTED'))
       const { close, screenshot } = mockBrowser(setContent)
@@ -582,8 +587,6 @@ describe('cardGenerator Tests', () => {
   // Integration tests
   describe('Integration testing', () => {
     it('should give the card CSS a # for custom skill colors set without it', () => {
-      const core = require('@actions/core')
-      const { ActionInputs } = require('../src/actionInputs')
       const actionInputs = {
         'trailhead-username': 'username',
         'display-file': 'README.md',
@@ -595,8 +598,6 @@ describe('cardGenerator Tests', () => {
         'show-skill-custom-color-high': 'FF0000',
         'show-skill-custom-color-medium': '00FF00',
         'show-skill-custom-color-low': '#0000FF',
-        'output-only': 'true',
-        'no-commit': 'true',
         'commit-message': 'Update Trailhead Stats in {file}',
         'dark-style': 'dimmed',
         'show-skill': 'visible',
@@ -612,6 +613,7 @@ describe('cardGenerator Tests', () => {
         'show-stamp-latest': 'visible'
       }
       core.getInput.mockImplementation(name => actionInputs[name] ?? '')
+      core.getBooleanInput.mockReturnValue(false)
 
       const inputs = new ActionInputs()
       const html = generateHtmlContent(mockData, inputs, 'light')
@@ -633,10 +635,6 @@ describe('cardGenerator Tests', () => {
 // A bar width or color computed over a zero point range used to render
 // `width: NaNpx`: one skill shown, or every shown skill with equal points.
 describe('skill bars with a zero point range', () => {
-  const { displayStats } = require('../src/displayStats')
-  const { fixtureInputs, fullProfile } = require('./fixtures/trailhead')
-  const { getSkillColorMap } = require('../src/cardCss')
-
   const withSkills = earnedSkills =>
     fullProfile().map(response =>
       response?.data?.profile?.earnedSkills
@@ -646,10 +644,7 @@ describe('skill bars with a zero point range', () => {
 
   async function renderBars(profile, inputOverrides = {}) {
     const inputs = { ...fixtureInputs, ...inputOverrides }
-    const data = await displayStats(
-      { ...inputs, displayType: 'output' },
-      ...profile
-    )
+    const data = prepareData(...profile)
     const html = generateHtmlContent(data, inputs, 'light')
     const bars = [
       ...html.matchAll(

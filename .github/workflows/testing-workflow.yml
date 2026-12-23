@@ -36,16 +36,11 @@ on: # yamllint disable-line
         required: false
         type: string
         default: 'images'
-      output-only:
-        description: Only output, do not modify file
+      commit:
+        description: Commit and push the updated file
         required: false
         type: boolean
-        default: false
-      no-commit:
-        description: Do not commit modified file
-        required: false
-        type: boolean
-        default: false
+        default: true
 
 jobs:
   trailhead-stats:
@@ -83,5 +78,4 @@ jobs:
           display-file: ${{ inputs.display-file }}
           file-format: ${{ inputs.file-format }}
           card-path: ${{ inputs.card-path }}
-          output-only: ${{ inputs.output-only }}
-          no-commit: ${{ inputs.no-commit }}
+          commit: ${{ inputs.commit }}

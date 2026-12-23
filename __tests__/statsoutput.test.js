@@ -1,0 +1,95 @@
+import { describe, expect, it, vi } from 'vitest'
+import { prepareData } from '../src/displayStats.js'
+import { toStatsOutput } from '../src/statsOutput.js'
+import { generateHtmlContent } from '../src/cardGenerator.js'
+import {
+  fixtureInputs,
+  fullProfile,
+  emptyProfile
+} from './fixtures/trailhead.js'
+
+vi.mock('@actions/core')
+vi.mock('puppeteer-core', () => ({ default: {} }))
+
+const output = profile => toStatsOutput('someone', prepareData(...profile))
+
+const KEYS = [
+  'username',
+  'rank',
+  'rankIconUrl',
+  'points',
+  'trails',
+  'badges',
+  'superbadges',
+  'eventBadges',
+  'certifications',
+  'stamps',
+  'skills'
+]
+const AWARD_KEYS = ['title', 'iconUrl', 'webUrl']
+const ITEM_KEYS = {
+  badges: AWARD_KEYS,
+  superbadges: AWARD_KEYS,
+  eventBadges: AWARD_KEYS,
+  certifications: ['title', 'dateCompleted', 'status', 'iconUrl'],
+  stamps: ['title', 'eventDate', 'location', 'iconUrl']
+}
+
+describe('toStatsOutput', () => {
+  it('has every key of the public shape for a full profile', () => {
+    const stats = output(fullProfile())
+
+    expect(Object.keys(stats)).toEqual(KEYS)
+    for (const [name, keys] of Object.entries(ITEM_KEYS)) {
+      expect(Object.keys(stats[name])).toEqual(['count', 'latest', 'items'])
+      expect(stats[name].items.length).toBeGreaterThan(0)
+      for (const item of stats[name].items) {
+        expect(Object.keys(item)).toEqual(keys)
+      }
+    }
+    expect(stats.username).toBe('someone')
+    expect(stats.points).toBe(123456)
+    expect(stats.certifications.latest).toBe('Platform Developer')
+    expect(stats.stamps.items.map(stamp => stamp.location)).toEqual([
+      'San Francisco',
+      'Virtual'
+    ])
+    expect(stats.skills[0]).toEqual({ name: 'Apex', points: 50000 })
+  })
+
+  it('keeps every key, with nulls and empty lists, for an empty profile', () => {
+    const stats = output(emptyProfile())
+    const none = { count: 0, latest: null, items: [] }
+
+    expect(Object.keys(stats)).toEqual(KEYS)
+    expect(stats).toMatchObject({ points: 0, trails: 0, skills: [] })
+    for (const name of Object.keys(ITEM_KEYS)) {
+      expect(stats[name]).toStrictEqual(none)
+    }
+  })
+
+  it('turns missing values into null, so JSON keeps the keys', () => {
+    const profile = fullProfile()
+    profile[1].data.profile.earnedAwards.edges = [{ node: {} }]
+    delete profile[0].data.profile.trailheadStats.rank.imageUrl
+
+    const stats = output(profile)
+
+    expect(stats.rankIconUrl).toBeNull()
+    expect(stats.badges.latest).toBeNull()
+    expect(stats.badges.items).toStrictEqual([
+      { title: null, iconUrl: null, webUrl: null }
+    ])
+    expect(JSON.parse(JSON.stringify(stats))).toStrictEqual(stats)
+  })
+})
+
+it('does not change once the card is rendered from the same data', () => {
+  const data = prepareData(...fullProfile())
+  data.skillPointsDetails.reverse() // not sorted by points
+  const before = toStatsOutput('someone', data)
+
+  generateHtmlContent(data, fixtureInputs, 'light')
+
+  expect(toStatsOutput('someone', data)).toStrictEqual(before)
+})

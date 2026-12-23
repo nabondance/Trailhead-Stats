@@ -2,9 +2,10 @@
  * Unit tests for the CI card preview scenarios (scripts/ci/scenarios.js).
  * No browser: rendering itself runs in the card-previews workflow.
  */
-jest.mock('puppeteer-core', () => ({ launch: jest.fn() }))
+import { afterEach, describe, expect, it, vi } from 'vitest'
+vi.mock('puppeteer-core', () => ({ default: { launch: vi.fn() } }))
 
-const {
+import {
   PROFILES,
   SCENARIOS,
   LIVE_SCENARIOS,
@@ -15,11 +16,12 @@ const {
   buildSummary,
   escapeCell,
   formatSettings
-} = require('../scripts/ci/scenarios')
-const { findBrowser } = require('../scripts/agent/lib/card-render')
-const { displayStats } = require('../src/displayStats')
-const { generateHtmlContent } = require('../src/cardGenerator')
-const { findRenderIssues } = require('../scripts/agent/lib/render-issues')
+} from '../scripts/ci/scenarios.js'
+import * as browserPath from '../src/browserPath.js'
+import { findBrowser } from '../scripts/agent/lib/card-render.js'
+import { prepareData } from '../src/displayStats.js'
+import { generateHtmlContent } from '../src/cardGenerator.js'
+import { findRenderIssues } from '../scripts/agent/lib/render-issues.js'
 
 const savedEnv = { ...process.env }
 afterEach(() => {
@@ -92,10 +94,7 @@ describe('scenarios', () => {
     '%s renders card HTML without undefined, null or NaN',
     async (id, scenario) => {
       const inputs = scenarioInputs(scenario)
-      const data = await displayStats(
-        { ...inputs, displayType: 'output' },
-        ...PROFILES[scenario.profile]()
-      )
+      const data = prepareData(...PROFILES[scenario.profile]())
       const html = generateHtmlContent(data, inputs, scenario.theme)
       expect(findRenderIssues(id, html)).toEqual([])
     }
@@ -104,10 +103,7 @@ describe('scenarios', () => {
   it('escapes hostile names in the card HTML', async () => {
     const scenario = byId('hostile')
     const inputs = scenarioInputs(scenario)
-    const data = await displayStats(
-      { ...inputs, displayType: 'output' },
-      ...PROFILES.hostile()
-    )
+    const data = prepareData(...PROFILES.hostile())
     const html = generateHtmlContent(data, inputs, scenario.theme)
     expect(html).not.toContain('<img src=x')
     expect(html).not.toContain('<script>')
@@ -254,6 +250,6 @@ describe('manifest and summary', () => {
 
 describe('card-render browser', () => {
   it('reuses the action browser resolver', () => {
-    expect(findBrowser).toBe(require('../src/browserPath').findBrowser)
+    expect(findBrowser).toBe(browserPath.findBrowser)
   })
 })

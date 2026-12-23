@@ -1,22 +1,23 @@
-jest.mock('@actions/core')
-const http = require('node:http')
-const net = require('node:net')
-const path = require('node:path')
-const { execFile } = require('node:child_process')
-const { promisify } = require('node:util')
-const core = require('@actions/core')
-const { configureProxy } = require('./../src/getStats')
+import { afterEach, describe, expect, it, vi } from 'vitest'
+vi.mock('@actions/core')
+import http from 'node:http'
+import net from 'node:net'
+import path from 'node:path'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import * as core from '@actions/core'
+import { configureProxy } from '../src/getStats.js'
 
-const GET_STATS = path.join(__dirname, '..', 'src', 'getStats.js')
+const GET_STATS = path.join(import.meta.dirname, '..', 'src', 'getStats.js')
 
 afterEach(() => {
-  jest.restoreAllMocks()
+  vi.restoreAllMocks()
 })
 
 describe('configureProxy', () => {
   // Mocked: the real call would change this process's global dispatcher.
   const spy = () =>
-    jest.spyOn(http, 'setGlobalProxyFromEnv').mockReturnValue(() => {})
+    vi.spyOn(http, 'setGlobalProxyFromEnv').mockReturnValue(() => {})
 
   it('applies HTTPS_PROXY and NO_PROXY', () => {
     const setProxy = spy()
@@ -108,9 +109,10 @@ itWithProxySupport(
     env.HTTPS_PROXY = `http://127.0.0.1:${proxy.address().port}`
 
     const script = `
-      const http = require('node:http')
+      import http from 'node:http'
+      import { pathToFileURL } from 'node:url'
       const before = http.globalAgent
-      const stats = require(process.argv[1])
+      const stats = await import(pathToFileURL(process.argv[1]))
       stats.retryConfig.delaysMs = [0, 0]
       stats.fetchTrailblazerRankInfo('user').then(
         () => console.log(JSON.stringify({ error: null })),
@@ -122,7 +124,7 @@ itWithProxySupport(
     try {
       const { stdout } = await promisify(execFile)(
         process.execPath,
-        ['-e', script, GET_STATS],
+        ['--input-type=module', '-e', script, GET_STATS],
         { env, timeout: 20000 }
       )
       const result = JSON.parse(stdout.trim().split('\n').pop())

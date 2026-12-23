@@ -1,8 +1,8 @@
-const core = require('@actions/core')
-const childProcess = require('child_process')
-const fs = require('fs')
-const path = require('path')
-const { validateBranchNameField } = require('./validators')
+import * as core from '@actions/core'
+import childProcess from 'child_process'
+import fs from 'fs'
+import path from 'path'
+import { validateBranchNameField } from './validators.js'
 
 const START_TAG = '<!--TH_Stats:start-->'
 const END_TAG = '<!--TH_Stats:end-->'
@@ -370,7 +370,7 @@ function targetBranch() {
     // Exit 1 means detached. Anything else is a real git error to report.
     if (error.status !== 1) throw error
     throw new Error(
-      'cannot commit from a detached HEAD (pull request or tag checkout). Run the workflow on a branch (schedule, push or workflow_dispatch), or set no-commit: true'
+      'cannot commit from a detached HEAD (pull request or tag checkout). Run the workflow on a branch (schedule, push or workflow_dispatch), or set commit: false'
     )
   }
   if (!ref.startsWith('refs/heads/')) {
@@ -635,7 +635,7 @@ function pushUpdatedFile(
   }
 }
 
-module.exports = {
+export {
   updateStatsOnFile,
   pushUpdatedFile,
   switchToBranch,

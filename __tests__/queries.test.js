@@ -1,9 +1,10 @@
-const {
+import { describe, expect, test } from 'vitest'
+import {
   GET_TRAILBLAZER_RANK,
   GET_TRAILBLAZER_BADGES,
   GET_TRAILBLAZER_CERTIFS,
   GET_TRAILBLAZER_SKILLS
-} = require('./../src/queries')
+} from '../src/queries.js'
 
 describe('GraphQL Queries Test', () => {
   test('GET_TRAILBLAZER_RANK query structure', () => {

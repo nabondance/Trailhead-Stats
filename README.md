@@ -14,6 +14,19 @@ statistics based on a specified Trailhead username. This action can be used to
 showcase your Trailhead achievements, such as badges, points and more, directly
 in your GitHub repository's README or other Markdown files.
 
+## Setting up with an AI assistant
+
+Paste this prompt into your AI assistant:
+
+```text
+Set up the Trailhead Stats GitHub Action in my repository. First read
+https://raw.githubusercontent.com/nabondance/Trailhead-Stats/main/docs/ai-setup.md
+and follow it. Ask me for my Trailhead username.
+```
+
+The [setup guide for AI assistants](docs/ai-setup.md) has the inputs, ready to
+copy workflows and common errors.
+
 ## Usage
 
 ### Prerequisites
@@ -28,17 +41,23 @@ If you're lost, follow the [quickstart documentation](./QUICKSTART.md).
 
 ### GitHub Action
 
-To use this action in your workflow, add the following step:
+To use this action in your workflow, check out your repository, then add the
+action. The job needs `contents: write` to commit:
 
 ```yaml
-- uses: nabondance/trailhead-stats@v2
-  permissions:
-    contents: write
-  with:
-    trailhead-username: 'your_trailhead_username'
-    display-type: 'card' # Optional
-    display-file: 'README.md' # Optional
-    file-format: 'md' # Optional
+jobs:
+  update-stats:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: nabondance/trailhead-stats@v3
+        with:
+          trailhead-username: 'your_trailhead_username'
+          display-type: 'card' # Optional
+          display-file: 'README.md' # Optional
+          file-format: 'md' # Optional
 ```
 
 This will fetch your Trailhead stats and display them in the specified format.
@@ -79,7 +98,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - uses: nabondance/trailhead-stats@v2
+      - uses: nabondance/trailhead-stats@v3
         with:
           trailhead-username: 'your_trailhead_username'
           display-type: 'card'
@@ -93,15 +112,14 @@ daily. It is also available as a file to copy:
 
 | Input Name           | Kind       | Description                                                                                          | Default                            |
 | -------------------- | ---------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `trailhead-username` | Required   | The username on Trailhead.                                                                           | `username`                         |
+| `trailhead-username` | Required   | The username on Trailhead.                                                                           |                                    |
 | `display-file`       | Config     | The file to update for displaying the Trailhead stats.                                               | `README.md`                        |
 | `file-format`        | Config     | Format of the file. Options: `md`, `html`.                                                           | `md`                               |
 | `card-path`          | Config     | Folder path to save the card                                                                         | `images`                           |
 | `display-type`       | Preference | The type of display output. Options: `text`, `card`, `output`.                                       | `text`                             |
 | `dark-style`         | Preference | The kind of dark theme. Options: `dimmed`, `dark`, `high-contrast`                                   | `dimmed`                           |
 | `show-*`             | Preference | On a card, customize the element. See Card Display customization.                                    |                                    |
-| `output-only`        | Debug      | Set to true to only output without modifying the file.                                               | `false`                            |
-| `no-commit`          | Debug      | Set to true to not commit the modification.                                                          | `false`                            |
+| `commit`             | Config     | Commit and push the updated file. `false` updates it in the workspace only.                          | `true`                             |
 | `token`              | Config     | Token used to push. Empty uses the `actions/checkout` credentials; set a PAT for a protected branch. |                                    |
 | `commit-message`     | Config     | Message of the commit. `{file}` is replaced with the display file path. See Commit message.          | `Update Trailhead Stats in {file}` |
 | `branch`             | Config     | Existing branch to commit to, instead of the checked out one. See Writing to another branch.         |                                    |
@@ -147,14 +165,82 @@ with:
 - It is refused in `pull_request*` workflows, where pull request code may
   already have run. Use `schedule`, `push` or `workflow_dispatch`.
 - The workspace must have no uncommitted changes to tracked files, otherwise the
-  step fails before any file is written. With `no-commit`, the updated file is
-  discarded when the checkout is restored.
+  step fails before any file is written. With `commit: false`, the updated file
+  is discarded when the checkout is restored.
 
 ## Outputs
 
 ### `stats`
 
-The fetched Trailhead stats.
+The fetched Trailhead stats as JSON, the same for every `display-type`. With
+`display-type: output`, the action only sets this output: no file is updated and
+nothing is committed.
+
+Every key is always present, and a missing value is `null`. `superbadges` and
+`eventBadges` have the same shape as `badges`.
+
+```json
+{
+  "username": "your-username",
+  "rank": "Double Star Ranger",
+  "rankIconUrl": "https://...",
+  "points": 123456,
+  "trails": 45,
+  "badges": {
+    "count": 321,
+    "latest": "Apex Basics",
+    "items": [{ "title": "Apex Basics", "iconUrl": "...", "webUrl": "..." }]
+  },
+  "superbadges": { "count": 0, "latest": null, "items": [] },
+  "eventBadges": { "count": 0, "latest": null, "items": [] },
+  "certifications": {
+    "count": 1,
+    "latest": "Platform Administrator",
+    "items": [
+      {
+        "title": "Platform Administrator",
+        "dateCompleted": "2023-03-15",
+        "status": "Active",
+        "iconUrl": "..."
+      }
+    ]
+  },
+  "stamps": {
+    "count": 1,
+    "latest": "Dreamforce",
+    "items": [
+      {
+        "title": "Dreamforce",
+        "eventDate": "2024-09-17",
+        "location": "San Francisco",
+        "iconUrl": "..."
+      }
+    ]
+  },
+  "skills": [{ "name": "Apex", "points": 50000 }]
+}
+```
+
+Give the step an `id` and read the fields with `fromJSON`:
+
+```yaml
+- uses: nabondance/trailhead-stats@v3
+  id: trailhead
+  with:
+    trailhead-username: 'your_trailhead_username'
+    display-type: 'output'
+- run: echo "$POINTS points"
+  env:
+    POINTS: ${{ fromJSON(steps.trailhead.outputs.stats).points }}
+```
+
+A profile with many badges gives a large string. Read the fields you need with
+`fromJSON` rather than putting the whole output in one environment variable:
+Linux caps one environment string at 128 KB.
+
+Titles and names in `stats` come from Trailhead: pass them to a script through
+`env:`, as above. Never write `${{ }}` with them directly inside `run:`, where
+the shell would execute what they contain.
 
 ## Visual display in your file
 
@@ -162,7 +248,7 @@ The fetched Trailhead stats.
 | ------------ | ---------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | `text`       | <img src="images/readme/text_light.png" alt="Text Light" width="300"/> | <img src="images/readme/text_dark.png" alt="Text Dark" width="300"/> |
 | `card`       | <img src="images/readme/card_light.png" alt="Card Light" width="300"/> | <img src="images/readme/card_dark.png" alt="Card Dark" width="300"/> |
-| `output`     | Object to use in a GitHub Action                                       | Object to use in a GitHub Action                                     |
+| `output`     | No visual: only the `stats` output                                     | No visual: only the `stats` output                                   |
 
 ## Card features
 
@@ -234,7 +320,8 @@ Theses features doesn't require any configuration, they are fully automatic
 
 - Card is displayed inside the file selected by `display-file`, with the correct
   format set by `file-format`.
-- Clicking on the card will redirect to the trailhead profile.
+- With `file-format: html`, clicking on the card redirects to the Trailhead
+  profile.
 - The card won't display empty blocs (Certifications, Superbadges, Stamps).
 - The Card will be displayed on light or dark theme based on the GitHub theme of
   the user.
@@ -243,16 +330,15 @@ Theses features doesn't require any configuration, they are fully automatic
 
 ### Card browser
 
-From v3, the card is rendered by a headless Chrome or Chromium found on the
-runner. On `ubuntu-latest` there is nothing to set up. The action uses the first
-of:
+The card is rendered by a headless Chrome or Chromium found on the runner. On
+`ubuntu-latest` there is nothing to set up. The action uses the first of:
 
 1. the `PUPPETEER_EXECUTABLE_PATH` environment variable,
 2. the `CHROME_PATH` environment variable,
 3. the first existing usual install path: `/usr/bin/chromium-browser`,
    `/usr/bin/chromium`, `/usr/bin/google-chrome`,
-   `/usr/bin/google-chrome-stable`, then the default macOS and Windows Chrome
-   locations.
+   `/usr/bin/google-chrome-stable`, then the default macOS (Chrome or Homebrew
+   Chromium) and Windows Chrome locations.
 
 A variable pointing at a missing file, a folder or a non-executable file is
 skipped. If no browser is found, the step fails with the list of paths tried. On
@@ -276,21 +362,21 @@ There are countless permutations possible.
 
 ## Versions
 
-Pin a
+The current major version is v3. Pin a
 [released version](https://github.com/nabondance/Trailhead-Stats/releases). The
 major version tag gets all new features and fixes of that major. Breaking
 changes only come in a new major version.
 
-`uses: nabondance/trailhead-stats@v2`
+`uses: nabondance/trailhead-stats@v3`
 
 If you want a specific version, you can specify it:
 
-`uses: nabondance/trailhead-stats@v2.0.0`
+`uses: nabondance/trailhead-stats@v3.0.0`
+
+Coming from v2? Follow the [migration guide](docs/migration-v3.md).
 
 `@main` is not supported. It can change at any time, and its build is only
 updated at release time, so it may not match the code or this README.
-
-v3 is coming. It will ship with a migration guide from v2.
 
 ## How it Works
 
@@ -334,11 +420,10 @@ between these tags.
 - **TLS verification disabled:** the `token` input is refused when git is
   configured with `http.sslVerify=false` or `GIT_SSL_NO_VERIFY`.
 - **Detached HEAD:** the workflow checked out a pull request or a tag. Run it on
-  a branch (`schedule`, `push` or `workflow_dispatch`), or set
-  `no-commit: true`.
+  a branch (`schedule`, `push` or `workflow_dispatch`), or set `commit: false`.
 - **Must stay inside the repository:** `display-file` and `card-path` must point
-  inside the checked-out repository. Without a commit (`output-only` or
-  `no-commit`), `card-path` can be any folder.
+  inside the checked-out repository. With `commit: false`, `card-path` can be
+  any folder.
 
 ---
 

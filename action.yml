@@ -11,7 +11,6 @@ inputs:
   trailhead-username:
     description: Username on Trailhead
     required: true
-    default: username
   display-type:
     description: 'Type of display: text|card|output'
     required: false
@@ -32,14 +31,12 @@ inputs:
     description: 'The dark theme style: dimmed|dark|high-contrast'
     required: false
     default: 'dimmed'
-  output-only:
-    description: Only output, do not modify file
+  commit:
+    description:
+      'Commit and push the updated file. Set to false to update the file in the
+      workspace only'
     required: false
-    default: 'false'
-  no-commit:
-    description: Do not commit any modification, for debugging purpose
-    required: false
-    default: 'false'
+    default: 'true'
   commit-message:
     description:
       'Message of the commit that updates the file. {file} is replaced with the
@@ -128,7 +125,7 @@ inputs:
 
 outputs:
   stats:
-    description: The Trailhead stats
+    description: The Trailhead stats, as JSON
 
 runs:
   using: node24

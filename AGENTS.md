@@ -12,9 +12,10 @@ file of the user's repository.
    `pnpm bundle` or `pnpm package`. A hook blocks them and CI (`dist-guard.yml`)
    fails any other PR touching `dist/`.
 3. **Check with `bash scripts/agent/verify.sh`, not `pnpm test`.** `pnpm test`
-   can exit 0 when Jest fails, and it rewrites the coverage badge.
-4. **Never call `run()` locally.** Unless `output-only` or `no-commit` is set,
-   it commits and pushes. Use `bash scripts/agent/smoke.sh`, which cannot write.
+   can exit 0 when Vitest fails, and it rewrites the coverage badge.
+4. **Never call `run()` locally.** Unless `display-type` is `output` or `commit`
+   is `false`, it commits and pushes. Use `bash scripts/agent/smoke.sh`, which
+   cannot write.
 5. **Everything ships as v3.0.0.** v2 is frozen, so never propose a v2.x
    release.
 6. **Track work in the private GitHub Project #1** (owner `nabondance`). Never
@@ -42,7 +43,8 @@ release PR.
 | `src/main.js`          | Orchestrates fetch, display, file update, push     |
 | `src/actionInputs.js`  | Reads and validates inputs (`validators.js`)       |
 | `src/getStats.js`      | Trailhead GraphQL calls (`queries.js`)             |
-| `src/displayStats.js`  | Normalizes data, renders text, output and card     |
+| `src/displayStats.js`  | Normalizes data, renders text and card             |
+| `src/statsOutput.js`   | Shape of the public JSON `stats` output            |
 | `src/cardGenerator.js` | Card HTML and PNG through Puppeteer (`cardCss.js`) |
 | `src/updateFile.js`    | Replaces the tagged block, commits and pushes      |
 
@@ -52,10 +54,8 @@ release PR.
   GraphQL `errors`. `src/getStats.js` validates every response, retries, then
   throws, so nothing is rendered or committed. Keep new fetches and fields on
   that path: never fall back to partial data.
-- `createCardAsPng` hardcodes `/usr/bin/chromium-browser`, so use `card-preview`
-  to render locally.
-- Changing `action.yml` inputs means updating `actionInputs.js` and the README
-  tables too. `action-contract` checks them.
+- Changing `action.yml` inputs means updating `actionInputs.js`, the README
+  tables and `docs/ai-setup.md` too. `action-contract` checks them.
 - `__tests__/__snapshots__/golden.test.js.snap` is the v2 output baseline.
   Update it only for an intended output change, and say so in the PR.
 
@@ -65,7 +65,8 @@ release PR.
 - **`smoke [username]`**: live read-only run, fails on `undefined` or `null`
 - **`golden [--update]`**: compare rendered output with the v2 baseline
 - **`card-preview [--out dir]`**: render text and cards from fixtures
-- **`action-contract`**: check `action.yml`, `actionInputs.js` and README agree
+- **`action-contract`**: check `action.yml`, `actionInputs.js`, README and
+  `docs/ai-setup.md` agree
 - **`trailhead-api`**: endpoints, queries, and how to debug API responses
 - **`v3-next`**: take the next `Version: v3.0` item through to a draft PR
 - **`cold-review [pr]`**: zero-context review by the `code-goldfish` agent

@@ -1,9 +1,9 @@
 // Renders card HTML to PNG the way src/cardGenerator.js createCardAsPng does
 // (scripts off, only Trailhead and data: images load), but with one browser
 // for many cards and a record of anything the page complained about.
-const puppeteer = require('puppeteer-core')
-const { isAllowedImageUrl } = require('../../../src/cardGenerator')
-const { findBrowser, resolveBrowserPath } = require('../../../src/browserPath')
+import puppeteer from 'puppeteer-core'
+import { isAllowedImageUrl } from '../../../src/cardGenerator.js'
+import { findBrowser, resolveBrowserPath } from '../../../src/browserPath.js'
 
 async function launchBrowser() {
   const executablePath = resolveBrowserPath()
@@ -81,4 +81,4 @@ async function renderCardPng(browser, html, file, { timeout = 60000 } = {}) {
   }
 }
 
-module.exports = { findBrowser, launchBrowser, renderCardPng }
+export { findBrowser, launchBrowser, renderCardPng }

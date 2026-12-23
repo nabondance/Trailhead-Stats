@@ -1,29 +1,30 @@
 /**
  * run() must fail closed: if any step fails, nothing is written or committed.
  */
-const core = require('@actions/core')
-const getStats = require('../src/getStats')
-const updateFile = require('../src/updateFile')
-const cardGenerator = require('../src/cardGenerator')
-const fs = require('fs')
-const os = require('os')
-const path = require('path')
-const { readActionInputs } = require('../scripts/agent/lib/action-yml')
-const { fullProfile } = require('./fixtures/trailhead')
-const main = require('../src/main')
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as core from '@actions/core'
+import * as getStats from '../src/getStats.js'
+import * as updateFile from '../src/updateFile.js'
+import * as cardGenerator from '../src/cardGenerator.js'
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
+import { readActionInputs } from '../scripts/agent/lib/action-yml.js'
+import { fullProfile } from './fixtures/trailhead.js'
+import * as main from '../src/main.js'
 
-jest.mock('@actions/core')
-jest.mock('puppeteer-core', () => ({}))
-jest.mock('../src/getStats')
-jest.mock('../src/updateFile', () => ({
-  ...jest.requireActual('../src/updateFile'),
-  updateStatsOnFile: jest.fn(),
-  pushUpdatedFile: jest.fn(),
-  switchToBranch: jest.fn()
+vi.mock('@actions/core')
+vi.mock('puppeteer-core', () => ({ default: {} }))
+vi.mock('../src/getStats.js')
+vi.mock('../src/updateFile.js', async importOriginal => ({
+  ...(await importOriginal()),
+  updateStatsOnFile: vi.fn(),
+  pushUpdatedFile: vi.fn(),
+  switchToBranch: vi.fn()
 }))
-jest.mock('../src/cardGenerator', () => ({
-  ...jest.requireActual('../src/cardGenerator'),
-  generateCard: jest.fn()
+vi.mock('../src/cardGenerator.js', async importOriginal => ({
+  ...(await importOriginal()),
+  generateCard: vi.fn()
 }))
 
 const FETCHERS = [
@@ -44,11 +45,11 @@ function setInputs(overrides = {}) {
   const values = {
     ...defaults,
     'trailhead-username': 'thUsername',
-    'no-commit': 'false',
     token: 'gh-token',
     ...overrides
   }
   core.getInput.mockImplementation(name => values[name] ?? '')
+  core.getBooleanInput.mockImplementation(name => values[name] === 'true')
 }
 
 function expectNothingWritten() {
@@ -76,7 +77,7 @@ describe('run', () => {
   })
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'th-main-'))
     process.env.GITHUB_WORKSPACE = workspace
     const profile = fullProfile()
@@ -85,7 +86,7 @@ describe('run', () => {
     // Implementations set by a test survive clearMocks.
     updateFile.updateStatsOnFile.mockReset()
     updateFile.switchToBranch.mockReset()
-    restoreCheckout = jest.fn()
+    restoreCheckout = vi.fn()
     updateFile.switchToBranch.mockReturnValue(restoreCheckout)
   })
 
@@ -107,7 +108,31 @@ describe('run', () => {
       'gh-token',
       'Update Trailhead Stats in {file}'
     )
-    expect(core.setOutput).toHaveBeenCalledWith('stats', expect.any(String))
+    expect(core.setOutput).toHaveBeenCalledWith('stats', expect.any(Object))
+  })
+
+  it('sets the same JSON output for every display type', async () => {
+    const outputs = []
+    for (const displayType of ['text', 'card', 'output']) {
+      core.setOutput.mockClear()
+      setInputs({ 'display-type': displayType })
+      await main.run()
+      expect(core.setOutput).toHaveBeenCalledTimes(1)
+      outputs.push(core.setOutput.mock.calls[0])
+    }
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    expect(outputs[0]).toEqual([
+      'stats',
+      expect.objectContaining({
+        username: 'thUsername',
+        rank: 'Ranger',
+        points: 123456,
+        badges: expect.objectContaining({ count: 321, latest: 'Apex Basics' })
+      })
+    ])
+    expect(outputs[1]).toStrictEqual(outputs[0])
+    expect(outputs[2]).toStrictEqual(outputs[0])
   })
 
   it('commits with the commit-message input', async () => {
@@ -135,16 +160,20 @@ describe('run', () => {
     expectNothingWritten()
   })
 
-  it('renders a card without writing when output-only is set', async () => {
-    setInputs({ 'display-type': 'card', 'output-only': 'true' })
+  it.each(['true', 'false'])(
+    'only sets the output for display-type output with commit %s',
+    async commit => {
+      setInputs({ 'display-type': 'output', branch: 'gh-pages', commit })
 
-    await main.run()
+      await main.run()
 
-    expect(core.setFailed).not.toHaveBeenCalled()
-    expect(cardGenerator.generateCard).toHaveBeenCalledTimes(2)
-    expect(updateFile.updateStatsOnFile).not.toHaveBeenCalled()
-    expect(core.setOutput).toHaveBeenCalledWith('stats', expect.any(String))
-  })
+      expect(core.setFailed).not.toHaveBeenCalled()
+      expect(updateFile.switchToBranch).not.toHaveBeenCalled()
+      expect(updateFile.updateStatsOnFile).not.toHaveBeenCalled()
+      expect(updateFile.pushUpdatedFile).not.toHaveBeenCalled()
+      expect(core.setOutput).toHaveBeenCalledWith('stats', expect.any(Object))
+    }
+  )
 
   it('commits only the two card images for a card', async () => {
     setInputs({ 'display-type': 'card', 'card-path': 'images' })
@@ -172,13 +201,32 @@ describe('run', () => {
     expectNothingWritten()
   })
 
-  it('does not commit when no-commit is set', async () => {
-    setInputs({ 'no-commit': 'true' })
+  it.each(['text', 'card'])(
+    'writes a %s without pushing when commit is false',
+    async displayType => {
+      setInputs({ 'display-type': displayType, commit: 'false' })
+
+      await main.run()
+
+      expect(core.setFailed).not.toHaveBeenCalled()
+      expect(updateFile.updateStatsOnFile).toHaveBeenCalled()
+      expect(updateFile.pushUpdatedFile).not.toHaveBeenCalled()
+      expect(core.setOutput).toHaveBeenCalledWith('stats', expect.any(Object))
+    }
+  )
+
+  it('writes nothing when a v2 workflow still sets no-commit', async () => {
+    process.env['INPUT_NO-COMMIT'] = 'true'
+    setInputs()
 
     await main.run()
+    delete process.env['INPUT_NO-COMMIT']
 
-    expect(updateFile.updateStatsOnFile).toHaveBeenCalled()
-    expect(updateFile.pushUpdatedFile).not.toHaveBeenCalled()
+    expect(core.setFailed).toHaveBeenCalledWith(
+      expect.stringContaining('no-commit input was removed in v3')
+    )
+    expect(getStats.fetchTrailblazerRankInfo).not.toHaveBeenCalled()
+    expectNothingWritten()
   })
 
   it.each(FETCHERS)('writes nothing when %s fails', async name => {
@@ -418,13 +466,15 @@ describe('run', () => {
     )
   })
 
-  it('does not switch branch when output-only is set', async () => {
-    setInputs({ branch: 'gh-pages', 'output-only': 'true' })
+  it('switches to the branch input without committing too', async () => {
+    setInputs({ branch: 'gh-pages', commit: 'false' })
 
     await main.run()
 
     expect(core.setFailed).not.toHaveBeenCalled()
-    expect(updateFile.switchToBranch).not.toHaveBeenCalled()
+    expect(updateFile.switchToBranch).toHaveBeenCalled()
+    expect(updateFile.updateStatsOnFile).toHaveBeenCalled()
+    expect(updateFile.pushUpdatedFile).not.toHaveBeenCalled()
   })
 
   it('writes nothing when the branch cannot be checked out', async () => {

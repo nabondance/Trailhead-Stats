@@ -1,13 +1,14 @@
-const core = require('@actions/core')
-const { displayStats } = require('./displayStats')
-const { ActionInputs } = require('./actionInputs')
-const {
+import * as core from '@actions/core'
+import { displayStats, prepareData } from './displayStats.js'
+import { toStatsOutput } from './statsOutput.js'
+import { ActionInputs } from './actionInputs.js'
+import {
   updateStatsOnFile,
   pushUpdatedFile,
   switchToBranch
-} = require('./updateFile')
-const { cardFiles } = require('./cardGenerator')
-const {
+} from './updateFile.js'
+import { cardFiles } from './cardGenerator.js'
+import {
   fetchTrailblazerRankInfo,
   fetchTrailblazerBadgesInfo,
   fetchTrailblazerSuperBadgesInfo,
@@ -15,7 +16,7 @@ const {
   fetchTrailblazerCertifsInfo,
   fetchTrailblazerSkillsInfo,
   fetchTrailblazerEarnedStampsInfo
-} = require('./getStats')
+} from './getStats.js'
 
 /**
  * Runs the fetches concurrently with one shared AbortSignal. The first failure
@@ -76,15 +77,8 @@ async function run() {
     ])
     core.debug(`All stats received.`)
 
-    // Write on the target branch, from the cards to the display file. Done
-    // after every fetch, so a failed one leaves the checkout alone.
-    if (inputs.outputOnly === 'false' && inputs.branch !== '') {
-      restoreCheckout = switchToBranch(inputs.branch, inputs.token)
-    }
-
-    // Update Readme
-    const dataContent = await displayStats(
-      inputs,
+    // Throws on incomplete data, before any branch switch or write.
+    const data = prepareData(
       thRank,
       thBadges,
       thSuperBadges,
@@ -94,13 +88,23 @@ async function run() {
       thEarnedStamps
     )
 
+    // The output display type only sets the output: no file, branch or commit.
+    const updatesFile = inputs.displayType !== 'output'
+
+    // Write on the target branch, from the cards to the display file. Done
+    // after every fetch, so a failed one leaves the checkout alone.
+    if (updatesFile && inputs.branch !== '') {
+      restoreCheckout = switchToBranch(inputs.branch, inputs.token)
+    }
+
     // Update file if wanted
-    if (inputs.outputOnly === 'false') {
+    if (updatesFile) {
       // Update stats on file
+      const dataContent = await displayStats(inputs, data)
       updateStatsOnFile(inputs.displayFile, dataContent)
 
       // Commit file if wanted
-      if (inputs.noCommit === 'false') {
+      if (inputs.commit) {
         // Commit the display file and, for a card, only the two card images.
         pushUpdatedFile(
           inputs.displayFile,
@@ -111,10 +115,7 @@ async function run() {
       }
     }
 
-    const encodedOutput = Buffer.from(JSON.stringify(dataContent)).toString(
-      'base64'
-    )
-    core.setOutput('stats', encodedOutput)
+    core.setOutput('stats', toStatsOutput(username, data))
   } catch (error) {
     // Fail the workflow step if an error occurs
     core.setFailed(error.message)
@@ -128,6 +129,4 @@ async function run() {
   }
 }
 
-module.exports = {
-  run
-}
+export { run }

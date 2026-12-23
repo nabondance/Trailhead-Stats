@@ -1,0 +1,349 @@
+# Setup guide for AI assistants
+
+You are helping a user add the Trailhead Stats GitHub Action
+(`nabondance/trailhead-stats`) to one of their repositories. The action fetches
+a public Trailhead profile and writes the stats (text or a PNG card) between two
+markers in a file, then commits and pushes. Follow this page exactly. Do not
+invent inputs.
+
+## Ask the user first
+
+1. **Trailhead username** (required, never guess it). It is the last part of
+   their public profile URL:
+   `https://www.salesforce.com/trailblazer/<username>`. It is not their display
+   name or their GitHub username.
+1. Text or card? (default here: card)
+1. Which repository and file? (default: `README.md` of their GitHub profile)
+
+## Prerequisites
+
+- **Markers** in the target file, on the branch that gets the commit. The action
+  replaces everything between them. Without them it fails.
+
+  ```markdown
+  <!--TH_Stats:start-->
+  <!--TH_Stats:end-->
+  ```
+
+- **Public Trailhead profile.** A private profile fails.
+- **`permissions: contents: write`** on the job. `permissions` is not valid on a
+  step. Not needed with `display-type: output`.
+- **`actions/checkout`** before the action. Not needed with
+  `display-type: output`.
+- **Pin `@v3`** (or an exact tag such as `@v3.0.0`). Never `@main`: it is not
+  supported.
+- **Triggers:** a daily `schedule` and `workflow_dispatch` (to test by hand).
+- **GitHub profile README:** it lives in a public repository named exactly like
+  the user (`octocat/octocat`), in `README.md`.
+- **Workflow file:** `.github/workflows/trailhead-stats.yml`, on the default
+  branch.
+- **Runner:** `ubuntu-latest` needs nothing else. For a self-hosted runner, see
+  [Runtime](migration-v3.md#runtime) and
+  [Card browser](../README.md#card-browser).
+
+## Inputs
+
+All inputs are strings in YAML. Write the values exactly as listed. Omit an
+input to get its default.
+
+| Input                            | Required | Default                            | Type and allowed values                                         | Effect                             |
+| -------------------------------- | -------- | ---------------------------------- | --------------------------------------------------------------- | ---------------------------------- |
+| `trailhead-username`             | yes      |                                    | string                                                          | Profile to fetch.                  |
+| `display-type`                   | no       | `text`                             | `text`, `card`, `output`                                        | What to produce.                   |
+| `file-format`                    | no       | `md`                               | `md`, `html`                                                    | Markup written in the file.        |
+| `display-file`                   | no       | `README.md`                        | path in the repository                                          | File that holds the markers.       |
+| `card-path`                      | no       | `images`                           | folder path                                                     | Where the card images are written. |
+| `dark-style`                     | no       | `dimmed`                           | `dimmed`, `dark`, `high-contrast`                               | Colors of the dark card.           |
+| `commit`                         | no       | `true`                             | boolean: `true` or `false`                                      | Commit and push.                   |
+| `commit-message`                 | no       | `Update Trailhead Stats in {file}` | one line, at most 256 characters                                | `{file}` is the display file path. |
+| `token`                          | no       |                                    | secret                                                          | Token used to push.                |
+| `branch`                         | no       |                                    | name of an existing branch                                      | Commit there instead.              |
+| `show-skill`                     | no       | `visible`                          | `hidden`, `visible`                                             | Skill bars.                        |
+| `show-skill-number`              | no       | `5`                                | positive integer                                                | Number of skill bars.              |
+| `show-skill-theme`               | no       | `default`                          | `default`, `olympic`, `halloween`, `winter`, `spring`, `summer` | Skill bar colors.                  |
+| `show-skill-custom-color-high`   | no       |                                    | hexadecimal color, 3 or 6 digits                                | Color of the highest skills.       |
+| `show-skill-custom-color-medium` | no       |                                    | hexadecimal color, 3 or 6 digits                                | Color of the medium skills.        |
+| `show-skill-custom-color-low`    | no       |                                    | hexadecimal color, 3 or 6 digits                                | Color of the lowest skills.        |
+| `show-certification`             | no       | `detail`                           | `hidden`, `icon`, `table`, `detail`, `number`                   | Certification list.                |
+| `show-certification-latest`      | no       | `visible`                          | `hidden`, `visible`                                             | "Last Certification" line.         |
+| `show-badge`                     | no       | `hidden`                           | `hidden`, `icon`, `table`, `detail`, `number`                   | Badge list.                        |
+| `show-badge-latest`              | no       | `visible`                          | `hidden`, `visible`                                             | "Last Badge" line.                 |
+| `show-superbadge`                | no       | `icon`                             | `hidden`, `icon`, `table`, `detail`, `number`                   | Superbadge list.                   |
+| `show-superbadge-latest`         | no       | `visible`                          | `hidden`, `visible`                                             | "Last Superbadge" line.            |
+| `show-event-badge`               | no       | `icon`                             | `hidden`, `icon`, `table`, `detail`, `number`                   | Event badge list.                  |
+| `show-event-badge-latest`        | no       | `visible`                          | `hidden`, `visible`                                             | "Last Event Badge" line.           |
+| `show-stamp`                     | no       | `table`                            | `hidden`, `icon`, `table`, `detail`, `number`                   | Stamp list.                        |
+| `show-stamp-latest`              | no       | `visible`                          | `hidden`, `visible`                                             | "Last Stamp" line.                 |
+
+## How inputs interact
+
+`display-type`:
+
+- `text`: writes a list of stats in `display-file`. `card-path`, `dark-style`
+  and every `show-*` input have no effect.
+- `card`: writes `TScard-light.png` and `TScard-dark.png` in `card-path`, and
+  links them from `display-file`, with paths relative to that file.
+- `output`: only sets the `stats` output. No file is written, nothing is
+  committed. `display-file`, `file-format`, `card-path`, `commit`,
+  `commit-message`, `token` and `branch` have no effect.
+
+`commit` and `branch` (with `text` or `card`):
+
+| `commit` | `branch` | Result                                                                |
+| -------- | -------- | --------------------------------------------------------------------- |
+| `true`   | empty    | Commits to the checked out branch and pushes.                         |
+| `true`   | set      | Commits to that branch and pushes, then restores the checkout.        |
+| `false`  | empty    | Updates the files in the workspace only.                              |
+| `false`  | set      | The update is discarded when the checkout is restored. Do not use it. |
+
+- If `branch` is the branch already checked out, nothing is switched.
+- `token` is only needed when the `actions/checkout` credentials cannot push
+  (protected branch).
+- When nothing changed, no commit is made and the step succeeds.
+- `card-path` must be inside the repository, except with `commit: false`.
+
+`file-format` (set it to match the display file, it is not detected):
+
+- `text` with `md`: Markdown lines. With `html`: a `<ul>` list.
+- `card` with `md`: two images, shown by GitHub theme, without a link. With
+  `html`: a `<picture>` element that links to the Trailhead profile.
+
+Card elements:
+
+- `show-X` and `show-X-latest` are independent. `show-badge` is `hidden` by
+  default but the "Last Badge" line still shows. To remove badges entirely, set
+  both to `hidden`.
+- `show-skill: hidden` makes `show-skill-number`, `show-skill-theme` and the
+  custom colors useless.
+- Custom colors apply only when all three are set, and then replace
+  `show-skill-theme` on both cards. With one or two, the theme is used.
+- `dark-style` changes the dark card only. Both cards are always generated.
+
+## The `stats` output
+
+Set on every successful run, for every `display-type`. It is a JSON string. See
+[its shape](../README.md#outputs). Give the step an `id` and read it with
+`fromJSON`:
+
+```yaml
+- run: echo "$POINTS points, $BADGES badges"
+  env:
+    POINTS: ${{ fromJSON(steps.trailhead.outputs.stats).points }}
+    BADGES: ${{ fromJSON(steps.trailhead.outputs.stats).badges.count }}
+```
+
+Do not put the whole output in one environment variable: it can exceed the Linux
+limit of 128 KB. Read only the fields you need.
+
+Always pass the values through `env:`, as above. Never write
+`${{ fromJSON(...) }}` directly inside `run:`: titles and names come from
+Trailhead, and the shell would execute what they contain.
+
+## Workflows
+
+Replace `your_trailhead_username`. Each file is complete.
+
+### Text stats in the profile README
+
+```yaml
+name: Update Trailhead Stats
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  update-stats:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: nabondance/trailhead-stats@v3
+        with:
+          trailhead-username: 'your_trailhead_username'
+```
+
+### Light and dark card
+
+```yaml
+name: Update Trailhead Stats
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  update-stats:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: nabondance/trailhead-stats@v3
+        with:
+          trailhead-username: 'your_trailhead_username'
+          display-type: 'card'
+          file-format: 'html' # Makes the card a link to the profile
+```
+
+### Stats on another branch
+
+The branch must already exist on `origin`, with the display file and its
+markers. Commit the markers first, then create it from the current branch:
+`git switch -c stats && git push -u origin stats`. This does not work in
+`pull_request*` workflows.
+
+**GitHub shows a README from the default branch only**, profile README included.
+With `branch: 'stats'`, the default branch is never updated. For a profile
+README, either leave `branch` out and accept one commit per change on the
+default branch, or put this block, without markers, in the README of the default
+branch. It shows the card images of the `stats` branch:
+
+```html
+<a href="https://www.salesforce.com/trailblazer/your_trailhead_username">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="
+        https://raw.githubusercontent.com/OWNER/REPO/stats/images/TScard-dark.png
+      " />
+    <img
+      alt="Trailhead Stats"
+      src="https://raw.githubusercontent.com/OWNER/REPO/stats/images/TScard-light.png" />
+  </picture>
+</a>
+```
+
+```yaml
+name: Update Trailhead Stats
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  update-stats:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: nabondance/trailhead-stats@v3
+        with:
+          trailhead-username: 'your_trailhead_username'
+          display-type: 'card'
+          branch: 'stats'
+```
+
+### Output only, used by a later step
+
+No checkout, markers or write permission needed.
+
+```yaml
+name: Read Trailhead Stats
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  read-stats:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - uses: nabondance/trailhead-stats@v3
+        id: trailhead
+        with:
+          trailhead-username: 'your_trailhead_username'
+          display-type: 'output'
+      - run: echo "$RANK with $POINTS points"
+        env:
+          RANK: ${{ fromJSON(steps.trailhead.outputs.stats).rank }}
+          POINTS: ${{ fromJSON(steps.trailhead.outputs.stats).points }}
+```
+
+### Custom commit message
+
+```yaml
+name: Update Trailhead Stats
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  update-stats:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: nabondance/trailhead-stats@v3
+        with:
+          trailhead-username: 'your_trailhead_username'
+          commit-message: 'docs: refresh Trailhead stats in {file}'
+```
+
+## Decision rules
+
+| If the user wants                          | Set                                                                                        |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| A visual card                              | `display-type: card`                                                                       |
+| A clickable card                           | `display-type: card` and `file-format: html`                                               |
+| Another file                               | `display-file`, with the markers in it                                                     |
+| An HTML page                               | `display-file` and `file-format: html`                                                     |
+| Fewer commits on the default branch        | `branch`, and see [Stats on another branch](#stats-on-another-branch) for a profile README |
+| To push to a protected branch              | `token: ${{ secrets.NAME }}`, a PAT allowed to push there                                  |
+| Only the data                              | `display-type: output`                                                                     |
+| To commit themselves or upload an artifact | `commit: false`                                                                            |
+| Their commit convention                    | `commit-message`                                                                           |
+| A compact card                             | `show-*` and `show-*-latest` set to `hidden`                                               |
+| More or fewer skills                       | `show-skill-number`                                                                        |
+
+## Do not use
+
+- `output-only` and `no-commit` are v2 inputs. They make the step fail. Use
+  `display-type: output` or `commit: false`.
+- camelCase names such as `showSkill`. They are ignored: use `show-skill`.
+- Decoding `stats` with `base64`. It is plain JSON.
+- A `GITHUB_TOKEN` entry in `env`. It is not needed.
+
+## Error messages
+
+| Message in the log                                                                                              | Fix                                               |
+| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `Input required and not supplied: trailhead-username`                                                           | Set `trailhead-username`.                         |
+| `Error updating README.md: Start or end tag not found in README.md`                                             | Add both markers to the display file.             |
+| `Error updating README.md: ENOENT: ...`                                                                         | Add `actions/checkout`, or fix `display-file`.    |
+| `Could not fetch Trailhead ... : the profile is private, make it public on Trailhead`                           | Make the Trailhead profile public.                |
+| `Could not fetch Trailhead ... : profile not found (...)`                                                       | Check `trailhead-username`.                       |
+| `Error pushing changes: git push failed: ...` with `403`                                                        | Add `permissions: contents: write` to the job.    |
+| `Error pushing changes: git push failed: ...` on a protected branch                                             | Set `token`, or set `branch`.                     |
+| `Error pushing changes: cannot commit from a detached HEAD (pull request or tag checkout). ...`                 | Run on `schedule`, `push` or `workflow_dispatch`. |
+| `Error switching to branch stats: branch stats does not exist on origin. Create it first: ...`                  | Create and push the branch.                       |
+| `... the branch input cannot be used in a pull_request workflow. ...`                                           | Change the trigger, or remove `branch`.           |
+| `... the workspace has uncommitted changes to tracked files. ...`                                               | Commit or discard them before this step.          |
+| ``The no-commit input was removed in v3. Use `commit: false` instead.``                                         | Replace the input.                                |
+| `The output-only input was removed in v3. ...`                                                                  | Replace the input.                                |
+| `Error during inputs validation: Invalid display-type 'image'. Allowed types are: text, card, output`           | Use an allowed value.                             |
+| `Error during inputs validation: show-badge must be one of [hidden, icon, table, detail, number], got: visible` | Use an allowed value.                             |
+| `display-file must stay inside the repository, got: ...`                                                        | Use a path in the repository.                     |
+| `Error generating the card: No Chrome or Chromium found to render the card. ...`                                | Install Chrome and set `CHROME_PATH`.             |
+
+## Check that it worked
+
+1. Push the workflow to the default branch.
+1. Run it: **Actions** tab, **Update Trailhead Stats**, **Run workflow**. Or
+   `gh workflow run trailhead-stats.yml`, then `gh run watch`.
+1. The run is green.
+1. A commit by `Trailhead-Stats` appears on the target branch.
+1. The display file shows the stats between the markers. For a card,
+   `TScard-light.png` and `TScard-dark.png` are in `card-path`.
+
+With `display-type: output`, there is no commit: check the later step's log.
