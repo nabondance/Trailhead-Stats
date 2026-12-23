@@ -49,9 +49,10 @@ inputs:
     default: 'full'
   card-counters:
     description:
-      'Counters drawn as colored pills, in order and separated by commas:
-      badges, superbadges, certifications, trails, points, stamps, fde-level,
-      implementation-ready. Empty keeps the line of badges, points and trails'
+      'Counters drawn as colored pills, in this order. Names separated by
+      commas: badges, superbadges, certifications, trails, points, stamps,
+      fde-level, implementation-ready. Empty keeps the line of badges, points
+      and trails'
     required: false
     default: ''
   commit:
