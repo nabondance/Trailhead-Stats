@@ -19,7 +19,11 @@ function headerSection(data, inputs) {
 
 function figuresLine(data, { locale }) {
   const count = value =>
-    escapeHtml(value === undefined ? value : formatNumber(value, locale))
+    escapeHtml(
+      value === undefined || value === null
+        ? undefined
+        : formatNumber(value, locale)
+    )
   return `<p><b>${count(data.nbBadges)}</b> Badge${data.nbBadges > 1 ? 's' : ''},
                             <b>${count(data.points)}</b> Points,
                             <b>${count(data.trails)}</b> Trail${data.trails > 1 ? 's' : ''}</p>`

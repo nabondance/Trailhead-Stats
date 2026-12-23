@@ -68,8 +68,9 @@ describe.each(LAYOUTS)('card-counters, %s layout', cardLayout => {
     expect(pills(html)).toEqual(['9 Stamps', 'FDE Level 2'])
   })
 
-  it('rejects an unknown name', () => {
-    expect(() => counters('rank')).toThrow('got: "rank"')
+  // ActionInputs refuses it. The configurator site renders the raw input.
+  it('skips an unknown name', () => {
+    expect(pills(counters('rank, stamps'))).toEqual(['9 Stamps'])
   })
 
   it('uses the singular for one, except for points', () => {
