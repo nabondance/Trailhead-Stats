@@ -100,19 +100,14 @@ const GROUP_ORDER = [
 // The page is about the card, so it starts there and not on the text default.
 const START = { 'display-type': 'card' }
 
-// A preset replaces everything the card shows. `hidden` starts from an empty
-// card, so a later show-* input stays out of it.
+// A preset replaces everything the card shows, its layout included. `hidden`
+// starts from an empty card, so a later show-* input stays out of it.
 const PRESETS = [
   { id: 'default', label: 'Default', values: {} },
   {
     id: 'minimal',
     label: 'Minimal',
-    hidden: true,
-    values: {
-      'show-skill': 'visible',
-      'show-skill-number': '3',
-      'show-certification': 'icon'
-    }
+    values: { 'card-layout': 'compact' }
   },
   {
     id: 'full',
@@ -290,7 +285,7 @@ function toParams(options, values) {
 function presetValues(options, preset, values) {
   const result = { ...values, ...START }
   for (const { name, choices, default: value } of options) {
-    if (!/^(show|certification)-/.test(name)) continue
+    if (!/^(show-|certification-|card-layout$)/.test(name)) continue
     const hide =
       preset.hidden && name.startsWith('show-') && choices?.includes('hidden')
     result[name] = preset.values[name] ?? (hide ? 'hidden' : value)

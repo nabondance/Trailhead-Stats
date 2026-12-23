@@ -490,6 +490,24 @@ describe('generated YAML', () => {
     expect(inputs['show-stamp']).not.toBe('detail')
   })
 
+  it('only needs the compact layout for the minimal preset', () => {
+    const [minimal, full] = ['minimal', 'full'].map(id =>
+      PRESETS.find(preset => preset.id === id)
+    )
+    const compact = presetValues(
+      options,
+      minimal,
+      withValues({ 'show-badge': 'detail' })
+    )
+    expect(expectAccepted(compact)).toEqual({
+      'trailhead-username': 'your_trailhead_username',
+      'display-type': 'card',
+      'card-layout': 'compact'
+    })
+    // The other presets need the full card back.
+    expect(presetValues(options, full, compact)['card-layout']).toBe('full')
+  })
+
   it('quotes a username with quotes and YAML characters', () => {
     const values = withValues({ 'trailhead-username': HOSTILE })
     expect(expectAccepted(values)['trailhead-username']).toBe(HOSTILE)
