@@ -353,6 +353,7 @@ with:
   `certification-sort`.
 - A "+X" tile (a "+X" row with `detail`) follows them for the other ones. The
   title keeps the full count: "42 Badges" with 10 icons ends with "+32".
+- With `icon`, 10 icons and the tile fill one line.
 - With `show-stamp-group: category`, `show-stamp-limit` applies to each list.
 - The limits have no effect on the `number` and `hidden` displays, the text
   display and the `stats` output.
