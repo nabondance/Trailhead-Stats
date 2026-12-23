@@ -2,6 +2,7 @@
 // agree.
 import fs from 'fs'
 import path from 'path'
+import { fileURLToPath } from 'url'
 import { ROOT, readActionInputs } from './lib/action-yml.js'
 
 function parseSourceInputs(source) {
@@ -150,7 +151,13 @@ function checkContract() {
   return { problems, count: action.size }
 }
 
-if (import.meta.main) {
+// Not import.meta.main: before Node 24.2 it is undefined, and the check would
+// pass without running.
+const isEntryPoint =
+  Boolean(process.argv[1]) &&
+  fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
+
+if (isEntryPoint) {
   const { problems, count } = checkContract()
   if (problems.length > 0) {
     console.error(`Contract: FAIL (${problems.length})`)
