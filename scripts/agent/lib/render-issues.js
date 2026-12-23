@@ -51,6 +51,13 @@ function findOutputIssues(output) {
   const issues = required
     .filter(([, value]) => value === undefined || value === null)
     .map(([name]) => `output: ${name} is missing`)
+  // An item without a title is an award that Trailhead did not fill.
+  for (const name of SECTIONS) {
+    const empty = (output[name]?.items ?? []).filter(item => !item.title)
+    if (empty.length > 0) {
+      issues.push(`output: ${empty.length} of ${name}.items have no title`)
+    }
+  }
   if (!isDeepStrictEqual(JSON.parse(JSON.stringify(output)), output)) {
     issues.push('output: does not survive a JSON round trip')
   }

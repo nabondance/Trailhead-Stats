@@ -113,6 +113,9 @@ ever returned.
   username).
 - **`PrivateProfile`:** `__typename` is `PrivateProfile` and the stats are
   absent. Not retried.
+- **`award: null`:** the API fills at most 50 awards per request. In a larger
+  page, the others have an `id` but no award, with no error. Keep
+  `AWARD_PAGE_SIZE` at 50; `smoke` fails on items without a title.
 - **Pagination:** a failed page fails the whole fetch, and a cursor that does
   not advance throws.
 - **Cancellation:** every fetcher takes an optional `AbortSignal`. `run()`

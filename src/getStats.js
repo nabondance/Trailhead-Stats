@@ -11,6 +11,9 @@ import {
 const PROFILE_ENDPOINT = 'https://profile.api.trailhead.com/graphql'
 const MOBILE_ENDPOINT = 'https://mobile.api.trailhead.com/graphql'
 const PAGE_SIZE = 100
+// The API fills at most 50 awards per request: in a larger page, the others come
+// back with `award: null`, so without a title or an icon.
+const AWARD_PAGE_SIZE = 50
 
 // Every fetch fails closed: an error or an incomplete response is retried, then
 // thrown, so a broken card is never rendered or committed. Mutable so tests can
@@ -270,7 +273,7 @@ async function fetchAwards(trailheadUsername, label, filter, signal) {
       PROFILE_ENDPOINT,
       GET_TRAILBLAZER_BADGES,
       {
-        count: PAGE_SIZE,
+        count: AWARD_PAGE_SIZE,
         after,
         ...(filter ? { filter } : {}),
         hasSlug: true,
