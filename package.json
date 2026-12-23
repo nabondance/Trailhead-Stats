@@ -36,7 +36,7 @@
     "lint": "npx eslint . -c ./eslint.config.js",
     "package:watch": "pnpm run package -- --watch",
     "package": "ncc build src/index.js --license licenses.txt",
-    "test": "(vitest run && make-coverage-badge --output-path ./badges/coverage.svg) || make-coverage-badge --output-path ./badges/coverage.svg"
+    "test": "vitest run"
   },
   "license": "MIT",
   "eslintConfig": {
@@ -51,7 +51,6 @@
     "@vercel/ncc": "^0.45.1",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
-    "make-coverage-badge": "^1.2.0",
     "prettier": "~3.10.3",
     "typescript": "5.5.4",
     "vitest": "^5.1.2"

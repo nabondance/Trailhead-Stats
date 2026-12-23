@@ -40,4 +40,3 @@ images:
   - changed-files:
       - any-glob-to-any-file:
           - 'images/**'
-          - 'badges/**'

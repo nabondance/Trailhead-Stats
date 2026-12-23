@@ -11,7 +11,7 @@ export default defineConfig({
       enabled: true,
       provider: 'v8',
       include: ['src/**'],
-      reporter: ['json-summary', 'text', 'lcov']
+      reporter: ['text', 'lcov']
     }
   }
 })
