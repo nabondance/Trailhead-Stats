@@ -1,4 +1,5 @@
 import { escapeHtml } from '../escape.js'
+import { moreTile } from './moreTile.js'
 
 // Optional CSS a section sets on the logo of one item.
 function logoStyle(detail) {
@@ -20,20 +21,9 @@ function limitItems(details, limit) {
 
 const moreText = hidden => `+${hidden.toLocaleString('fr')}`
 
-// An inline SVG scales with the class of the icons it follows, and needs no
-// CSS of its own.
-function moreTile(hidden, className) {
-  const text = moreText(hidden)
-  const fontSize = Math.min(36, Math.floor(120 / text.length))
-  return `<svg viewBox="0 0 100 100" role="img" aria-label="${text}" class="${className}">
-              <rect x="7" y="7" width="86" height="86" rx="20" style="fill: var(--color-block); stroke: var(--color-line); stroke-opacity: 0.4; stroke-width: 2"/>
-              <text x="50" y="50" dy="0.36em" text-anchor="middle" style="fill: var(--color-text); font-size: ${fontSize}px; font-weight: bold">${text}</text>
-            </svg>`
-}
-
 // The logos of the `icon` and `table` displays. The icons overlap, except the
 // last one before the "+X" tile.
-function makeLogoDisplay(display, details, name, limit) {
+function makeLogoDisplay(display, details, name, limit, shape) {
   if (!(details?.length > 0)) return ''
   const { shown, hidden } = limitItems(details, limit)
   const lastStyle =
@@ -47,7 +37,7 @@ function makeLogoDisplay(display, details, name, limit) {
   if (hidden > 0) {
     logos.push(`
           <div class="${display}">
-            ${moreTile(hidden, `${display}-logo`)}
+            ${moreTile(moreText(hidden), shape, `${display}-logo`)}
           </div>`)
   }
   return `<h2>${details.length.toLocaleString('fr')} ${name}:</h2><div class="${display}-container">${logos.join('')}</div>`
@@ -95,7 +85,8 @@ function makeNumberDisplay(details, name) {
   return numberHtml
 }
 
-function selectHtmlDisplay(displayType, details, name, limit) {
+// `shape` is the one of the icons, for the "+X" tile: see moreTile.js.
+function selectHtmlDisplay(displayType, details, name, limit, shape) {
   // Pluralize name if there are multiple
   if (details?.length > 1) {
     name = name + 's'
@@ -104,7 +95,7 @@ function selectHtmlDisplay(displayType, details, name, limit) {
   switch (displayType) {
     case 'icon':
     case 'table':
-      return makeLogoDisplay(displayType, details, name, limit)
+      return makeLogoDisplay(displayType, details, name, limit, shape)
     case 'detail':
       return makeDetailDisplay(details, name, limit)
     case 'number':
@@ -114,4 +105,4 @@ function selectHtmlDisplay(displayType, details, name, limit) {
   }
 }
 
-export { selectHtmlDisplay, limitItems, moreTile }
+export { selectHtmlDisplay, limitItems, moreText }

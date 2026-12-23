@@ -351,8 +351,9 @@ with:
 - The first items are kept, in the order of the card. For the certifications,
   that is after `certification-expired`, `certification-retired` and
   `certification-sort`.
-- A "+X" tile (a "+X" row with `detail`) follows them for the other ones. The
-  title keeps the full count: "42 Badges" with 10 icons ends with "+32".
+- A "+X" tile, in the shape of the icons, follows them for the other ones. It is
+  a "+X" row with `detail`. The title keeps the full count: "42 Badges" with 10
+  icons ends with "+32".
 - With `icon`, 10 icons and the tile fill one line.
 - With `show-stamp-group: category`, `show-stamp-limit` applies to each list.
 - The limits have no effect on the `number` and `hidden` displays, the text

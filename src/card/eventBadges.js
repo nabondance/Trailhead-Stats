@@ -5,7 +5,8 @@ function eventBadgesSection(data, inputs) {
     inputs.showEventBadge,
     data.eventBadgeDetails,
     'Event Badge',
-    inputs.showEventBadgeLimit
+    inputs.showEventBadgeLimit,
+    'badge'
   )
 }
 

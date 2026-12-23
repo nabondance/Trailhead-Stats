@@ -36,7 +36,8 @@ function certificationsSection(data, inputs) {
     inputs.showCertification,
     certificationList(data, inputs, inputs.showCertification),
     'Certification',
-    inputs.showCertificationLimit
+    inputs.showCertificationLimit,
+    'certification'
   )
 }
 

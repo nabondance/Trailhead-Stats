@@ -30,7 +30,7 @@ const tiles = html => [...html.matchAll(/>(\+[^<]*)</g)].map(match => match[1])
 
 describe.each(DRAWN)('limit in %s', display => {
   const render = (details, limit) =>
-    selectHtmlDisplay(display, details, 'Badge', limit)
+    selectHtmlDisplay(display, details, 'Badge', limit, 'badge')
 
   it('keeps the first items, the full count and adds the tile last', () => {
     const html = render(items(5), 2)
@@ -78,7 +78,7 @@ it.each(['number', 'hidden'])('has no effect in %s', display => {
 })
 
 it('keeps a large count inside the tile', () => {
-  const html = selectHtmlDisplay('icon', items(12001), 'Badge', 1)
+  const html = selectHtmlDisplay('icon', items(12001), 'Badge', 1, 'badge')
   expect(tiles(html)).toEqual([`+${(12000).toLocaleString('fr')}`])
   expect(html).toContain('font-size: 17px')
 })
@@ -130,4 +130,34 @@ it('showSuperBadgeLimit limits the superbadges', () => {
   const data = { ...prepareData(...busyProfile()), superBadgeDetails: items(3) }
   const inputs = { ...fixtureInputs, showSuperBadgeLimit: 1 }
   expect(tiles(generateHtmlContent(data, inputs, 'light'))).toEqual(['+2'])
+})
+
+it('gives the tile the shape of the icons it follows', () => {
+  const busy = prepareData(...busyProfile())
+  const data = {
+    ...busy,
+    certificationsDetails: items(2),
+    badgeDetails: items(2),
+    superBadgeDetails: items(2),
+    eventBadgeDetails: items(2),
+    earnedStampsDetails: items(2)
+  }
+  const inputs = {
+    ...fixtureInputs,
+    showCertification: 'table',
+    showBadge: 'icon',
+    showEventBadge: 'icon',
+    showCertificationLimit: 1,
+    showBadgeLimit: 1,
+    showSuperBadgeLimit: 1,
+    showEventBadgeLimit: 1,
+    showStampLimit: 1
+  }
+  const html = generateHtmlContent(data, inputs, 'light')
+  const shapes = [...html.matchAll(/<path d="([^"]*)"/g)].map(match => match[1])
+  const [certification, badge, superbadge, eventBadge, stamp] = shapes
+  expect(shapes).toHaveLength(5)
+  expect(eventBadge).toBe(badge)
+  expect(new Set([certification, badge, superbadge, stamp]).size).toBe(4)
+  for (const shape of shapes) expect(shape).toMatch(/^M[-\d. MLQalz]+z$/)
 })

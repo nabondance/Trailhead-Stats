@@ -1,7 +1,8 @@
 // The `card-layout: compact` card: a landscape summary with a fixed content.
 import { escapeHtml } from '../escape.js'
 import { certificationList } from './certifications.js'
-import { limitItems, moreTile } from './display.js'
+import { limitItems, moreText } from './display.js'
+import { moreTile } from './moreTile.js'
 import { skillBars, topSkills } from './skills.js'
 
 const NUMBER_SKILLS = 3
@@ -159,7 +160,9 @@ function certificationsLine(data, inputs) {
     cert => `
                             <img src="${escapeHtml(cert.iconUrl)}" alt="" class="compact-icon"${cert.logoStyle ? ` style="${escapeHtml(cert.logoStyle)}"` : ''}>`
   )
-  if (hidden > 0) icons.push(moreTile(hidden, 'compact-icon'))
+  if (hidden > 0) {
+    icons.push(moreTile(moreText(hidden), 'certification', 'compact-icon'))
+  }
   return `
                         <div class="compact-line">${countFigure(certifications.length, 'Certification')}
                           <div class="compact-icons" style="--icon-size: ${size}px">${icons.join('')}</div>
