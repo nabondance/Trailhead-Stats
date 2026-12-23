@@ -1,4 +1,4 @@
-import { parseCounters } from './card/counters.js'
+import { COUNTERS, parseCounters } from './card/counters.js'
 
 function validateRequiredField(field, fieldName) {
   if (field === undefined || field === null || field === '') {
@@ -64,7 +64,14 @@ function validateOptionalLocaleField(field, fieldName) {
 
 // Returns the names as a list, empty when the input is.
 function validateCounterListField(field, fieldName) {
-  return parseCounters(field, fieldName)
+  const names = parseCounters(field)
+  const unknown = names.find(name => !COUNTERS.has(name))
+  if (unknown !== undefined) {
+    throw new Error(
+      `${fieldName} must be a comma-separated list of [${[...COUNTERS.keys()].join(', ')}], got: ${JSON.stringify(unknown)}`
+    )
+  }
+  return names
 }
 
 function validateStringInListField(field, fieldName, validValues) {

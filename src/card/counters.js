@@ -102,22 +102,17 @@ const css = `
                   }
                 </style>`
 
-// Takes the raw input or the list it gives. Empty means no pills.
-function parseCounters(value, name = 'card-counters') {
+// Takes the raw input or the list it gives. Empty means no pills. The renderer
+// skips an unknown name: only the action refuses it.
+function parseCounters(value) {
   const items = Array.isArray(value) ? value : String(value ?? '').split(',')
   const names = items.map(item => item.trim().toLowerCase()).filter(Boolean)
-  const unknown = names.find(name => !COUNTERS.has(name))
-  if (unknown !== undefined) {
-    throw new Error(
-      `${name} must be a comma-separated list of [${[...COUNTERS.keys()].join(', ')}], got: ${JSON.stringify(unknown)}`
-    )
-  }
   return [...new Set(names)]
 }
 
 function pill(name, data, inputs) {
   const counter = COUNTERS.get(name)
-  const value = counter.value(data, inputs)
+  const value = counter?.value(data, inputs)
   if (!value) return ''
   const number = `<b>${escapeHtml(formatNumber(value, inputs.locale))}</b>`
   const label = counter.label(value)
