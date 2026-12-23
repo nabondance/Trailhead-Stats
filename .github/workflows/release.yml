@@ -1,6 +1,8 @@
 # Releases with release-please. Each push to main updates the release PR, and
-# this workflow commits a fresh build of dist/ on it. Merging that PR tags and
-# publishes the release, then moves the floating major tag (v3) to it.
+# this workflow commits a fresh build of dist/ on it. Merging that PR creates the
+# version tag and a draft release. The owner publishes the draft by hand, because
+# the Marketplace box can only be ticked there. major-tag.yml then moves the
+# floating major tag (v3).
 #
 # Pushes made with GITHUB_TOKEN start no workflow, so the release PR is written
 # with a GitHub App token and its required checks run. The same rule means a
@@ -162,54 +164,3 @@ jobs:
             GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" \
             GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" \
             git push origin "HEAD:refs/heads/$BRANCH"
-
-  # The major tag has no release of its own, so immutable releases let it move.
-  # It follows the latest published release, not the outputs of this run, so any
-  # later run repairs it if this job failed after a release.
-  major-tag:
-    name: Move the major tag
-    needs: release-please
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-
-    steps:
-      - name: Point the major tag at the latest release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          release="$(gh api "repos/$REPO/releases/latest" --jq .tag_name)"
-          if ! [[ "$release" =~ ^v([0-9]+)\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Unexpected release tag: $release"
-            exit 1
-          fi
-          major="${BASH_REMATCH[1]}"
-          # v2 is frozen: never move it or an older tag.
-          if [ "$major" -lt 3 ]; then
-            echo "Latest release is $release, nothing to move."
-            exit 0
-          fi
-          tag="v$major"
-          sha="$(gh api "repos/$REPO/commits/$release" --jq .sha)"
-          existing="$(gh api "repos/$REPO/git/matching-refs/tags/$tag" \
-            --jq ".[] | select(.ref == \"refs/tags/$tag\") | .ref")"
-          if [ -z "$existing" ]; then
-            gh api "repos/$REPO/git/refs" -f "ref=refs/tags/$tag" -f "sha=$sha" --silent
-          else
-            # Never move the tag back.
-            status="$(gh api "repos/$REPO/compare/$tag...$sha" --jq .status)"
-            if [ "$status" = 'identical' ]; then
-              echo "$tag already points to $release."
-              exit 0
-            fi
-            if [ "$status" != 'ahead' ]; then
-              echo "::notice::$tag is already past $release, not moving it."
-              exit 0
-            fi
-            gh api -X PATCH "repos/$REPO/git/refs/tags/$tag" \
-              -f "sha=$sha" -F force=true --silent
-          fi
-          echo "$tag now points to $release ($sha)."

@@ -26,11 +26,13 @@ file of the user's repository.
 ## Releases
 
 `release.yml` keeps a release PR open with the next version, `CHANGELOG.md` and
-a fresh `dist/`, all from the commit types on `main`. **Merging that PR
-publishes the release** and moves the major tag (`v3`), so leave it to the
-owner. Never edit `CHANGELOG.md`, the version or a tag by hand. Dependabot
-auto-merges do not start `release.yml`: run it (`gh workflow run release.yml`)
-and let the checks pass before merging the release PR.
+a fresh `dist/`, all from the commit types on `main`. **Merging that PR creates
+the version tag and a draft release.** Publishing the draft, with the
+Marketplace box ticked, releases it for good and moves the major tag (`v3`,
+`major-tag.yml`). Leave both steps to the owner. Never edit `CHANGELOG.md`, the
+version or a tag by hand. Dependabot auto-merges do not start `release.yml`: run
+it (`gh workflow run release.yml`) and let the checks pass before merging the
+release PR.
 
 ## Code Map
 
