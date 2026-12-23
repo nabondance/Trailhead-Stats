@@ -1,0 +1,15 @@
+# Trailhead Stats
+
+> GitHub Action (`nabondance/trailhead-stats@v3`) that shows the stats of a
+> public Salesforce Trailhead profile, as text or as a light and dark PNG card,
+> in a file of a GitHub repository such as a profile README.
+
+To set the action up for a user, follow the setup guide. Ask the user for their
+Trailhead username, and never pin `@main`.
+
+## Docs
+
+- [Setup guide for AI assistants](https://raw.githubusercontent.com/nabondance/Trailhead-Stats/main/docs/ai-setup.md): prerequisites, inputs, ready-to-copy workflows and errors
+- [README](https://raw.githubusercontent.com/nabondance/Trailhead-Stats/main/README.md): full user documentation and the shape of the `stats` output
+- [Migrating to v3](https://raw.githubusercontent.com/nabondance/Trailhead-Stats/main/docs/migration-v3.md): breaking changes from v2
+- [action.yml](https://raw.githubusercontent.com/nabondance/Trailhead-Stats/main/action.yml): inputs, outputs and runtime

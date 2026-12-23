@@ -14,6 +14,19 @@ statistics based on a specified Trailhead username. This action can be used to
 showcase your Trailhead achievements, such as badges, points and more, directly
 in your GitHub repository's README or other Markdown files.
 
+## Setting up with an AI assistant
+
+Paste this prompt into your AI assistant:
+
+```text
+Set up the Trailhead Stats GitHub Action in my repository. First read
+https://raw.githubusercontent.com/nabondance/Trailhead-Stats/main/docs/ai-setup.md
+and follow it. Ask me for my Trailhead username.
+```
+
+The [setup guide for AI assistants](docs/ai-setup.md) has the inputs, ready to
+copy workflows and common errors.
+
 ## Usage
 
 ### Prerequisites
