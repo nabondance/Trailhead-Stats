@@ -2,6 +2,8 @@
  * Unit tests for the CI card preview scenarios (scripts/ci/scenarios.js).
  * No browser: rendering itself runs in the card-previews workflow.
  */
+import fs from 'fs'
+import path from 'path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 vi.mock('puppeteer-core', () => ({ default: { launch: vi.fn() } }))
 
@@ -17,6 +19,7 @@ import {
   escapeCell,
   formatSettings
 } from '../scripts/ci/scenarios.js'
+import { ROOT } from '../scripts/agent/lib/action-yml.js'
 import * as browserPath from '../src/browserPath.js'
 import { findBrowser } from '../scripts/agent/lib/card-render.js'
 import { prepareData } from '../src/displayStats.js'
@@ -58,7 +61,9 @@ describe('scenarios', () => {
       expect(pngName(scenario)).toMatch(/^[a-z0-9-]+\.png$/)
       expect(scenario.profile).toBe('live')
     }
-    expect(LIVE_SCENARIOS.map(s => s.theme).sort()).toEqual(['dark', 'light'])
+    expect(new Set(LIVE_SCENARIOS.map(s => s.theme))).toEqual(
+      new Set(['light', 'dark'])
+    )
   })
 
   it('cover every dark style and every fixture profile', () => {
@@ -70,12 +75,20 @@ describe('scenarios', () => {
     expect([...profiles].sort()).toEqual(Object.keys(PROFILES).sort())
   })
 
-  it.each(SCENARIOS.map(scenario => [scenario.id, scenario]))(
-    '%s passes the real input validation',
-    (id, scenario) => {
-      expect(() => scenarioInputs(scenario)).not.toThrow()
-    }
-  )
+  it('fit in the PR comment', () => {
+    const workflow = fs.readFileSync(
+      path.join(ROOT, '.github/workflows/card-previews.yml'),
+      'utf8'
+    )
+    const limit = Number(workflow.match(/#names\[@\]\}" -ge (\d+)/)[1])
+    expect(SCENARIOS.length + LIVE_SCENARIOS.length).toBeLessThanOrEqual(limit)
+  })
+
+  it.each(
+    [...SCENARIOS, ...LIVE_SCENARIOS].map(scenario => [scenario.id, scenario])
+  )('%s passes the real input validation', (id, scenario) => {
+    expect(() => scenarioInputs(scenario)).not.toThrow()
+  })
 
   it('normalises custom colors given without #', () => {
     const withHash = scenarioInputs(byId('colors-hash'))

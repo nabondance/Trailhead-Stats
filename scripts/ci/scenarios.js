@@ -198,7 +198,22 @@ const LIVE_SCENARIOS = [
     profile: 'live',
     theme: 'dark',
     inputs: {}
-  }
+  },
+  ...['light', 'dark'].map(theme => ({
+    id: `live-options-${theme}`,
+    title: `Live profile with the opt-in options, ${theme}`,
+    profile: 'live',
+    theme,
+    inputs: {
+      'show-agentblazer': 'visible',
+      'show-next-rank': 'visible',
+      'show-certification-maintenance': 'visible',
+      'certification-expired': 'dimmed',
+      'certification-retired': 'dimmed',
+      'certification-sort': 'newest',
+      'show-stamp-group': 'category'
+    }
+  }))
 ]
 
 // Real ActionInputs, so the validators normalise values as in a real run.
