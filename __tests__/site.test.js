@@ -291,8 +291,17 @@ describe('wording', () => {
         .filter(item => isUseful(item, group, all))
         .map(({ name }) => name)
     }
-    expect(useful({ 'show-certification': 'hidden' })).toEqual([
+    const hidden = { 'show-certification': 'hidden' }
+    const noLatest = { ...hidden, 'show-certification-latest': 'hidden' }
+    expect(useful(noLatest)).toEqual(['show-certification'])
+    expect(useful({ ...hidden, 'card-layout': 'compact' })).toEqual([
       'show-certification'
+    ])
+    // They still choose the Last Certification line.
+    expect(useful(hidden)).toEqual([
+      'show-certification',
+      'certification-expired',
+      'certification-retired'
     ])
     const dates = 'show-certification-maintenance'
     expect(useful({ 'show-certification': 'detail' })).toContain(dates)

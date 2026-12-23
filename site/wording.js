@@ -20,6 +20,7 @@ const OWN_COLORS = {
 // The first match wins. `picture` is how the values are drawn: `card` is a small
 // example card, `bars` the skill bars, `display` a sketch of the display mode.
 // `needs` is the value of another option without which this one does nothing.
+// `alsoFor` is one for which it still does something when its part is hidden.
 const WORDING = [
   {
     match: /^trailhead-username$/,
@@ -70,8 +71,16 @@ const WORDING = [
     label: 'Maintenance due dates',
     needs: { 'show-certification': 'detail' }
   },
-  { match: /^certification-expired$/, label: 'Expired ones' },
-  { match: /^certification-retired$/, label: 'Retired ones' },
+  {
+    match: /^certification-expired$/,
+    label: 'Expired ones',
+    alsoFor: { 'show-certification-latest': 'visible' }
+  },
+  {
+    match: /^certification-retired$/,
+    label: 'Retired ones',
+    alsoFor: { 'show-certification-latest': 'visible' }
+  },
   {
     match: /^certification-sort$/,
     label: 'Order',
@@ -163,11 +172,14 @@ function isUseful(option, { lead }, values) {
   }
   const isCount = !isCompact(values) && values[lead] === 'number'
   if (isCount && option.name.endsWith('-limit')) return false
-  const needs = Object.entries(describeOption(option).needs ?? {})
-  return (
-    (option.name === lead || values[lead] !== 'hidden') &&
-    needs.every(([name, value]) => values[name] === value)
-  )
+  const { needs = {}, alsoFor = {} } = describeOption(option)
+  const isSet = ([name, value]) => values[name] === value
+  const isDrawn =
+    option.name === lead ||
+    values[lead] !== 'hidden' ||
+    // The compact card has no latest achievements.
+    (!isCompact(values) && Object.entries(alsoFor).some(isSet))
+  return isDrawn && Object.entries(needs).every(isSet)
 }
 
 // What a part of the card shows, in a word or two.

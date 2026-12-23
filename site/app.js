@@ -361,7 +361,11 @@ function start({ version, options, baseInputs, profiles, text }) {
       const scale = sheet.clientWidth / CARD_WIDTH
       sheet.style.setProperty('--scale', scale)
       sheet.style.height = `${frame.height * scale}px`
-      parts.set(sheet, findParts(card, scale))
+      // A part without any choice for this card cannot be opened.
+      parts.set(
+        sheet,
+        findParts(card, scale).filter(({ id }) => !$(`group-${id}`).hidden)
+      )
     }
   }
 
