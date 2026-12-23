@@ -3,7 +3,11 @@ import { formatNumber } from '../format.js'
 
 function headerSection(data, { locale }) {
   const count = value =>
-    escapeHtml(value === undefined ? value : formatNumber(value, locale))
+    escapeHtml(
+      value === undefined || value === null
+        ? undefined
+        : formatNumber(value, locale)
+    )
   return `<div class="card-header">
                         <img src="${escapeHtml(data.rankIcon)}" alt="Rank Logo" class="rank-logo">
                         <div>
