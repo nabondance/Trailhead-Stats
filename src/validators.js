@@ -1,3 +1,5 @@
+import { parseCounters } from './card/counters.js'
+
 function validateRequiredField(field, fieldName) {
   if (field === undefined || field === null || field === '') {
     throw new Error(`${fieldName} is required.`)
@@ -58,6 +60,11 @@ function validateOptionalLocaleField(field, fieldName) {
     )
   }
   return locale
+}
+
+// Returns the names as a list, empty when the input is.
+function validateCounterListField(field, fieldName) {
+  return parseCounters(field, fieldName)
 }
 
 function validateStringInListField(field, fieldName, validValues) {
@@ -148,6 +155,7 @@ export {
   validateOptionalPositiveIntegerField,
   validateOptionalLocaleField,
   validateStringInListField,
+  validateCounterListField,
   validateHexadecimalField,
   validateBranchNameField
 }

@@ -34,6 +34,7 @@ describe('Input Validation Tests', () => {
     inputs.darkStyle = 'dimmed'
     inputs.cardBackground = 'theme'
     inputs.cardLayout = 'full'
+    inputs.cardCounters = ''
     inputs.locale = ''
     inputs.showAgentblazer = 'hidden'
     inputs.showNextRank = 'hidden'
@@ -212,6 +213,27 @@ describe('Input Validation Tests', () => {
         )
       }
     )
+  })
+
+  describe('card-counters', () => {
+    it.each([
+      ['', []],
+      [undefined, []],
+      [' , ', []],
+      ['points', ['points']],
+      [' FDE-Level,badges,, Badges ,points', ['fde-level', 'badges', 'points']]
+    ])('stores %j as %j', (value, stored) => {
+      inputs.cardCounters = value
+      inputs.validateInputs()
+      expect(inputs.cardCounters).toEqual(stored)
+    })
+
+    it('rejects an unknown name and lists the allowed ones', () => {
+      inputs.cardCounters = 'badges,rank'
+      expect(() => inputs.validateInputs()).toThrow(
+        'card-counters must be a comma-separated list of [badges, superbadges, certifications, trails, points, stamps, fde-level, implementation-ready], got: "rank"'
+      )
+    })
   })
 
   describe('validateCardPath', () => {

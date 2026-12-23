@@ -47,6 +47,13 @@ inputs:
     description: 'Layout of both cards: full|compact'
     required: false
     default: 'full'
+  card-counters:
+    description:
+      'Comma-separated counters drawn as colored pills, in order:
+      badges|superbadges|certifications|trails|points|stamps|fde-level|implementation-ready.
+      Empty keeps the line of badges, points and trails'
+    required: false
+    default: ''
   commit:
     description:
       'Commit and push the updated file. Set to false to update the file in the

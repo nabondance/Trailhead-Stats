@@ -262,6 +262,26 @@ const SCENARIOS = [
     theme: 'light',
     inputs: { locale: 'en-US', 'card-layout': 'compact' }
   },
+  ...['light', 'dark'].map(theme => ({
+    id: `counters-${theme}`,
+    title: `Every counter pill, ${theme}`,
+    profile: 'stamps',
+    theme,
+    inputs: {
+      'card-counters':
+        'badges,superbadges,certifications,trails,points,stamps,fde-level,implementation-ready'
+    }
+  })),
+  {
+    id: 'counters-compact',
+    title: 'Compact layout with four counter pills',
+    profile: 'busy',
+    theme: 'light',
+    inputs: {
+      'card-layout': 'compact',
+      'card-counters': 'certifications,superbadges,badges,points'
+    }
+  },
   {
     id: 'hostile',
     title: 'Hostile names (HTML and markdown in values)',

@@ -122,6 +122,7 @@ daily. It is also available as a file to copy:
 | `dark-style`         | Preference | The kind of dark theme. Options: `dimmed`, `dark`, `high-contrast`                                                      | `dimmed`                           |
 | `card-background`    | Preference | The background of both cards. Options: `theme`, `transparent`, `topographic`, `mountains`, `night-sky`. See Card theme. | `theme`                            |
 | `card-layout`        | Preference | The layout of both cards. Options: `full`, `compact`. See Compact layout.                                               | `full`                             |
+| `card-counters`      | Preference | Counters drawn as colored pills on both card layouts. See Counter pills.                                                |                                    |
 | `show-*`             | Preference | On a card, customize the element. See Card Display customization.                                                       |                                    |
 | `commit`             | Config     | Commit and push the updated file. `false` updates it in the workspace only.                                             | `true`                             |
 | `token`              | Config     | Token used to push. Empty uses the `actions/checkout` credentials; set a PAT for a protected branch.                    |                                    |
@@ -412,6 +413,7 @@ These inputs still change the compact card:
 | ---------------------------------------------------------------------- | ------------------------------------------------- |
 | `dark-style`, `card-background`                                        | Same as on the full card.                         |
 | `locale`                                                               | Same as on the full card.                         |
+| `card-counters`                                                        | Pills replace the badges, points and trails.      |
 | `show-skill`                                                           | `hidden` removes the skills.                      |
 | `show-skill-theme`, `show-skill-custom-color-*`                        | Same as on the full card.                         |
 | `show-certification`                                                   | `hidden` removes the certifications.              |
@@ -423,6 +425,33 @@ These inputs still change the compact card:
 - Without a limit, up to 12 certifications are drawn. With more, the first 11
   are followed by a "+X" tile. A limit above 11 can make the card taller.
 - A block without data is not displayed.
+
+### Counter pills
+
+Set `card-counters` to a comma-separated list to draw counters as colored pills,
+in that order. They replace the badges, points and trails line of the card, on
+both layouts.
+
+| Name                   | Pill                                                        |
+| ---------------------- | ----------------------------------------------------------- |
+| `badges`               | Badges                                                      |
+| `superbadges`          | Superbadges                                                 |
+| `certifications`       | Certifications, without the ones the card hides             |
+| `trails`               | Completed trails                                            |
+| `points`               | Points                                                      |
+| `stamps`               | Stamps                                                      |
+| `fde-level`            | Highest Agentforce FDE level, such as "FDE Level 3"         |
+| `implementation-ready` | Number of Implementation Ready products, one stamp for each |
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  display-type: 'card'
+  card-counters: 'certifications, superbadges, badges, points'
+```
+
+A counter without a value, or at 0, is not drawn. An unknown name fails the
+step. The text display and the `stats` output ignore this input.
 
 ### Card theme
 

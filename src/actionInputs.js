@@ -7,6 +7,7 @@ import {
   validateOptionalPositiveIntegerField,
   validateOptionalLocaleField,
   validateStringInListField,
+  validateCounterListField,
   validateHexadecimalField,
   validateBranchNameField,
   validateSingleLineField
@@ -98,6 +99,7 @@ class ActionInputs {
     this.darkStyle = core.getInput('dark-style', { required: false })
     this.cardBackground = core.getInput('card-background', { required: false })
     this.cardLayout = core.getInput('card-layout', { required: false })
+    this.cardCounters = core.getInput('card-counters', { required: false })
     this.showAgentblazer = core.getInput('show-agentblazer', {
       required: false
     })
@@ -180,6 +182,7 @@ class ActionInputs {
       this.validateDarkStyle()
       this.validateCardBackground()
       this.validateCardLayout()
+      this.validateCardCounters()
       this.validateShowAgentblazer()
       this.validateShowNextRank()
       this.validateShowSkill()
@@ -342,6 +345,13 @@ class ActionInputs {
   validateCardLayout() {
     validateStringField(this.cardLayout, 'card-layout')
     validateStringInListField(this.cardLayout, 'card-layout', validCardLayout)
+  }
+
+  validateCardCounters() {
+    this.cardCounters = validateCounterListField(
+      this.cardCounters,
+      'card-counters'
+    )
   }
 
   validateShowAgentblazer() {
