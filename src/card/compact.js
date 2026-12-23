@@ -128,7 +128,10 @@ function statsLine(data) {
 
 function skillsLine(data, inputs, styleTheme) {
   if (inputs.showSkill !== 'visible') return ''
-  const skills = topSkills(data.skillPointsDetails ?? [], NUMBER_SKILLS)
+  const complete = (data.skillPointsDetails ?? []).filter(
+    skill => skill.name && Number.isFinite(skill.points)
+  )
+  const skills = topSkills(complete, NUMBER_SKILLS)
   if (skills.length === 0) return ''
   const bars = skillBars(skills, inputs, styleTheme, 260, CONTENT_WIDTH)
   return `
@@ -140,13 +143,10 @@ function skillsLine(data, inputs, styleTheme) {
 function certificationsLine(data, inputs) {
   if (inputs.showCertification === 'hidden') return ''
   // The icons do not overlap here, as in the table display.
-  const certifications = certificationList(data, inputs, 'table').map(cert => ({
-    ...cert,
-    iconUrl: cert.iconUrl ?? undefined
-  }))
+  const certifications = certificationList(data, inputs, 'table')
   if (certifications.length === 0) return ''
 
-  const drawable = limitItems(certifications).shown.length
+  const drawable = certifications.filter(cert => cert.iconUrl).length
   const limit =
     inputs.showCertificationLimit ||
     (drawable > MAX_ICONS ? MAX_ICONS - 1 : MAX_ICONS)

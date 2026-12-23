@@ -161,6 +161,25 @@ describe('compact values', () => {
     expect(findRenderIssues('missing', html)).toEqual([])
   })
 
+  it('leaves out the skills without a name or points', () => {
+    const skill = (name, points) => ({ name, points })
+    const html = render(
+      fullProfile(),
+      {},
+      {
+        skillPointsDetails: [
+          skill('Apex', 300),
+          skill(null, 200),
+          skill('Flow', undefined),
+          skill('Data', null),
+          skill('CRM', 100)
+        ]
+      }
+    )
+    expect(skillNames(html)).toEqual(['Apex', 'CRM'])
+    expect(findRenderIssues('card', html)).toEqual([])
+  })
+
   it('escapes the hostile ones', () => {
     const profile = hostileProfile()
     profile[0].data.profile.trailheadStats.rank.imageUrl = '"><script>x'

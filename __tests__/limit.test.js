@@ -53,6 +53,12 @@ describe.each(DRAWN)('limit in %s', display => {
     expect(tiles(html)).toEqual(['+5'])
   })
 
+  it.each([null, ''])('gives no place to an item whose icon is %j', iconUrl => {
+    const html = render([{ title: 'No icon', iconUrl }, ...items(3)], 2)
+    expect(titles(html)).toEqual(['Item 1', 'Item 2'])
+    expect(tiles(html)).toEqual(['+2'])
+  })
+
   it('has no tile when the limit hides no icon', () => {
     const details = [...items(2), { title: 'No icon' }]
     expect(render(details, 2)).toBe(render(details))

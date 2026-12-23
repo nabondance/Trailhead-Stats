@@ -9,10 +9,12 @@ function logoStyle(detail) {
 // title counts every item, even one that has no icon to draw, so X does too and
 // both add up. The tile needs an item with an icon that the limit leaves out.
 function limitItems(details, limit) {
-  const drawable = details.filter(detail => detail.iconUrl !== undefined)
-  if (!(limit > 0) || drawable.length <= limit) {
-    return { shown: drawable, hidden: 0 }
+  if (!(limit > 0)) {
+    const shown = details.filter(detail => detail.iconUrl !== undefined)
+    return { shown, hidden: 0 }
   }
+  const drawable = details.filter(detail => detail.iconUrl)
+  if (drawable.length <= limit) return { shown: drawable, hidden: 0 }
   return { shown: drawable.slice(0, limit), hidden: details.length - limit }
 }
 
