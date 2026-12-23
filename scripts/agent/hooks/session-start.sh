@@ -26,4 +26,4 @@ PNPM=$(pnpm --version 2> /dev/null || echo 'not installed')
 BRANCH=$(git branch --show-current 2> /dev/null || echo 'unknown')
 CHANGES=$(git status --short 2> /dev/null | wc -l | tr -d ' ')
 echo "Env: node $NODE | pnpm $PNPM | branch $BRANCH ($CHANGES changed files)"
-echo "Reminder: dist/ is frozen until the v3 release."
+echo "Reminder: dist/ is frozen, only release PRs change it."
