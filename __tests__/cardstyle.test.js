@@ -61,6 +61,16 @@ describe('card-style modern', () => {
     ])
   })
 
+  // The narrow space is too thin in the font of the modern card.
+  it('separates the thousands with a wider space', () => {
+    expect(render(fullProfile, { cardStyle: 'classic' })).toContain(
+      '123\u202f456'
+    )
+    const html = render(fullProfile)
+    expect(html).toContain('123\u00a0456')
+    expect(html).not.toContain('\u202f')
+  })
+
   it('lists the latest achievements in order, with their dates', () => {
     expect(rows(render(fullProfile))).toEqual([
       ['Certification · June 20, 2024', 'Platform Developer'],

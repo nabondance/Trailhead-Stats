@@ -13,10 +13,10 @@ import { superBadgesSection } from './superbadges.js'
 import { eventBadgesSection } from './eventBadges.js'
 import { stampsSection } from './stamps.js'
 import { compactCard } from './compact.js'
-import { isModern, modernStyles } from './modern.js'
+import { isModern, modernStyles, modernText } from './modern.js'
 
 function generateHtmlContent(data, inputs, styleTheme) {
-  return `
+  const html = `
         <html>
             <head>
                 <meta charset="UTF-8">
@@ -29,7 +29,7 @@ function generateHtmlContent(data, inputs, styleTheme) {
                   inputs.cardLayout === 'compact'
                     ? compactCard(data, inputs, styleTheme)
                     : `<div class="card${isModern(inputs) ? ' modern' : ''}">
-                    ${headerSection(data, inputs)}${agentblazerSection(data, inputs)}${nextRankSection(data, inputs, styleTheme)}
+                    ${headerSection(data, inputs)}${nextRankSection(data, inputs, styleTheme)}${agentblazerSection(data, inputs)}
                     <div class="card-content">
                         ${latestSection(data, inputs)}
 
@@ -45,6 +45,7 @@ function generateHtmlContent(data, inputs, styleTheme) {
             </body>
         </html>
     `
+  return modernText(html, inputs)
 }
 
 export { generateHtmlContent }

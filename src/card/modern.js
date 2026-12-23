@@ -3,15 +3,12 @@ import { FIGTREE_WOFF2 } from './fonts/figtree.js'
 
 const isModern = inputs => inputs.cardStyle === 'modern'
 
-// Figtree draws the narrow no-break space of French numbers (U+202F) too thin,
-// so the range leaves it, and U+200A, to Arial.
 const css = `
                 <style>
                   @font-face {
                     font-family: 'Card Figtree';
                     src: url(data:font/woff2;base64,${FIGTREE_WOFF2}) format('woff2');
                     font-weight: 300 900;
-                    unicode-range: U+0000-2009, U+200B-202E, U+2030-FFFF;
                   }
                   body {
                     font-family: 'Card Figtree', Arial, sans-serif;
@@ -51,6 +48,9 @@ const css = `
                     font-weight: 700;
                     letter-spacing: -0.01em;
                   }
+                  .modern .next-rank {
+                    margin-bottom: 20px;
+                  }
                   .modern .next-rank-text {
                     color: var(--color-muted);
                     font-size: 18px;
@@ -84,6 +84,8 @@ const css = `
                   }
                   .modern .skill-bar {
                     font-weight: 600;
+                  }
+                  .modern .card-content .skill-bar {
                     margin-bottom: 6px;
                   }
                   .modern .skill-name {
@@ -175,4 +177,9 @@ const css = `
 // Nothing without `modern`, so the classic card keeps the same HTML.
 const modernStyles = inputs => (isModern(inputs) ? css : '')
 
-export { isModern, modernStyles }
+// The narrow no-break space of French numbers is too thin in Figtree: 311 525
+// would read as one block.
+const modernText = (html, inputs) =>
+  isModern(inputs) ? html.replaceAll('\u202f', '\u00a0') : html
+
+export { isModern, modernStyles, modernText }
