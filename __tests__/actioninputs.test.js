@@ -34,6 +34,7 @@ describe('Input Validation Tests', () => {
     inputs.darkStyle = 'dimmed'
     inputs.cardBackground = 'theme'
     inputs.cardLayout = 'full'
+    inputs.locale = ''
     inputs.showAgentblazer = 'hidden'
     inputs.showNextRank = 'hidden'
     inputs.showSkill = 'visible'
@@ -188,6 +189,31 @@ describe('Input Validation Tests', () => {
   })
 
   // Tests for validateCardPath
+  describe('locale', () => {
+    it.each([
+      ['', ''],
+      [undefined, ''],
+      ['  ', ''],
+      ['de', 'de'],
+      [' en-us ', 'en-US'],
+      ['PT-br', 'pt-BR']
+    ])('stores %j as %j', (value, stored) => {
+      inputs.locale = value
+      inputs.validateInputs()
+      expect(inputs.locale).toBe(stored)
+    })
+
+    it.each(['en_US', 'english (US)', 'x', 'zz', 'und', 'de,fr'])(
+      'rejects %j',
+      value => {
+        inputs.locale = value
+        expect(() => inputs.validateInputs()).toThrow(
+          `locale must be a known locale such as en-US, de or pt-BR, or empty, got: ${JSON.stringify(value)}`
+        )
+      }
+    )
+  })
+
   describe('validateCardPath', () => {
     it('should throw an error if cardPath is empty', () => {
       inputs.cardPath = ''

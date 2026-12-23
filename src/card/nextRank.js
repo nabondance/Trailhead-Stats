@@ -39,7 +39,7 @@ function nextRankSection(data, inputs, styleTheme) {
                     <div class="next-rank">
                         <div class="next-rank-text">
                             <span>Next rank: <b>${escapeHtml(title)}</b></span>
-                            <span>${escapeHtml(nextRankRemaining(data.nextRank))}</span>
+                            <span>${escapeHtml(nextRankRemaining(data.nextRank, inputs.locale))}</span>
                         </div>
                         <div class="next-rank-bar"><div class="next-rank-fill" style="width: ${width}%;"></div></div>
                     </div>`

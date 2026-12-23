@@ -28,7 +28,7 @@ function generateHtmlContent(data, inputs, styleTheme) {
                   inputs.cardLayout === 'compact'
                     ? compactCard(data, inputs, styleTheme)
                     : `<div class="card">
-                    ${headerSection(data)}${agentblazerSection(data, inputs)}${nextRankSection(data, inputs, styleTheme)}
+                    ${headerSection(data, inputs)}${agentblazerSection(data, inputs)}${nextRankSection(data, inputs, styleTheme)}
                     <div class="card-content">
                         ${latestSection(data, inputs)}
 
