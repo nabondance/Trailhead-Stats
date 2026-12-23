@@ -1,0 +1,166 @@
+# Releases with release-please. Each push to main updates the release PR, and
+# this workflow commits a fresh build of dist/ on it. Merging that PR creates the
+# version tag and a draft release. The owner publishes the draft by hand, because
+# the Marketplace box can only be ticked there. major-tag.yml then moves the
+# floating major tag (v3).
+#
+# Pushes made with GITHUB_TOKEN start no workflow, so the release PR is written
+# with a GitHub App token and its required checks run. The same rule means a
+# Dependabot auto-merge does not run this workflow: run it by hand to refresh
+# the release PR before merging it.
+---
+name: Release
+
+on: # yamllint disable-line
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions: {}
+
+# One run at a time, and a release in progress is never cancelled.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release PR and release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    outputs:
+      pr-branch: >-
+        ${{ steps.release.outputs.pr &&
+        fromJSON(steps.release.outputs.pr).headBranchName || '' }}
+
+    steps:
+      - name: Create the App token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+
+      - name: Run release-please
+        id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
+  # The build runs dependency code, so it gets no App token and no write
+  # access. It hands dist/ over as an artifact.
+  build-dist:
+    name: Build dist/ for the release PR
+    needs: release-please
+    if: needs.release-please.outputs.pr-branch != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      head-sha: ${{ steps.head.outputs.sha }}
+
+    steps:
+      - name: Checkout the release PR
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.pr-branch }}
+          persist-credentials: false
+
+      - name: Remember the commit that is built
+        id: head
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # No dependency cache: what is released is built from a clean install.
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: Build dist/
+        run: |
+          rm -rf dist
+          pnpm install --frozen-lockfile
+          pnpm run package
+
+      - name: Upload dist/
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  # Runs no code from the repository: it only commits the files built above.
+  push-dist:
+    name: Commit dist/ to the release PR
+    needs: [release-please, build-dist]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout the built commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build-dist.outputs.head-sha }}
+          persist-credentials: false
+
+      - name: Download dist/
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-dist
+          path: ${{ runner.temp }}/dist
+
+      - name: Commit dist/
+        id: commit
+        run: |
+          set -euo pipefail
+          rm -rf dist
+          cp -R "$RUNNER_TEMP/dist" dist
+          git add --all --force dist
+          if git diff --cached --quiet; then
+            echo "dist/ is up to date."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -q -m 'chore(release): build dist/'
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Create the App token
+        id: app-token
+        if: steps.commit.outputs.changed == 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      # The token is passed to this one git command and never written to disk.
+      # A plain push: it fails if the branch moved since the build.
+      - name: Push to the release PR
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          BRANCH: ${{ needs.release-please.outputs.pr-branch }}
+        run: |
+          set -euo pipefail
+          auth="$(printf 'x-access-token:%s' "$APP_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" \
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" \
+            git push origin "HEAD:refs/heads/$BRANCH"

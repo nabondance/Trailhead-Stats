@@ -4,3 +4,5 @@ coverage/
 pnpm-lock.yaml
 .claude/worktrees/
 .agent-output/
+# Written by release-please
+CHANGELOG.md
