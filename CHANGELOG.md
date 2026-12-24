@@ -1,5 +1,26 @@
 # Changelog
 
+## [3.3.0](https://github.com/nabondance/Trailhead-Stats/compare/v3.2.0...v3.3.0) (2026-12-24)
+
+
+### Features
+
+* **ui:** add the Salesforce MVP status ([#327](https://github.com/nabondance/Trailhead-Stats/issues/327)) ([ac1da9e](https://github.com/nabondance/Trailhead-Stats/commit/ac1da9e30e6399ddf01eb6d0a3a5864d8dd98457))
+* **ui:** add the sfdx-hardis training badge ([#326](https://github.com/nabondance/Trailhead-Stats/issues/326)) ([468099b](https://github.com/nabondance/Trailhead-Stats/commit/468099bc720cbc69bc6e9f2224d685ccc9d5b93e))
+
+
+### Bug Fixes
+
+* **core:** read the badges again when one is earned meanwhile ([#328](https://github.com/nabondance/Trailhead-Stats/issues/328)) ([5507978](https://github.com/nabondance/Trailhead-Stats/commit/55079784857fe9f17b38243a943df2b74b1579e8))
+* **ui:** draw the old certification logos at full size ([#329](https://github.com/nabondance/Trailhead-Stats/issues/329)) ([0df2acb](https://github.com/nabondance/Trailhead-Stats/commit/0df2acb26b3bc3df268339a126aed7d8e292603a))
+
+
+### Performance Improvements
+
+* **core:** fetch the badge pages in parallel ([#323](https://github.com/nabondance/Trailhead-Stats/issues/323)) ([3bd7d56](https://github.com/nabondance/Trailhead-Stats/commit/3bd7d5696bb8b444d74d1768b57171a74db22180))
+* **core:** render both cards at once ([#322](https://github.com/nabondance/Trailhead-Stats/issues/322)) ([a5ee240](https://github.com/nabondance/Trailhead-Stats/commit/a5ee2405e59d48cbb215452c6b3b899b1bae2fef))
+* **core:** sort superbadges and event badges out of the full badge list ([#325](https://github.com/nabondance/Trailhead-Stats/issues/325)) ([e1485cd](https://github.com/nabondance/Trailhead-Stats/commit/e1485cd40f42383e4fbac043d5eb44d30e9b91bf))
+
 ## [3.2.0](https://github.com/nabondance/Trailhead-Stats/compare/v3.1.0...v3.2.0) (2026-12-24)
 
 
