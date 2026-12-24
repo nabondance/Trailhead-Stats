@@ -121,6 +121,7 @@ daily. It is also available as a file to copy:
 | `display-type`       | Preference | The type of display output. Options: `text`, `card`, `output`.                                                          | `text`                             |
 | `dark-style`         | Preference | The kind of dark theme. Options: `dimmed`, `dark`, `high-contrast`                                                      | `dimmed`                           |
 | `card-background`    | Preference | The background of both cards. Options: `theme`, `transparent`, `topographic`, `mountains`, `night-sky`. See Card theme. | `theme`                            |
+| `card-glow`          | Preference | A soft light behind the icons of both cards. Options: `hidden`, `visible`. See Card theme.                              | `hidden`                           |
 | `card-layout`        | Preference | The layout of both cards. Options: `full`, `compact`. See Compact layout.                                               | `full`                             |
 | `show-*`             | Preference | On a card, customize the element. See Card Display customization.                                                       |                                    |
 | `commit`             | Config     | Commit and push the updated file. `false` updates it in the workspace only.                                             | `true`                             |
@@ -410,7 +411,7 @@ These inputs still change the compact card:
 
 | Input Name                                                             | Effect on the compact card                        |
 | ---------------------------------------------------------------------- | ------------------------------------------------- |
-| `dark-style`, `card-background`                                        | Same as on the full card.                         |
+| `dark-style`, `card-background`, `card-glow`                           | Same as on the full card.                         |
 | `locale`                                                               | Same as on the full card.                         |
 | `show-skill`                                                           | `hidden` removes the skills.                      |
 | `show-skill-theme`, `show-skill-custom-color-*`                        | Same as on the full card.                         |
@@ -449,6 +450,22 @@ through:
 - Keep the two images that the action writes, one per GitHub theme: a
   transparent light card is not readable on a dark page, and the other way
   around.
+
+#### Icon glow
+
+Set `card-glow: visible` to put a soft light behind the icons of both cards:
+rank logo, Agentblazer medal, certifications, badges, superbadges and stamps. It
+has the color of your Trailhead rank.
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  display-type: 'card'
+  card-glow: 'visible'
+```
+
+- With the `icon` and `table` displays, each list glows as one group.
+- With the `detail` display, a `dimmed` logo can lose its glow.
 
 #### Generative Backgrounds
 

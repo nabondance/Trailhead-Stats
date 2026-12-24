@@ -2,6 +2,7 @@
 // also run in a browser: no Node module, no package.
 import { generateCss } from '../cardCss.js'
 import { backgroundStyles } from './backgrounds/index.js'
+import { glowStyles } from './glow.js'
 import { headerSection } from './header.js'
 import { agentblazerSection } from './agentblazer.js'
 import { nextRankSection } from './nextRank.js'
@@ -21,7 +22,7 @@ function generateHtmlContent(data, inputs, styleTheme) {
                 <meta charset="UTF-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
                 <title>Trailhead Stats Card</title>
-                ${generateCss(styleTheme, inputs.darkStyle, inputs.cardBackground)}${backgroundStyles(inputs)}
+                ${generateCss(styleTheme, inputs.darkStyle, inputs.cardBackground)}${backgroundStyles(inputs)}${glowStyles(data, inputs, styleTheme)}
             </head>
             <body>
                 ${

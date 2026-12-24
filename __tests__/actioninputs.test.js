@@ -33,6 +33,7 @@ describe('Input Validation Tests', () => {
     inputs.commitMessage = 'Update Trailhead Stats in {file}'
     inputs.darkStyle = 'dimmed'
     inputs.cardBackground = 'theme'
+    inputs.cardGlow = 'hidden'
     inputs.cardLayout = 'full'
     inputs.locale = ''
     inputs.showAgentblazer = 'hidden'
@@ -647,6 +648,7 @@ describe('Input Validation Tests', () => {
       'certificationSort',
       ['default', 'newest', 'oldest']
     ],
+    ['card-glow', 'cardGlow', ['hidden', 'visible']],
     ['card-layout', 'cardLayout', ['full', 'compact']]
   ])('%s', (name, field, values) => {
     it.each(values)('accepts %s', value => {

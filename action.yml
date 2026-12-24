@@ -43,6 +43,10 @@ inputs:
       theme|transparent|topographic|mountains|night-sky'
     required: false
     default: 'theme'
+  card-glow:
+    description: 'Light behind the icons of both cards: hidden|visible'
+    required: false
+    default: 'hidden'
   card-layout:
     description: 'Layout of both cards: full|compact'
     required: false
