@@ -1,13 +1,7 @@
 // Live read-only run: fetches and renders, never calls updateFile.
 import { loadInputs } from './lib/inputs.js'
 import { findRenderIssues, findOutputIssues } from './lib/render-issues.js'
-import {
-  fetchTrailblazerRankInfo,
-  fetchTrailblazerBadgeLists,
-  fetchTrailblazerCertifsInfo,
-  fetchTrailblazerSkillsInfo,
-  fetchTrailblazerEarnedStampsInfo
-} from '../../src/getStats.js'
+import { fetchLiveStats } from './lib/live-stats.js'
 import { fetchMvpStatus } from '../../src/mvpStatus.js'
 import { displayStats, prepareData } from '../../src/displayStats.js'
 import { toStatsOutput } from '../../src/statsOutput.js'
@@ -36,40 +30,17 @@ function watchFetchFailures() {
     }
     return response
   }
-  const logError = console.error
-  console.error = (...args) => {
-    if (String(args[0]).startsWith('Error fetching data')) {
-      failures.push(`fetch failed: ${args[1]?.message ?? args[1]}`)
-    } else {
-      logError(...args)
-    }
-  }
   return failures
 }
 
 async function main() {
   const username = process.argv[2] || 'nabondance'
-  const base = { 'trailhead-username': username, commit: 'false' }
-  const inputs = loadInputs(base)
+  const inputs = loadInputs({ 'trailhead-username': username, commit: 'false' })
   const failures = watchFetchFailures()
 
-  const rank = await fetchTrailblazerRankInfo(username)
-  const profile = rank?.data?.profile
-  const problems = [...failures]
-  if (profile?.__typename === 'PrivateProfile') {
-    problems.push(`${username} has a private profile`)
-  }
-  if (!profile?.trailheadStats) problems.push('rank: trailheadStats is null')
-  if (problems.length > 0) fail(problems)
-
-  const stats = [
-    rank,
-    ...(await fetchTrailblazerBadgeLists(username)),
-    await fetchTrailblazerCertifsInfo(username),
-    await fetchTrailblazerSkillsInfo(username),
-    await fetchTrailblazerEarnedStampsInfo(username)
-  ]
+  const stats = await fetchLiveStats(username)
   if (failures.length > 0) fail(failures)
+  const problems = []
 
   // After the check above: an error here only means no label.
   const isMvp = await fetchMvpStatus({ ...inputs, displayType: 'card' })

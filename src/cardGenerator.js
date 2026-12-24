@@ -1,7 +1,6 @@
 import * as core from '@actions/core'
 import puppeteer from 'puppeteer-core'
 import path from 'path'
-import crypto from 'crypto'
 import { writeFile } from 'fs/promises'
 import { resolveBrowserPath } from './browserPath.js'
 import { cardSvg, collectImages, svgHtml } from './cardSvg.js'
@@ -152,13 +151,7 @@ async function generateCard(dataToFormat, inputs, styleTheme) {
   )
   const htmlContent = generateHtmlContent(dataToFormat, inputs, styleTheme)
 
-  // Debugs
-  core.debug('Data to format:', dataToFormat)
-  core.debug('Inputs:', inputs)
-  core.debug('Style theme:', styleTheme)
-  core.debug('Card full path:', cardFullPath)
   core.debug(htmlContent)
-  core.debug('SHA-256 Hash:', hashHtml(htmlContent))
 
   // Create the card as an image
   await createCard(
@@ -180,10 +173,6 @@ async function createCard(
 ) {
   const isSvg = cardFormat === 'svg'
   const cardHtml = isSvg ? svgHtml(htmlContent) : htmlContent
-
-  // Debug
-  core.debug('HTML content:', htmlContent)
-  core.debug('Output path:', outputPath)
 
   // Launch a headless browser. Cold Chromium starts on shared runners can
   // exceed puppeteer's 30 s default, so allow longer and retry once.
@@ -258,10 +247,6 @@ async function createCard(
   }
 }
 
-function hashHtml(htmlContent) {
-  return crypto.createHash('sha256').update(htmlContent).digest('hex')
-}
-
 export {
   CARD_THEMES,
   VIEWPORT,
@@ -272,6 +257,5 @@ export {
   fitTallCard,
   generateCard,
   isAllowedImageUrl,
-  isAllowedRequest,
-  hashHtml
+  isAllowedRequest
 }
