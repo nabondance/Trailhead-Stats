@@ -15,7 +15,7 @@ function response(url, { type = 'image/png', body = 'png', ...options } = {}) {
   }
   return {
     request: () => request,
-    ok: () => options.ok ?? true,
+    status: () => options.status ?? 200,
     headers: () => (type ? { 'content-type': type } : {}),
     buffer: options.buffer ?? (async () => Buffer.from(body))
   }
@@ -37,8 +37,13 @@ const icon = (src, options) => ({
   naturalWidth: 400,
   naturalHeight: 400,
   cover: false,
+  filter: 'none',
+  opacity: 1,
   ...options
 })
+
+const WEBP = 'data:image/webp;base64,V0VCUA=='
+const dataUri = ({ type, base64 }) => `data:${type};base64,${base64}`
 
 const image = (text, type = 'image/png') => ({
   type,
@@ -49,14 +54,18 @@ const image = (text, type = 'image/png') => ({
 // what was asked to them.
 function fakeBrowser(
   icons,
-  { webp = () => 'V0VCUA==', markup, readable } = {}
+  { webp = () => 'V0VCUA==', glows = [], markup, readable } = {}
 ) {
-  const asked = { batches: [], uris: undefined }
+  const asked = { batches: [], lights: [], uris: undefined }
   const encoder = {
     evaluate: vi.fn(async (task, argument) => {
       if (task.name === 'isReadableSvg') {
         asked.checked = argument
         return readable ?? true
+      }
+      if (task.name === 'encodeGlow') {
+        asked.lights.push(argument)
+        return `light ${asked.lights.length}`
       }
       asked.batches.push(argument)
       return argument.map(webp)
@@ -64,9 +73,10 @@ function fakeBrowser(
     close: vi.fn()
   }
   const card = {
-    $$eval: vi.fn(async () => icons),
-    evaluate: vi.fn(async (_task, uris) => {
+    evaluate: vi.fn(async (task, uris, drawnGlows) => {
+      if (task.name === 'measureCard') return { icons, glows }
       asked.uris = uris
+      asked.glows = drawnGlows
       return markup ?? '<svg/>'
     })
   }
@@ -88,17 +98,20 @@ describe('collectImages', () => {
       response('https://res.cloudinary.com/final.png', {
         from: 'https://a.salesforce.com/first.png#top',
         type: undefined
-      })
+      }),
+      // A browser shows this one too.
+      response(SVG, { status: 404 })
     )
     expect([...images]).toEqual([
       [PNG, image('png')],
-      ['https://a.salesforce.com/first.png', image('png')]
+      ['https://a.salesforce.com/first.png', image('png')],
+      [SVG, image('png')]
     ])
   })
 
   it('leaves out what is not a loaded image', async () => {
     const images = await collect(
-      response(PNG, { ok: false }),
+      response(PNG, { status: 302 }),
       response(SVG, { resourceType: 'font' }),
       response('data:image/png;base64,AAAA'),
       response('https://res.cloudinary.com/gone.png', {
@@ -137,9 +150,17 @@ describe('cardSvg', () => {
     const { browser, card, asked } = fakeBrowser([icon(PNG, options)])
     await cardSvg(browser, card, new Map([[PNG, image('long original')]]))
     expect(asked.batches).toEqual([
-      [{ base64: image('long original').base64, width, height }]
+      [
+        {
+          uri: dataUri(image('long original')),
+          width,
+          height,
+          filter: 'none',
+          opacity: 1
+        }
+      ]
     ])
-    expect(asked.uris).toEqual({ [PNG]: 'data:image/webp;base64,V0VCUA==' })
+    expect(asked.uris).toEqual([WEBP])
   })
 
   it('embeds an icon once, at its largest size', async () => {
@@ -151,12 +172,70 @@ describe('cardSvg', () => {
     await cardSvg(browser, card, new Map([[PNG, image('long original')]]))
     expect(asked.batches.flat()).toHaveLength(1)
     expect(asked.batches[0][0].width).toBe(200)
+    expect(asked.uris).toEqual([WEBP, WEBP, WEBP])
+  })
+
+  it('draws the effects of an icon in it, apart from the plain one', async () => {
+    const embedded = 'data:image/svg+xml,%3Csvg/%3E'
+    const { browser, card, asked } = fakeBrowser(
+      [
+        icon(PNG, { naturalWidth: 300, naturalHeight: 300 }),
+        icon(PNG, { opacity: 0.5 }),
+        icon(SVG, { filter: 'grayscale(1)' }),
+        icon(embedded, { opacity: 0.5 })
+      ],
+      { webp: ({ opacity, filter }) => `${opacity} ${filter}`.padEnd(99) }
+    )
+    const images = new Map([
+      [PNG, image('png')],
+      [SVG, image('<svg/>', 'image/svg+xml')]
+    ])
+    await cardSvg(browser, card, images)
+    expect(asked.batches.flat()).toHaveLength(4)
+    expect(asked.uris.map(uri => uri.trim())).toEqual([
+      dataUri(image('png')),
+      'data:image/webp;base64,0.5 none',
+      'data:image/webp;base64,1 grayscale(1)',
+      'data:image/webp;base64,0.5 none'
+    ])
+  })
+
+  it('draws the lights around the icons that are in the file', async () => {
+    const place = { x: 0, y: 0, width: 100, height: 100 }
+    const { browser, card, asked } = fakeBrowser([icon(PNG), icon('')], {
+      glows: [
+        {
+          index: 7,
+          lights: [{ color: 'red', radius: 4 }],
+          parts: [
+            { ...place, icon: 0 },
+            { ...place, icon: 1 },
+            { ...place, uri: 'data:tile' }
+          ]
+        }
+      ]
+    })
+    await cardSvg(browser, card, new Map([[PNG, image('long original')]]))
+    expect(asked.lights).toEqual([
+      {
+        lights: [{ color: 'red', radius: 4 }],
+        parts: [
+          { ...place, uri: WEBP },
+          { ...place, uri: 'data:tile' }
+        ]
+      }
+    ])
+    expect(asked.glows).toEqual([{ index: 7, background: 'light 1' }])
   })
 
   it('keeps an image that is lighter, embedded or an SVG', async () => {
     const embedded = 'data:image/svg+xml,%3Csvg/%3E'
     const { browser, card, asked } = fakeBrowser(
-      [icon(`${PNG}#top`), icon(SVG), icon(embedded)],
+      [
+        icon(`${PNG}#top`, { naturalWidth: 300, naturalHeight: 300 }),
+        icon(SVG),
+        icon(embedded)
+      ],
       { webp: () => 'x'.repeat(100) }
     )
     const images = new Map([
@@ -165,31 +244,40 @@ describe('cardSvg', () => {
     ])
     await cardSvg(browser, card, images)
     expect(asked.batches.flat()).toHaveLength(1)
-    expect(asked.uris).toEqual({
-      [`${PNG}#top`]: `data:image/png;base64,${image('png').base64}`,
-      [SVG]: `data:image/svg+xml;base64,${image('<svg/>').base64}`,
-      [embedded]: embedded
+    expect(asked.uris).toEqual([
+      dataUri(image('png')),
+      dataUri(image('<svg/>', 'image/svg+xml')),
+      embedded
+    ])
+  })
+
+  it('keeps no large image, which Safari would not show', async () => {
+    const { browser, card, asked } = fakeBrowser([icon(PNG)], {
+      webp: () => 'x'.repeat(100)
     })
+    await cardSvg(browser, card, new Map([[PNG, image('png')]]))
+    expect(asked.uris).toEqual([`data:image/webp;base64,${'x'.repeat(100)}`])
   })
 
   it('never writes a type that is not an image', async () => {
     const { browser, card, asked } = fakeBrowser([icon(PNG)])
     const images = new Map([[PNG, image('ok', 'text/html"><script>')]])
     await cardSvg(browser, card, images)
-    expect(asked.uris[PNG]).toBe('data:image/webp;base64,V0VCUA==')
+    expect(asked.uris).toEqual([WEBP])
   })
 
   it.each([
     ['encoded', new Map([[PNG, image('broken', 'text/html')]])],
     ['captured', new Map()]
   ])('throws when a visible icon cannot be %s', async (_label, images) => {
-    const { browser, card, encoder } = fakeBrowser([icon(PNG), icon(PNG)], {
-      webp: () => null
-    })
+    const { browser, card, encoder, asked } = fakeBrowser(
+      [icon(PNG), icon(PNG)],
+      { webp: () => null }
+    )
     await expect(cardSvg(browser, card, images)).rejects.toThrow(
       'Card icons that could not be embedded: 1'
     )
-    expect(card.evaluate).not.toHaveBeenCalled()
+    expect(asked.uris).toBeUndefined()
     expect(encoder.close).toHaveBeenCalledTimes(1)
   })
 
@@ -202,7 +290,7 @@ describe('cardSvg', () => {
       icon('')
     ])
     await cardSvg(browser, card, new Map())
-    expect(asked.uris).toEqual({})
+    expect(asked.uris).toEqual([undefined, undefined, undefined, undefined])
     expect(core.warning).toHaveBeenCalledExactlyOnceWith(
       'Card icons that did not load: 2'
     )
@@ -216,7 +304,7 @@ describe('cardSvg', () => {
     const images = new Map(sources.map(source => [source, image('original')]))
     await cardSvg(browser, card, images)
     expect(asked.batches.map(batch => batch.length)).toEqual([50, 50, 20])
-    expect(Object.keys(asked.uris)).toEqual(sources)
+    expect(asked.uris).toHaveLength(120)
     expect(core.warning).not.toHaveBeenCalled()
   })
 

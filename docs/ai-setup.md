@@ -2,8 +2,8 @@
 
 You are helping a user add the Trailhead Stats GitHub Action
 (`nabondance/trailhead-stats`) to one of their repositories. The action fetches
-a public Trailhead profile and writes the stats (text or a PNG card) between two
-markers in a file, then commits and pushes. Follow this page exactly. Do not
+a public Trailhead profile and writes the stats (text or a card image) between
+two markers in a file, then commits and pushes. Follow this page exactly. Do not
 invent inputs.
 
 ## Ask the user first

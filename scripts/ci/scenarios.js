@@ -353,6 +353,19 @@ const SCENARIOS = [
       'card-background': 'mountains'
     }
   },
+  {
+    id: 'svg-effects',
+    title: 'SVG card, glow, expired and retired dimmed, dark',
+    profile: 'full',
+    theme: 'dark',
+    inputs: {
+      'card-format': 'svg',
+      'card-glow': 'visible',
+      'show-certification': 'table',
+      'certification-expired': 'dimmed',
+      'certification-retired': 'dimmed'
+    }
+  },
   ...['light', 'dark'].map(theme => ({
     id: `modern-${theme}`,
     title: `Modern style, every section as details, ${theme}`,

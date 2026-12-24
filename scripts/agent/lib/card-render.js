@@ -32,6 +32,43 @@ function requestHost(requestUrl) {
   }
 }
 
+// The elements that Safari draws at the wrong place and size in a scaled SVG
+// (WebKit bug 23113). The previews only run Chromium, so look for the cause.
+function misplacedInSafari() {
+  const harmless = {
+    position: 'static',
+    filter: 'none',
+    opacity: '1',
+    clipPath: 'none',
+    maskImage: 'none',
+    transform: 'none',
+    mixBlendMode: 'normal'
+  }
+  return [...document.querySelectorAll('foreignObject *')].flatMap(element => {
+    const style = getComputedStyle(element)
+    return Object.entries(harmless)
+      .filter(([name, value]) => style[name] !== value)
+      .map(
+        ([name]) => `.${element.getAttribute('class')} ${name}: ${style[name]}`
+      )
+  })
+}
+
+async function checkSafari(browser, svg) {
+  const page = await browser.newPage()
+  try {
+    await page.setContent(`<!DOCTYPE html>${svg}`)
+    const misplaced = await page.evaluate(misplacedInSafari)
+    if (misplaced.length > 0) {
+      throw new Error(
+        `Safari would misplace, in the SVG card: ${[...new Set(misplaced)].join(', ')}`
+      )
+    }
+  } finally {
+    await page.close()
+  }
+}
+
 // A picture of the SVG file as a README shows it: in an image, at twice the size.
 async function screenshotSvg(browser, svg, file, { width, height }) {
   const page = await browser.newPage()
@@ -110,6 +147,7 @@ async function renderCardPng(
     if (isSvg) {
       const svg = await cardSvg(browser, card, await cardImages())
       fs.writeFileSync(file.replace(/\.png$/, '.svg'), svg)
+      await checkSafari(browser, svg)
       await screenshotSvg(browser, svg, file, {
         width: size.width,
         height: Math.ceil(box.height)

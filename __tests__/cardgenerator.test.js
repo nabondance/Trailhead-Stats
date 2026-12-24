@@ -300,8 +300,10 @@ describe('cardGenerator Tests', () => {
         setViewport,
         setContent,
         $: vi.fn().mockResolvedValue({
-          $$eval: vi.fn().mockResolvedValue([]),
-          evaluate: vi.fn().mockResolvedValue('<svg/>'),
+          evaluate: vi
+            .fn()
+            .mockResolvedValueOnce({ icons: [], glows: [] })
+            .mockResolvedValueOnce('<svg/>'),
           screenshot
         })
       }

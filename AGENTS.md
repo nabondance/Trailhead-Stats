@@ -74,6 +74,9 @@ release PR.
   are a line in the log, not a warning for every user.
 - `src/card/` and what it imports must also run in a browser: no Node module and
   no package. `card-browser-safe.test.js` checks it.
+- Safari misplaces an element with a position, filter, opacity, clip-path or
+  transform in a scaled SVG card, as on a phone. `src/cardSvg.js` takes them out
+  of the card, and the card previews fail if one is left.
 - Changing `action.yml` inputs means updating `actionInputs.js`, the README
   tables and `docs/ai-setup.md` too. `action-contract` checks them.
 - `__tests__/__snapshots__/golden.test.js.snap` is the v2 output baseline.
