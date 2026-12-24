@@ -288,6 +288,11 @@ function climbingProfile() {
   return profile
 }
 
+// The climbing profile of a Salesforce MVP.
+function mvpProfile() {
+  return [...climbingProfile(), { isMvp: true }]
+}
+
 // What the sfdx-hardis training site answers for a user with every level.
 function sfdxHardisRecord() {
   const origin = 'https://sfdx-hardis-training.cloudity.com'
@@ -456,6 +461,7 @@ export {
   emptyProfile,
   stampsProfile,
   climbingProfile,
+  mvpProfile,
   sfdxHardisRecord,
   trainedProfile,
   busyProfile,

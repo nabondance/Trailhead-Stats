@@ -714,6 +714,7 @@ describe('cardGenerator Tests', () => {
         'card-layout': 'full',
         'show-counter': 'hidden',
         'card-style': 'classic',
+        'show-mvp': 'visible',
         'show-agentblazer': 'hidden',
         'show-sfdx-hardis': 'hidden',
         'show-next-rank': 'hidden',

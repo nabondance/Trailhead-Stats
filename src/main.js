@@ -15,6 +15,7 @@ import {
   fetchTrailblazerSkillsInfo,
   fetchTrailblazerEarnedStampsInfo
 } from './getStats.js'
+import { fetchMvpStatus } from './mvpStatus.js'
 import { fetchSfdxHardis } from './sfdxHardis.js'
 
 /**
@@ -63,6 +64,7 @@ async function run() {
       thCertifs,
       thSkills,
       thEarnedStamps,
+      isMvp,
       sfdxHardis
     ] = await fetchAllOrNone([
       signal => fetchTrailblazerRankInfo(username, signal),
@@ -70,7 +72,8 @@ async function run() {
       signal => fetchTrailblazerCertifsInfo(username, signal),
       signal => fetchTrailblazerSkillsInfo(username, signal),
       signal => fetchTrailblazerEarnedStampsInfo(username, signal),
-      // Optional: never fails, and does nothing unless it is asked for.
+      // Optional: they never fail, and do nothing when they are hidden.
+      signal => fetchMvpStatus(inputs, signal),
       signal => fetchSfdxHardis(inputs, signal)
     ])
     core.debug(`All stats received.`)
@@ -84,7 +87,7 @@ async function run() {
       thCertifs,
       thSkills,
       thEarnedStamps,
-      { sfdxHardis }
+      { isMvp, sfdxHardis }
     )
 
     // The output display type only sets the output: no file, branch or commit.
