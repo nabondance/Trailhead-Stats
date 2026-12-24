@@ -171,7 +171,7 @@ async function postGraphql(endpoint, query, variables, signal) {
 // One request, retried with backoff. `validate` throws when the payload is
 // incomplete (for example `trailheadStats: null`) and returns what to keep.
 // Once `signal` aborts, it stops quietly: no further attempt, wait or warning,
-// and it rejects with the abort reason.
+// and it rejects with the abort reason. `retry: false` makes a single attempt.
 async function request(
   label,
   username,
@@ -179,9 +179,10 @@ async function request(
   query,
   variables,
   validate,
-  signal
+  signal,
+  retry = true
 ) {
-  const attempts = retryConfig.delaysMs.length + 1
+  const attempts = retry ? retryConfig.delaysMs.length + 1 : 1
   for (let attempt = 1; ; attempt++) {
     signal?.throwIfAborted()
     try {
@@ -272,24 +273,29 @@ function awardPageCursors(endCursor, count) {
   return cursors
 }
 
-// Maps in order, with at most `limit` calls running. The first failure stops
-// the calls that have not started.
-async function mapWithLimit(items, limit, run) {
-  const results = []
+// The pages of these cursors, in order, a few at a time. No retry: the first
+// failure cancels the requests in flight and is thrown once they have stopped.
+async function fetchPagesAtOnce(fetchPage, cursors, signal) {
+  signal?.throwIfAborted()
+  const batch = new AbortController()
+  const cancel = () => batch.abort(signal.reason)
+  signal?.addEventListener('abort', cancel, { once: true })
+  const pages = []
   let next = 0
   const worker = async () => {
-    while (next < items.length) {
+    while (next < cursors.length && !batch.signal.aborted) {
       const index = next++
       try {
-        results[index] = await run(items[index])
+        pages[index] = await fetchPage(cursors[index], batch.signal, false)
       } catch (error) {
-        next = items.length
-        throw error
+        batch.abort(error)
       }
     }
   }
-  await Promise.all(Array.from({ length: limit }, worker))
-  return results
+  await Promise.all(Array.from({ length: AWARD_PAGES_AT_ONCE }, worker))
+  signal?.removeEventListener('abort', cancel)
+  batch.signal.throwIfAborted()
+  return pages
 }
 
 // All the award pages at once, or null when they cannot be trusted. A wrong
@@ -304,9 +310,9 @@ async function fetchAwardPagesAtOnce(fetchPage, first, total, signal) {
 
   let pages
   try {
-    pages = await mapWithLimit(cursors, AWARD_PAGES_AT_ONCE, fetchPage)
+    pages = await fetchPagesAtOnce(fetchPage, cursors, signal)
   } catch (error) {
-    if (signal?.aborted) throw signal.reason
+    signal?.throwIfAborted()
     core.debug(`Award pages at once: ${error.message}`)
     return null
   }
@@ -343,7 +349,7 @@ async function fetchTrailblazerRankInfo(trailheadUsername, signal) {
 }
 
 async function fetchAwards(trailheadUsername, label, filter, signal) {
-  const fetchPage = after =>
+  const fetchPage = (after, pageSignal = signal, retry = true) =>
     request(
       label,
       trailheadUsername,
@@ -362,7 +368,8 @@ async function fetchAwards(trailheadUsername, label, filter, signal) {
         if (!hasPage(profile.earnedAwards)) throw incomplete('earnedAwards')
         return { profile, connection: profile.earnedAwards }
       },
-      signal
+      pageSignal,
+      retry
     )
   const firstPage = await fetchPage(null)
   // The profile only gives the total of the unfiltered list.

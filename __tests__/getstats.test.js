@@ -324,18 +324,32 @@ describe('badge pages at once', () => {
     expect(fetch).toHaveBeenCalledTimes(5)
   })
 
-  it('reads one by one when a page at once keeps failing', async () => {
+  it('cancels the pages at once on a failure, then reads one by one', async () => {
     const list = awards(500)
-    fetch.mockImplementation(async (_url, request) => {
-      const after = afterOf(request)
-      // Page 4, only when asked for with the id that ends page 1.
-      if (after === encode({ s: 'a50', pp: SIZE, pn: 4 })) return httpError(503)
-      return answer(list, after, {})
+    const cancelled = []
+    fetch.mockImplementation(async (_url, { body, signal }) => {
+      const { after } = JSON.parse(body).variables
+      const { s, pn } = after ? decode(after) : {}
+      // Page 4 fails, and pages 3, 5, 6 and 7 never answer, only when asked for
+      // with the id that ends page 1.
+      if (s !== 'a50' || pn === 1) return answer(list, after, {})
+      if (pn === 4) return httpError(503)
+      return new Promise((_resolve, reject) => {
+        signal.addEventListener('abort', () => {
+          cancelled.push(pn)
+          reject(signal.reason)
+        })
+      })
     })
 
     const result = await fetchTrailblazerBadgesInfo('user')
 
     expect(edgesOf(result)).toEqual(list)
+    expect(cancelled.length).toBeGreaterThanOrEqual(4)
+    // Page 1, then at most 7 at once, then the 9 others one by one.
+    expect(fetch.mock.calls.length).toBeLessThanOrEqual(17)
+    // The single attempt is not retried, so there is nothing to warn about.
+    expect(core.warning).not.toHaveBeenCalled()
   })
 
   it('throws when a page fails one by one too', async () => {
