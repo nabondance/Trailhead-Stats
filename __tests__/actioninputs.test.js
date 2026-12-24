@@ -678,11 +678,16 @@ describe('Input Validation Tests', () => {
       ['default', 'newest', 'oldest']
     ],
     ['card-glow', 'cardGlow', ['hidden', 'visible']],
-    ['card-resolution', 'cardResolution', ['standard', 'high', 'xhigh']],
+    [
+      'card-resolution',
+      'cardResolution',
+      ['standard', 'high', 'xhigh'],
+      'high'
+    ],
     ['show-counter', 'showCounter', ['hidden', 'pill', 'stat', 'label']],
     ['card-style', 'cardStyle', ['modern', 'classic']],
     ['card-layout', 'cardLayout', ['full', 'compact']]
-  ])('%s', (name, field, values) => {
+  ])('%s', (name, field, values, byDefault = values[0]) => {
     it.each(values)('accepts %s', value => {
       inputs[field] = value
       expect(() => inputs.validateInputs()).not.toThrow()
@@ -698,9 +703,9 @@ describe('Input Validation Tests', () => {
       }
     )
 
-    it('is read from its input and defaults to the current output', () => {
+    it('is read from its input and has the expected default', () => {
       const spec = readActionInputs().get(name)
-      expect(spec.default).toBe(values[0])
+      expect(spec.default).toBe(byDefault)
       core.getInput.mockImplementation(input =>
         input === name ? values[1] : ''
       )

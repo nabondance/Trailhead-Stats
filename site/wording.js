@@ -58,7 +58,7 @@ const WORDING = [
     label: 'Sharpness',
     // The small pictures would all look the same.
     picture: undefined,
-    help: 'For high density screens. The images get heavier: about 2.5 times for High, 5 times for Extra high.',
+    help: 'For high density screens. Compared with Standard, the images are about 2.5 times heavier for High, 5 times for Extra high.',
     values: { xhigh: 'Extra high' }
   },
   {

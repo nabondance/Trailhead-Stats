@@ -158,6 +158,9 @@ Rendering:
 
 - Since v3.4, the card has [a new look](../README.md#card-style), with icons and
   dates. To keep the previous one, set `card-style: classic`.
+- Since v3.4, the card images have twice as many pixels, so they are sharp on
+  every screen, and about 2.5 times heavier. To keep the previous size, set
+  [`card-resolution: standard`](../README.md#card-resolution).
 - The card has rounded, transparent corners.
 - The card header shows the number of completed trails.
 - The latest stamp now shows on the card, and the number of stamps in the text

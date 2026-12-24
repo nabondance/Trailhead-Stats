@@ -27,10 +27,13 @@ const PROFILES = {
   hostile: hostileProfile
 }
 
-// Every scenario starts from the action.yml defaults, as a new user would.
+// Every scenario starts from the action.yml defaults, as a new user would. Only
+// the resolution differs: the default one is too heavy for this many previews,
+// and card-previews.yml publishes no image above 2 MB.
 const BASE_INPUTS = {
   'trailhead-username': 'fixture-user',
   'display-type': 'card',
+  'card-resolution': 'standard',
   commit: 'false'
 }
 

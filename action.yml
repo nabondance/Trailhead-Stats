@@ -50,7 +50,7 @@ inputs:
   card-resolution:
     description: 'Pixel density of both cards: standard|high|xhigh'
     required: false
-    default: 'standard'
+    default: 'high'
   card-layout:
     description: 'Layout of both cards: full|compact'
     required: false

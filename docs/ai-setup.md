@@ -57,7 +57,7 @@ input to get its default.
 | `dark-style`                     | no       | `dimmed`                            | `dimmed`, `dark`, `high-contrast`                                       | Colors of the dark card.            |
 | `card-background`                | no       | `theme`                             | `theme`, `transparent`, `topographic`, `mountains`, `night-sky`         | Background of both cards.           |
 | `card-glow`                      | no       | `hidden`                            | `hidden`, `visible`                                                     | Light behind the icons.             |
-| `card-resolution`                | no       | `standard`                          | `standard`, `high`, `xhigh`                                             | Pixel density of both cards.        |
+| `card-resolution`                | no       | `high`                              | `standard`, `high`, `xhigh`                                             | Pixel density of both cards.        |
 | `card-layout`                    | no       | `full`                              | `full`, `compact`                                                       | Layout of both cards.               |
 | `card-style`                     | no       | `modern`                            | `modern`, `classic`                                                     | Style of both cards.                |
 | `show-counter`                   | no       | `hidden`                            | `hidden`, `pill`, `stat`, `label`                                       | Style of the header counters.       |
@@ -189,10 +189,11 @@ Card elements:
   certifications, or the first 11 and a "+X" tile.
 - `card-resolution` draws both cards with 2 (`high`) or 3 (`xhigh`) times more
   pixels in each direction, for high density screens. The displayed size stays
-  the same, but the images, committed each time the card changes, get about 2.5
-  or 5 times heavier. Suggest `high` when the card looks blurry, and `xhigh`
-  only on request. A card above 6000 px (`high`) or 4000 px (`xhigh`) of height
-  gets a lower resolution, with a warning in the log.
+  the same, but the images, committed each time the card changes, are about 2.5
+  or 5 times heavier than with `standard`. `high` is the default. Suggest
+  `standard` for a lighter repository, and `xhigh` only on request. A card above
+  6000 px (`high`) or 4000 px (`xhigh`) of height gets a lower resolution, with
+  a warning in the log.
 - `card-style` is `modern` by default, with an embedded font. On the full card,
   "Latest achievements" is a grid with icons, and with dates for certifications
   and stamps, and `detail` rows show the status under the title. `show-X-latest`
@@ -314,7 +315,8 @@ branch. It shows the card images of the `stats` branch:
       " />
     <img
       alt="Trailhead Stats"
-      src="https://raw.githubusercontent.com/OWNER/REPO/stats/images/TScard-light.png" />
+      src="https://raw.githubusercontent.com/OWNER/REPO/stats/images/TScard-light.png"
+      width="840" />
   </picture>
 </a>
 ```
@@ -405,7 +407,8 @@ jobs:
 | Only the data                              | `display-type: output`                                                                     |
 | To commit themselves or upload an artifact | `commit: false`                                                                            |
 | Their commit convention                    | `commit-message`                                                                           |
-| The look of the card before v3.4           | `card-style: classic`                                                                      |
+| The card as it was before v3.4             | `card-style: classic` and `card-resolution: standard`                                      |
+| Lighter card images                        | `card-resolution: standard`                                                                |
 | A compact card                             | `show-*` and `show-*-latest` set to `hidden`                                               |
 | More or fewer skills                       | `show-skill-number`                                                                        |
 
