@@ -14,6 +14,12 @@ const WORKFLOW_FILE = '.github/workflows/trailhead-stats.yml'
 const GUIDE_URL =
   'https://raw.githubusercontent.com/nabondance/Trailhead-Stats/main/docs/ai-setup.md'
 const MAX_LENGTH = 256
+// Line breaks, control characters and invisible ones: a shared link could hide a
+// text from the user, in what they commit or give to an AI assistant.
+const HIDDEN =
+  /[\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}\u2028\u2029]/u
+// An emoji, with the two invisible characters that can be part of one.
+const EMOJI = /\p{Extended_Pictographic}\p{Emoji_Modifier}?\ufe0f?\u200d?/gu
 
 // The parts of the card, in its order, then the file. The first match wins, so
 // `other` takes an input that no part knows. `lead` is the option that shows or
@@ -195,6 +201,11 @@ function checkNoMarkup(value) {
   }
 }
 
+function checkUsername(value) {
+  checkNoMarkup(value)
+  if (/\s/.test(value)) throw new Error('A username has no spaces.')
+}
+
 // The action refuses a path that leaves the repository. With a scheme or an HTML
 // entity, the link to the images could lead to another site.
 function checkRepositoryPath(value) {
@@ -223,7 +234,7 @@ function checkImageFolder(value) {
 // Checks on one input, beyond its type. They throw, or can give the value to
 // keep. The validators are those of the action.
 const TEXT_CHECKS = {
-  [USERNAME]: checkNoMarkup,
+  [USERNAME]: checkUsername,
   'card-path': checkImageFolder,
   'display-file': checkRepositoryPath,
   branch: value => validateBranchNameField(value, 'The branch'),
@@ -260,14 +271,7 @@ function cleanValue(option, raw) {
   if (value.length > MAX_LENGTH) {
     throw new Error(`Use at most ${MAX_LENGTH} characters.`)
   }
-  // Line breaks, control characters and invisible ones: a shared link could hide
-  // a text from the user, in what they commit or give to an AI assistant. Two of
-  // them are part of emojis.
-  if (
-    /(?![\u200d\ufe0f])[\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}\u2028\u2029]/u.test(
-      value
-    )
-  ) {
+  if (HIDDEN.test(value.replace(EMOJI, ''))) {
     throw new Error('Use a single line of plain text.')
   }
   // GitHub would run it: a shared link could leak a secret into a commit.
