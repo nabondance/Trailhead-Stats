@@ -367,13 +367,22 @@ async function displayStatsCard(inputs, dataToFormat) {
     const fullPathLight = cardLinks.light
     const fullPathDark = cardLinks.dark
 
+    // Above `standard`, the PNG has more pixels than the card is wide. Markdown
+    // has no width, so its images are then HTML tags, which GitHub accepts.
+    const isStandard = (inputs.cardResolution ?? 'standard') === 'standard'
+    const width = isStandard ? '' : ' width="840"'
+
     // Construct the image display depending on the file format
     let dataContent = ''
     switch (inputs.fileFormat) {
       case 'md':
-        dataContent = `
+        dataContent = isStandard
+          ? `
 ![Trailhead-Stats-Light](${fullPathLight}#gh-light-mode-only)
 ![Trailhead-Stats-Dark](${fullPathDark}#gh-dark-mode-only)`
+          : `
+<img alt="Trailhead-Stats-Light" src="${fullPathLight}#gh-light-mode-only"${width}>
+<img alt="Trailhead-Stats-Dark" src="${fullPathDark}#gh-dark-mode-only"${width}>`
         break
       case 'html':
         dataContent = `
@@ -381,7 +390,7 @@ async function displayStatsCard(inputs, dataToFormat) {
 <picture>
     <source media="(prefers-color-scheme: light)" srcset="${fullPathLight}">
     <source media="(prefers-color-scheme: dark)" srcset="${fullPathDark}">
-    <img alt="Shows the Trailhead Stats card in either light or dark theme." src="${fullPathLight}">
+    <img alt="Shows the Trailhead Stats card in either light or dark theme." src="${fullPathLight}"${width}>
 </picture>
 </a>`
         break

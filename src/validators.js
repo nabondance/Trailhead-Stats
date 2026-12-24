@@ -1,3 +1,5 @@
+import { COUNTERS, parseCounters } from './card/counters.js'
+
 function validateRequiredField(field, fieldName) {
   if (field === undefined || field === null || field === '') {
     throw new Error(`${fieldName} is required.`)
@@ -58,6 +60,18 @@ function validateOptionalLocaleField(field, fieldName) {
     )
   }
   return locale
+}
+
+// Returns the names separated by commas, the default ones for an empty input.
+function validateCounterListField(field, fieldName) {
+  const names = parseCounters(field)
+  const unknown = names.find(name => !COUNTERS.has(name))
+  if (unknown !== undefined) {
+    throw new Error(
+      `${fieldName} must be a comma-separated list of [${[...COUNTERS.keys()].join(', ')}], got: ${JSON.stringify(unknown)}`
+    )
+  }
+  return names.join(',')
 }
 
 function validateStringInListField(field, fieldName, validValues) {
@@ -148,6 +162,7 @@ export {
   validateOptionalPositiveIntegerField,
   validateOptionalLocaleField,
   validateStringInListField,
+  validateCounterListField,
   validateHexadecimalField,
   validateBranchNameField
 }

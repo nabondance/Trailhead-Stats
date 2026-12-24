@@ -7,6 +7,7 @@ import {
   validateOptionalPositiveIntegerField,
   validateOptionalLocaleField,
   validateStringInListField,
+  validateCounterListField,
   validateHexadecimalField,
   validateBranchNameField,
   validateSingleLineField
@@ -17,6 +18,8 @@ const COMMIT_MESSAGE_MAX_LENGTH = 256
 
 const validDarkStyle = ['dimmed', 'dark', 'high-contrast']
 const validCardBackground = ['theme', 'transparent', ...GENERATIVE_BACKGROUNDS]
+const validCardResolution = ['standard', 'high', 'xhigh']
+const validCounter = ['hidden', 'pill', 'stat', 'label']
 const validCardLayout = ['full', 'compact']
 const validCardStyle = ['classic', 'modern']
 const validSkillTheme = [
@@ -98,7 +101,13 @@ class ActionInputs {
     this.branch = core.getInput('branch', { required: false })
     this.darkStyle = core.getInput('dark-style', { required: false })
     this.cardBackground = core.getInput('card-background', { required: false })
+    this.cardGlow = core.getInput('card-glow', { required: false })
+    this.cardResolution = core.getInput('card-resolution', { required: false })
     this.cardLayout = core.getInput('card-layout', { required: false })
+    this.showCounter = core.getInput('show-counter', { required: false })
+    this.showCounterList = core.getInput('show-counter-list', {
+      required: false
+    })
     this.cardStyle = core.getInput('card-style', { required: false })
     this.showAgentblazer = core.getInput('show-agentblazer', {
       required: false
@@ -181,7 +190,11 @@ class ActionInputs {
       this.validateBranch()
       this.validateDarkStyle()
       this.validateCardBackground()
+      this.validateCardGlow()
+      this.validateCardResolution()
       this.validateCardLayout()
+      this.validateShowCounter()
+      this.validateShowCounterList()
       this.validateCardStyle()
       this.validateShowAgentblazer()
       this.validateShowNextRank()
@@ -342,9 +355,35 @@ class ActionInputs {
     )
   }
 
+  validateCardGlow() {
+    validateStringField(this.cardGlow, 'card-glow')
+    validateStringInListField(this.cardGlow, 'card-glow', validHiddenVisible)
+  }
+
+  validateCardResolution() {
+    validateStringField(this.cardResolution, 'card-resolution')
+    validateStringInListField(
+      this.cardResolution,
+      'card-resolution',
+      validCardResolution
+    )
+  }
+
   validateCardLayout() {
     validateStringField(this.cardLayout, 'card-layout')
     validateStringInListField(this.cardLayout, 'card-layout', validCardLayout)
+  }
+
+  validateShowCounter() {
+    validateStringField(this.showCounter, 'show-counter')
+    validateStringInListField(this.showCounter, 'show-counter', validCounter)
+  }
+
+  validateShowCounterList() {
+    this.showCounterList = validateCounterListField(
+      this.showCounterList,
+      'show-counter-list'
+    )
   }
 
   validateCardStyle() {

@@ -306,6 +306,31 @@ describe('displayStats Function', () => {
     )
   })
 
+  it.each([
+    ['standard', 'html', 0],
+    ['high', 'html', 1],
+    ['standard', 'md', 0],
+    ['high', 'md', 2],
+    ['xhigh', 'md', 2]
+  ])('sets the width of a %s card in %s on %d images', async (...args) => {
+    const [cardResolution, fileFormat, count] = args
+    const result = await render(
+      { ...mockInputs, displayType: 'card', fileFormat, cardResolution },
+      mockTrailheadRankData,
+      mockTrailheadBadgesData,
+      mockTrailheadSuperBadgesData,
+      mockTrailheadEventBadgesData,
+      mockTrailheadCertifsData,
+      mockTrailheadSkillsData,
+      mockTrailheadEarnedStampsData
+    )
+    expect(result.match(/<img [^>]* width="840">/g) ?? []).toHaveLength(count)
+    if (fileFormat === 'md') {
+      expect(result).toContain('TScard-light.png#gh-light-mode-only')
+      expect(result).toContain('TScard-dark.png#gh-dark-mode-only')
+    }
+  })
+
   it('should throw when nothing is rendered', async () => {
     await expect(
       render(
