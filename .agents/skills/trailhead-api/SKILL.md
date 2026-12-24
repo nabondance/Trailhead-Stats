@@ -117,7 +117,8 @@ ever returned.
   page, the others have an `id` but no award, with no error. Keep
   `AWARD_PAGE_SIZE` at 50; `smoke` fails on items without a title.
 - **Pagination:** a failed page fails the whole fetch, and a cursor that does
-  not advance throws.
+  not advance throws. One exception: a badge page read in parallel is not
+  retried, and its failure starts the page by page read.
 - **Award cursors:** base64 JSON,
   `{"s":<last award id>,"pp":<page size>,"pn":<page number>}`, undocumented. The
   API returns page `pn`, or what follows `s` when it is on that page. A wrong

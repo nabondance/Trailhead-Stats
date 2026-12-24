@@ -284,6 +284,19 @@ describe('badge pages at once', () => {
     expect(fetch).toHaveBeenCalledTimes(9)
   })
 
+  it.each([
+    ['above 100 pages', 5001],
+    ['absurd', 1e15],
+    ['missing', null]
+  ])('asks for no page at once when the total is %s', async (_label, total) => {
+    serve(awards(230), { total })
+
+    const result = await fetchTrailblazerBadgesInfo('user')
+
+    expect(edgesOf(result)).toEqual(awards(230))
+    expect(fetch).toHaveBeenCalledTimes(5)
+  })
+
   it('reads one by one when the pages at once repeat badges', async () => {
     // A cursor whose id is not on its page gives page 1 again.
     fetch.mockImplementation(async (_url, request) => {

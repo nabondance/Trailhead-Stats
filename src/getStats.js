@@ -15,6 +15,8 @@ const PAGE_SIZE = 100
 // back with `award: null`, so without a title or an icon.
 const AWARD_PAGE_SIZE = 50
 const AWARD_PAGES_AT_ONCE = 6
+// 5,000 badges. Above it, the announced total is not trusted.
+const MAX_AWARD_PAGES = 100
 
 // Every fetch fails closed: an error or an incomplete response is retried, then
 // thrown, so a broken card is never rendered or committed. Mutable so tests can
@@ -304,7 +306,8 @@ async function fetchPagesAtOnce(fetchPage, cursors, signal) {
 async function fetchAwardPagesAtOnce(fetchPage, first, total, signal) {
   const count = Math.ceil(total / AWARD_PAGE_SIZE)
   // Up to two pages, one by one is as fast.
-  if (!first.connection.pageInfo.hasNextPage || !(count > 2)) return null
+  if (!(count > 2 && count <= MAX_AWARD_PAGES)) return null
+  if (!first.connection.pageInfo.hasNextPage) return null
   const cursors = awardPageCursors(first.connection.pageInfo.endCursor, count)
   if (!cursors) return null
 
