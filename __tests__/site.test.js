@@ -99,6 +99,18 @@ describe('site build', () => {
     expect(fs.existsSync(path.join(out, 'src/card/html.js'))).toBe(true)
   })
 
+  it('explains itself when a script does not load', () => {
+    const html = fs.readFileSync(path.join(out, 'index.html'), 'utf8')
+    const css = fs.readFileSync(path.join(out, 'site/style.css'), 'utf8')
+    const script = fs.readFileSync(path.join(out, 'site/app.js'), 'utf8')
+    expect(html).toContain('id="unstarted"')
+    expect(css).toMatch(/#unstarted \{\s*animation: unstarted 0s 10s backwards/)
+    // The last thing the start does, so nothing before it can have failed.
+    expect(script.indexOf("$('unstarted').remove()")).toBeGreaterThan(
+      script.indexOf('if (data) start(data)')
+    )
+  })
+
   it('refuses a folder with other files', async () => {
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'th-site-'))
     fs.writeFileSync(path.join(folder, 'mine.txt'), 'keep')
@@ -219,6 +231,29 @@ describe('options', () => {
     ])
   })
 
+  it('has something to show for each option about the rank', () => {
+    const { options: rankOptions } = groupOptions(options).find(
+      ({ id }) => id === 'rank'
+    )
+    expect(rankOptions.map(({ name }) => name)).toEqual([
+      'show-mvp',
+      'show-agentblazer',
+      'show-sfdx-hardis',
+      'show-next-rank'
+    ])
+    const card = values =>
+      generateHtmlContent(
+        data.profiles[0].data,
+        toActionInputs(options, withValues(values), data.baseInputs),
+        'light'
+      )
+    for (const { name } of rankOptions) {
+      expect(card({ [name]: 'visible' }), name).not.toBe(
+        card({ [name]: 'hidden' })
+      )
+    }
+  })
+
   it('knows every part of the card by its heading', () => {
     const headings = {}
     for (const group of ['none', 'category']) {
@@ -262,7 +297,9 @@ describe('wording', () => {
     }
     for (const group of groupOptions(options)) {
       const values = startValues(options)
-      expect(summarize(group, values, values)).toMatch(READABLE)
+      const summary = summarize(group, values, values)
+      // Or how many of its options are on, like `1 of 4`.
+      if (!/^\d of \d$/.test(summary)) expect(summary).toMatch(READABLE)
     }
   })
 

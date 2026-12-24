@@ -15,6 +15,13 @@
     <title>Trailhead Stats: make your card</title>
     <link rel="icon" href="site/logo.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="site/style.css" />
+    <noscript>
+      <style>
+        #unstarted {
+          display: none;
+        }
+      </style>
+    </noscript>
   </head>
   <body data-view="choose">
     <main>
@@ -33,6 +40,14 @@
                 >.
               </p>
             </noscript>
+            <!-- Shown by the CSS after a while, unless the page has started. -->
+            <p class="message" id="unstarted">
+              The page did not load completely. Check your connection, then
+              reload it. You can also
+              <a href="https://github.com/nabondance/Trailhead-Stats#readme"
+                >write the workflow by hand</a
+              >.
+            </p>
             <p class="message" id="failure" role="alert" hidden></p>
             <p class="message" id="notice" role="status" hidden></p>
             <div id="profile"></div>

@@ -244,6 +244,21 @@ input[type='radio'] {
   border-radius: 6px;
 }
 
+/* No script can tell that a script did not load, so this waits for it. */
+#unstarted {
+  animation: unstarted 0s 10s backwards;
+}
+
+@keyframes unstarted {
+  from {
+    height: 0;
+    padding-block: 0;
+    margin-block: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+}
+
 /* Brand */
 
 .brand {

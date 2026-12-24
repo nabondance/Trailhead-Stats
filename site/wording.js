@@ -82,7 +82,17 @@ const WORDING = [
     help: 'A language code, like en-US, de or pt-BR.',
     empty: 'Default'
   },
+  {
+    match: /^show-mvp$/,
+    label: 'Salesforce MVP',
+    help: 'Only shown if you are one.'
+  },
   { match: /^show-agentblazer$/, label: 'Agentblazer level' },
+  {
+    match: /^show-sfdx-hardis$/,
+    label: 'Training badge (sfdx-hardis)',
+    help: 'Your highest level in the training of Cloudity. Only shown if you have one.'
+  },
   { match: /^show-next-rank$/, label: 'Progress to the next rank' },
   { match: /^show-certification-latest$/, label: 'Certification' },
   { match: /^show-badge-latest$/, label: 'Badge' },

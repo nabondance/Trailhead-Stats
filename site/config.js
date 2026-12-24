@@ -39,8 +39,8 @@ const GROUPS = [
   },
   {
     id: 'rank',
-    title: 'Agentblazer and next rank',
-    match: /^show-(agentblazer|next-rank)/
+    title: 'Rank and levels',
+    match: /^show-(mvp|agentblazer|sfdx-hardis|next-rank)/
   },
   {
     id: 'latest',

@@ -53,6 +53,8 @@ const stageMessage = (type, { locale }) =>
 
 const data = await loadData()
 if (data) start(data)
+// Not reached when a module or the start itself failed.
+$('unstarted').remove()
 
 async function loadData() {
   try {

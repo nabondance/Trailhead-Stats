@@ -6,6 +6,10 @@ import { el, svg } from './dom.js'
 
 const CARD_WIDTH = 840
 
+// A frame is in standards mode, but the action draws the card in quirks mode. It
+// would leave a gap under each row of icons there, and a card that is too tall.
+const QUIRKS = '<style>.icon img, .table img { vertical-align: top }</style>'
+
 // The card code runs here; its result only goes in a frame without scripts. The
 // page can measure the frame, nothing more.
 function cardFrame(html, title) {
@@ -13,7 +17,7 @@ function cardFrame(html, title) {
     sandbox: 'allow-same-origin',
     title,
     tabindex: '-1',
-    srcdoc: html
+    srcdoc: html + QUIRKS
   })
   frame.width = CARD_WIDTH
   return frame

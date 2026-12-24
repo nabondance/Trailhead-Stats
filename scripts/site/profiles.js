@@ -126,7 +126,8 @@ const profile = ({
   eventBadges,
   certifications,
   points,
-  stamps
+  stamps,
+  others = {}
 }) => [
   { data: { profile: { trailheadStats: stats } } },
   awards(badges),
@@ -134,7 +135,8 @@ const profile = ({
   awards(eventBadges),
   { data: { profile: { credential: { certifications } } } },
   skills(points),
-  { data: { earnedStamps: { edges: stamps } } }
+  { data: { earnedStamps: { edges: stamps } } },
+  others
 ]
 
 const experienced = profile({
@@ -304,7 +306,16 @@ const experienced = profile({
       '2024-05-02',
       'Lyon'
     )
-  ]
+  ],
+  // What does not come from the Trailhead profile.
+  others: {
+    isMvp: true,
+    sfdxHardis: {
+      name: 'sfdx-hardis Release Manager',
+      level: 3,
+      imageUrl: badgeIcon('#1d4e89', 'flow')
+    }
+  }
 })
 
 const starting = profile({
