@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.2.0](https://github.com/nabondance/Trailhead-Stats/compare/v3.1.0...v3.2.0) (2026-12-24)
+
+
+### Features
+
+* **core:** add a locale input for numbers and dates ([#318](https://github.com/nabondance/Trailhead-Stats/issues/318)) ([d415122](https://github.com/nabondance/Trailhead-Stats/commit/d415122a602f8ccdd11836c41f7ebd7d96576421))
+* **ui:** add a card resolution input ([#321](https://github.com/nabondance/Trailhead-Stats/issues/321)) ([49bf2af](https://github.com/nabondance/Trailhead-Stats/commit/49bf2af729c011fd19bf3fd8faa0fc8ccf5b83d9))
+* **ui:** add a modern card style ([#320](https://github.com/nabondance/Trailhead-Stats/issues/320)) ([3fbe700](https://github.com/nabondance/Trailhead-Stats/commit/3fbe70071a7737a5860c71b1550cef2e757eca86))
+* **ui:** add an icon glow input ([#317](https://github.com/nabondance/Trailhead-Stats/issues/317)) ([f0daace](https://github.com/nabondance/Trailhead-Stats/commit/f0daace42a38a1b229e9eb50d40cc1fe7dc67952))
+* **ui:** add counters to the card header ([#319](https://github.com/nabondance/Trailhead-Stats/issues/319)) ([ef6d5ce](https://github.com/nabondance/Trailhead-Stats/commit/ef6d5cec3e8428d645ef0b48997d9c923497e76f))
+* **ui:** add generative card backgrounds and a rank color theme ([#311](https://github.com/nabondance/Trailhead-Stats/issues/311)) ([7cca19c](https://github.com/nabondance/Trailhead-Stats/commit/7cca19cf24f6b3d821396b395e176b32436e71ed))
+
+
+### Documentation
+
+* **config:** make the roadmap rule independent of the version ([#316](https://github.com/nabondance/Trailhead-Stats/issues/316)) ([b88f950](https://github.com/nabondance/Trailhead-Stats/commit/b88f950ba4e7481edbb265751299eb0716e45cd0))
+
 ## [3.1.0](https://github.com/nabondance/Trailhead-Stats/compare/v3.0.0...v3.1.0) (2026-12-23)
 
 

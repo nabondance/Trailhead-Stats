@@ -758,6 +758,28 @@ describe('displayStats Function', () => {
     ).toBe(false)
   })
 
+  it('renders both cards at once, and waits for both when one fails', async () => {
+    let finishDark
+    let darkFolderExists
+    cardGenerator.generateCard
+      .mockRejectedValueOnce(new Error('light render failed'))
+      .mockImplementationOnce(async (data, inputs) => {
+        await new Promise(resolve => (finishDark = resolve))
+        darkFolderExists = fs.existsSync(inputs.cardPath)
+      })
+
+    const result = renderCard({ cardPath: 'images' })
+    const settled = vi.fn()
+    result.then(settled, settled)
+    await vi.waitFor(() => expect(finishDark).toBeDefined())
+    await new Promise(resolve => setImmediate(resolve))
+    expect(settled).not.toHaveBeenCalled()
+
+    finishDark()
+    await expect(result).rejects.toThrow('light render failed')
+    expect(darkFolderExists).toBe(true)
+  })
+
   // As read from the action inputs: a run that commits.
   const committing = () => ({ ...mockInputs, commit: true })
 

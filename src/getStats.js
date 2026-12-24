@@ -14,6 +14,9 @@ const PAGE_SIZE = 100
 // The API fills at most 50 awards per request: in a larger page, the others come
 // back with `award: null`, so without a title or an icon.
 const AWARD_PAGE_SIZE = 50
+const AWARD_PAGES_AT_ONCE = 6
+// 5,000 badges. Above it, the announced total is not trusted.
+const MAX_AWARD_PAGES = 100
 
 // Every fetch fails closed: an error or an incomplete response is retried, then
 // thrown, so a broken card is never rendered or committed. Mutable so tests can
@@ -170,7 +173,7 @@ async function postGraphql(endpoint, query, variables, signal) {
 // One request, retried with backoff. `validate` throws when the payload is
 // incomplete (for example `trailheadStats: null`) and returns what to keep.
 // Once `signal` aborts, it stops quietly: no further attempt, wait or warning,
-// and it rejects with the abort reason.
+// and it rejects with the abort reason. `retry: false` makes a single attempt.
 async function request(
   label,
   username,
@@ -178,9 +181,10 @@ async function request(
   query,
   variables,
   validate,
-  signal
+  signal,
+  retry = true
 ) {
-  const attempts = retryConfig.delaysMs.length + 1
+  const attempts = retry ? retryConfig.delaysMs.length + 1 : 1
   for (let attempt = 1; ; attempt++) {
     signal?.throwIfAborted()
     try {
@@ -223,15 +227,18 @@ function hasPage(connection) {
 }
 
 // Follows `pageInfo` until the last page. Any failed page fails the whole
-// fetch, so counts are never silently low.
-async function fetchAllPages(fetchPage) {
+// fetch, so counts are never silently low. `firstPage` is the first page, when
+// it is already fetched.
+async function fetchAllPages(fetchPage, firstPage) {
   let edges = []
   let pageInfo = null
   let first = null
   const seen = new Set()
   do {
-    const after = pageInfo ? pageInfo.endCursor : null
-    const page = await fetchPage(after)
+    const page =
+      first || !firstPage
+        ? await fetchPage(pageInfo ? pageInfo.endCursor : null)
+        : firstPage
     first = first || page
     edges = edges.concat(page.connection.edges)
     pageInfo = page.connection.pageInfo
@@ -242,6 +249,85 @@ async function fetchAllPages(fetchPage) {
       seen.add(pageInfo.endCursor)
     }
   } while (pageInfo.hasNextPage)
+  return { first, edges, pageInfo }
+}
+
+// The cursors of the award pages 2 to `count`, built from the one that ends page
+// 1: base64 JSON with the last award id (`s`), the page size (`pp`) and the page
+// number (`pn`). The API returns page `pn` when `s` is not on it, and what
+// follows `s` when it is, so page 2 needs the original cursor. This format is
+// not documented: null when it is not the expected one.
+function awardPageCursors(endCursor, count) {
+  let cursor
+  try {
+    cursor = JSON.parse(Buffer.from(endCursor, 'base64').toString())
+  } catch {
+    return null
+  }
+  if (!cursor?.s || cursor.pp !== AWARD_PAGE_SIZE || cursor.pn !== 1) {
+    return null
+  }
+  const cursors = [endCursor]
+  for (let pn = 3; pn <= count; pn++) {
+    const json = JSON.stringify({ ...cursor, pn })
+    cursors.push(Buffer.from(json).toString('base64url'))
+  }
+  return cursors
+}
+
+// The pages of these cursors, in order, a few at a time. No retry: the first
+// failure cancels the requests in flight and is thrown once they have stopped.
+async function fetchPagesAtOnce(fetchPage, cursors, signal) {
+  signal?.throwIfAborted()
+  const batch = new AbortController()
+  const cancel = () => batch.abort(signal.reason)
+  signal?.addEventListener('abort', cancel, { once: true })
+  const pages = []
+  let next = 0
+  const worker = async () => {
+    while (next < cursors.length && !batch.signal.aborted) {
+      const index = next++
+      try {
+        pages[index] = await fetchPage(cursors[index], batch.signal, false)
+      } catch (error) {
+        batch.abort(error)
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: AWARD_PAGES_AT_ONCE }, worker))
+  signal?.removeEventListener('abort', cancel)
+  batch.signal.throwIfAborted()
+  return pages
+}
+
+// All the award pages at once, or null when they cannot be trusted. A wrong
+// cursor gives a wrong page and no error, so the result only counts when it is
+// provably complete: `total` different awards, and nothing after the last page.
+async function fetchAwardPagesAtOnce(fetchPage, first, total, signal) {
+  const count = Math.ceil(total / AWARD_PAGE_SIZE)
+  // Up to two pages, one by one is as fast.
+  if (!(count > 2 && count <= MAX_AWARD_PAGES)) return null
+  if (!first.connection.pageInfo.hasNextPage) return null
+  const cursors = awardPageCursors(first.connection.pageInfo.endCursor, count)
+  if (!cursors) return null
+
+  let pages
+  try {
+    pages = await fetchPagesAtOnce(fetchPage, cursors, signal)
+  } catch (error) {
+    signal?.throwIfAborted()
+    core.debug(`Award pages at once: ${error.message}`)
+    return null
+  }
+  const edges = [first, ...pages].flatMap(page => page.connection.edges)
+  const ids = new Set(edges.map(edge => edge?.node?.id).filter(Boolean))
+  const { pageInfo } = pages.at(-1).connection
+  if (edges.length !== total || ids.size !== total || pageInfo.hasNextPage) {
+    core.debug(
+      `Award pages at once: ${edges.length} awards, ${ids.size} different, ${total} expected`
+    )
+    return null
+  }
   return { first, edges, pageInfo }
 }
 
@@ -266,7 +352,7 @@ async function fetchTrailblazerRankInfo(trailheadUsername, signal) {
 }
 
 async function fetchAwards(trailheadUsername, label, filter, signal) {
-  const { first, edges, pageInfo } = await fetchAllPages(after =>
+  const fetchPage = (after, pageSignal = signal, retry = true) =>
     request(
       label,
       trailheadUsername,
@@ -285,9 +371,17 @@ async function fetchAwards(trailheadUsername, label, filter, signal) {
         if (!hasPage(profile.earnedAwards)) throw incomplete('earnedAwards')
         return { profile, connection: profile.earnedAwards }
       },
-      signal
+      pageSignal,
+      retry
     )
-  )
+  const firstPage = await fetchPage(null)
+  // The profile only gives the total of the unfiltered list.
+  const total = filter
+    ? undefined
+    : firstPage.profile.trailheadStats.earnedBadgesCount
+  const { first, edges, pageInfo } =
+    (await fetchAwardPagesAtOnce(fetchPage, firstPage, total, signal)) ??
+    (await fetchAllPages(fetchPage, firstPage))
   return {
     data: {
       profile: {

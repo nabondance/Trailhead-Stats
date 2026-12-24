@@ -187,6 +187,216 @@ describe('successful fetches keep the v2 return shapes', () => {
   })
 })
 
+// Answers like the API: a cursor holds an award id, a page size and a page
+// number. The page is the one numbered `pn`, or what follows the id when it is
+// on that page.
+describe('badge pages at once', () => {
+  const SIZE = 50
+  const encode = cursor =>
+    Buffer.from(JSON.stringify(cursor)).toString('base64url')
+  const decode = cursor => JSON.parse(Buffer.from(cursor, 'base64').toString())
+  const awards = count =>
+    Array.from({ length: count }, (_, i) => ({ node: { id: `a${i + 1}` } }))
+
+  const answer = (list, after, { total = list.length, toCursor = encode }) => {
+    let start = 0
+    let pn = 1
+    if (after) {
+      const cursor = decode(after)
+      const found = list.findIndex(({ node }) => node.id === cursor.s)
+      const onPage = Math.floor(found / SIZE) + 1 === cursor.pn
+      start = onPage ? found + 1 : (cursor.pn - 1) * SIZE
+      pn = Math.floor(start / SIZE) + 1
+    }
+    const edges = list.slice(start, start + SIZE)
+    const data = awardsData(
+      page(
+        edges,
+        start + SIZE < list.length,
+        toCursor({ s: edges.at(-1)?.node.id, pp: SIZE, pn })
+      )
+    )
+    data.profile.trailheadStats = { ...stats, earnedBadgesCount: total }
+    return ok(data)
+  }
+  const afterOf = options => JSON.parse(options.body).variables.after
+  const serve = (list, options = {}) =>
+    fetch.mockImplementation(async (_url, request) =>
+      answer(list, afterOf(request), options)
+    )
+  const edgesOf = result => result.data.profile.earnedAwards.edges
+
+  it.each([
+    ['one page', 50, 1],
+    ['two pages', 100, 2],
+    ['a last page with one badge', 451, 10],
+    ['full pages only', 450, 9]
+  ])('returns every badge once, in order: %s', async (_label, count, calls) => {
+    serve(awards(count))
+
+    const result = await fetchTrailblazerBadgesInfo('user')
+
+    expect(edgesOf(result)).toEqual(awards(count))
+    expect(result.data.profile.earnedAwards.pageInfo.hasNextPage).toBe(false)
+    expect(fetch).toHaveBeenCalledTimes(calls)
+  })
+
+  it('runs at most 6 requests at a time', async () => {
+    let running = 0
+    let most = 0
+    fetch.mockImplementation(async (_url, request) => {
+      most = Math.max(most, ++running)
+      await new Promise(resolve => setTimeout(resolve, 2))
+      running--
+      return answer(awards(855), afterOf(request), {})
+    })
+
+    const result = await fetchTrailblazerBadgesInfo('user')
+
+    expect(edgesOf(result)).toEqual(awards(855))
+    expect(most).toBe(6)
+  })
+
+  it('reads the event badges one by one, their total is unknown', async () => {
+    serve(awards(200))
+
+    const result = await fetchTrailblazerEventBadgesInfo('user')
+
+    expect(edgesOf(result)).toEqual(awards(200))
+    expect(fetch.mock.calls.map(([, o]) => afterOf(o))).toEqual([
+      null,
+      encode({ s: 'a50', pp: SIZE, pn: 1 }),
+      encode({ s: 'a100', pp: SIZE, pn: 2 }),
+      encode({ s: 'a150', pp: SIZE, pn: 3 })
+    ])
+  })
+
+  // Page 1, then the 4 others at once, then the 4 others one by one.
+  it.each([
+    ['the total is too high', { total: 240 }],
+    ['the total is too low', { total: 210 }]
+  ])('reads one by one when %s', async (_label, options) => {
+    serve(awards(230), options)
+
+    const result = await fetchTrailblazerBadgesInfo('user')
+
+    expect(edgesOf(result)).toEqual(awards(230))
+    expect(fetch).toHaveBeenCalledTimes(9)
+  })
+
+  it.each([
+    ['above 100 pages', 5001],
+    ['absurd', 1e15],
+    ['missing', null]
+  ])('asks for no page at once when the total is %s', async (_label, total) => {
+    serve(awards(230), { total })
+
+    const result = await fetchTrailblazerBadgesInfo('user')
+
+    expect(edgesOf(result)).toEqual(awards(230))
+    expect(fetch).toHaveBeenCalledTimes(5)
+  })
+
+  it('reads one by one when the pages at once repeat badges', async () => {
+    // A cursor whose id is not on its page gives page 1 again.
+    fetch.mockImplementation(async (_url, request) => {
+      const after = afterOf(request)
+      const list = awards(250)
+      if (!after) return answer(list, null, {})
+      const { s, pn } = decode(after)
+      const known = Number(s.slice(1)) === pn * SIZE
+      return answer(list, known ? after : null, {})
+    })
+
+    const result = await fetchTrailblazerBadgesInfo('user')
+
+    expect(edgesOf(result)).toEqual(awards(250))
+    expect(fetch).toHaveBeenCalledTimes(9)
+  })
+
+  it.each([
+    ['another page size', c => encode({ ...c, pp: 100 })],
+    ['another numbering', c => encode({ ...c, pn: c.pn - 1 })],
+    ['no id', c => encode({ pp: c.pp, pn: c.pn })],
+    ['no JSON', c => `page-${c.pn}`],
+    ['a JSON null', c => (c.pn === 1 ? encode(null) : `page-${c.pn}`)]
+  ])('reads one by one when the cursor has %s', async (_label, toCursor) => {
+    const list = awards(230)
+    let calls = 0
+    fetch.mockImplementation(async () => {
+      const start = calls++ * SIZE
+      const before = start
+        ? encode({ s: `a${start}`, pp: SIZE, pn: start / SIZE })
+        : null
+      return answer(list, before, { toCursor })
+    })
+
+    const result = await fetchTrailblazerBadgesInfo('user')
+
+    expect(edgesOf(result)).toEqual(list)
+    expect(fetch).toHaveBeenCalledTimes(5)
+  })
+
+  it('cancels the pages at once on a failure, then reads one by one', async () => {
+    const list = awards(500)
+    const cancelled = []
+    fetch.mockImplementation(async (_url, { body, signal }) => {
+      const { after } = JSON.parse(body).variables
+      const { s, pn } = after ? decode(after) : {}
+      // Page 4 fails, and pages 3, 5, 6 and 7 never answer, only when asked for
+      // with the id that ends page 1.
+      if (s !== 'a50' || pn === 1) return answer(list, after, {})
+      if (pn === 4) return httpError(503)
+      return new Promise((_resolve, reject) => {
+        signal.addEventListener('abort', () => {
+          cancelled.push(pn)
+          reject(signal.reason)
+        })
+      })
+    })
+
+    const result = await fetchTrailblazerBadgesInfo('user')
+
+    expect(edgesOf(result)).toEqual(list)
+    expect(cancelled.length).toBeGreaterThanOrEqual(4)
+    // Page 1, then at most 7 at once, then the 9 others one by one.
+    expect(fetch.mock.calls.length).toBeLessThanOrEqual(17)
+    // The single attempt is not retried, so there is nothing to warn about.
+    expect(core.warning).not.toHaveBeenCalled()
+  })
+
+  it('throws when a page fails one by one too', async () => {
+    fetch.mockImplementation(async (_url, request) => {
+      const after = afterOf(request)
+      return after ? httpError(503) : answer(awards(500), null, {})
+    })
+
+    await expect(fetchTrailblazerBadgesInfo('user')).rejects.toThrow(
+      'Could not fetch Trailhead badges for "user" after 3 attempts'
+    )
+  })
+
+  it('stops without reading one by one once aborted', async () => {
+    const controller = new AbortController()
+    fetch.mockImplementation(async (_url, request) => {
+      const after = afterOf(request)
+      if (!after) return answer(awards(500), null, {})
+      return new Promise((_resolve, reject) => {
+        request.signal.addEventListener('abort', () =>
+          reject(request.signal.reason)
+        )
+        if (fetch.mock.calls.length === 7) controller.abort(new Error('stop'))
+      })
+    })
+
+    await expect(
+      fetchTrailblazerBadgesInfo('user', controller.signal)
+    ).rejects.toThrow('stop')
+    expect(fetch).toHaveBeenCalledTimes(7)
+    expect(core.warning).not.toHaveBeenCalled()
+  })
+})
+
 describe('fails closed', () => {
   it('retries null trailheadStats, then succeeds', async () => {
     fetch
