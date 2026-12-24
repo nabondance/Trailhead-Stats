@@ -7,6 +7,7 @@ import {
   emptyProfile,
   stampsProfile,
   climbingProfile,
+  mvpProfile,
   busyProfile,
   generativeProfile,
   hostileProfile
@@ -18,6 +19,7 @@ const PROFILES = {
   empty: emptyProfile,
   stamps: stampsProfile,
   climbing: climbingProfile,
+  mvp: mvpProfile,
   busy: busyProfile,
   generative: generativeProfile,
   hostile: hostileProfile
@@ -154,6 +156,20 @@ const SCENARIOS = [
     theme,
     inputs: { 'show-agentblazer': 'visible', 'show-next-rank': 'visible' }
   })),
+  ...['light', 'dark'].map(theme => ({
+    id: `mvp-${theme}`,
+    title: `Salesforce MVP label, ${theme}`,
+    profile: 'mvp',
+    theme,
+    inputs: { 'show-mvp': 'visible' }
+  })),
+  {
+    id: 'mvp-modern',
+    title: 'Salesforce MVP label, modern style, dark',
+    profile: 'mvp',
+    theme: 'dark',
+    inputs: { 'show-mvp': 'visible', 'card-style': 'modern' }
+  },
   ...['light', 'dark'].map(theme => ({
     id: `certifications-dimmed-${theme}`,
     title: `Certification maintenance dates, expired and retired dimmed, ${theme}`,

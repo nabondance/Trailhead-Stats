@@ -95,7 +95,9 @@ function prepareData(
   thEventBadges,
   thCertifs,
   thSkills,
-  thEarnedStamps
+  thEarnedStamps,
+  // What does not come from the Trailhead profile, and may be missing.
+  { isMvp = false } = {}
 ) {
   // Prepare dataToFormat
   const trailheadStats = thRank?.data?.profile?.trailheadStats
@@ -197,6 +199,7 @@ function prepareData(
   const dataToFormat = {
     rank: trailheadStats?.rank.title,
     rankIcon: trailheadStats?.rank.imageUrl,
+    isMvp,
     points: trailheadStats?.earnedPointsSum,
     trails: trailheadStats?.completedTrailCount,
     agentblazer: currentAgentblazer(trailheadStats.learnerStatusLevels),
@@ -238,6 +241,10 @@ function agentblazerLine(inputs, { agentblazer }) {
   return agentblazerLabel(agentblazer)
 }
 
+function mvpLine(inputs, { isMvp }) {
+  return inputs.showMvp === 'visible' && isMvp === true ? 'Yes' : undefined
+}
+
 function nextRankLine(inputs, { nextRank }) {
   if (inputs.showNextRank !== 'visible' || !nextRank) return undefined
   return `${nextRank.title} (${nextRankRemaining(nextRank, inputs.locale)})`
@@ -253,6 +260,7 @@ function displayStatsTextMd(inputs, dataToFormat) {
 
   // Add info to the dataContent
   dataContent += appDC('Rank', dataToFormat.rank)
+  dataContent += appDC('Salesforce MVP', mvpLine(inputs, dataToFormat))
   dataContent += appDC('Agentblazer', agentblazerLine(inputs, dataToFormat))
   dataContent += appDC('Next rank', nextRankLine(inputs, dataToFormat))
   dataContent += appDC('Badges', textNumber(inputs, dataToFormat.nbBadges))
@@ -293,6 +301,7 @@ function displayStatsTextHtml(inputs, dataToFormat) {
 
   // Add info to the dataContent
   dataContent += appDChtml('Rank', dataToFormat.rank)
+  dataContent += appDChtml('Salesforce MVP', mvpLine(inputs, dataToFormat))
   dataContent += appDChtml('Agentblazer', agentblazerLine(inputs, dataToFormat))
   dataContent += appDChtml('Next rank', nextRankLine(inputs, dataToFormat))
   dataContent += appDChtml('Badges', textNumber(inputs, dataToFormat.nbBadges))

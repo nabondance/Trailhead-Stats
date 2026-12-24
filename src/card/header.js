@@ -1,12 +1,13 @@
 import { escapeHtml } from '../escape.js'
 import { formatNumber } from '../format.js'
 import { countersBlock, hasCounters } from './counters.js'
+import { mvpLabel } from './mvp.js'
 
 function headerSection(data, inputs) {
   return `<div class="card-header">
                         <img src="${escapeHtml(data.rankIcon)}" alt="Rank Logo" class="rank-logo">
                         <div>
-                            <h1>${escapeHtml(data.rank)}</h1>
+                            <h1>${escapeHtml(data.rank)}${mvpLabel(data, inputs)}</h1>
                             ${
                               hasCounters(inputs)
                                 ? countersBlock(data, inputs)

@@ -40,6 +40,7 @@ describe('Input Validation Tests', () => {
     inputs.showCounterList = 'badges'
     inputs.cardStyle = 'classic'
     inputs.locale = ''
+    inputs.showMvp = 'hidden'
     inputs.showAgentblazer = 'hidden'
     inputs.showNextRank = 'hidden'
     inputs.showSkill = 'visible'
@@ -563,8 +564,9 @@ describe('Input Validation Tests', () => {
     })
   })
 
-  // Tests for validateShowAgentblazer and validateShowNextRank
+  // Tests for the opt-in parts of the header
   describe.each([
+    ['show-mvp', 'showMvp', 'validateShowMvp'],
     ['show-agentblazer', 'showAgentblazer', 'validateShowAgentblazer'],
     ['show-next-rank', 'showNextRank', 'validateShowNextRank']
   ])('%s', (name, field, validate) => {

@@ -49,6 +49,7 @@ release PR.
 | `src/main.js`          | Orchestrates fetch, display, file update, push              |
 | `src/actionInputs.js`  | Reads and validates inputs (`validators.js`)                |
 | `src/getStats.js`      | Trailhead GraphQL calls (`queries.js`)                      |
+| `src/mvpStatus.js`     | Salesforce MVP status, optional (`optionalFetch.js`)        |
 | `src/displayStats.js`  | Normalizes data, renders text and card                      |
 | `src/statsOutput.js`   | Shape of the public JSON `stats` output                     |
 | `src/card/`            | Card HTML, one module per section (`html.js`, `cardCss.js`) |
@@ -60,8 +61,11 @@ release PR.
 - The Trailhead API can return HTTP 200 with `trailheadStats: null` or with
   GraphQL `errors`. `src/getStats.js` validates every response, retries, then
   throws, so nothing is rendered or committed. Keep new fetches and fields on
-  that path: never fall back to partial data. The one exception is the optional
-  Agentblazer levels: an error on them alone shows no level.
+  that path: never fall back to partial data. There are two exceptions, both
+  optional. An error on the Agentblazer levels alone shows no level. The MVP
+  status comes from the Trailblazer Community, read-only since 2026-10-30:
+  `src/optionalFetch.js` makes one short attempt, only when its input is on, and
+  a failure shows nothing.
 - `src/card/` and what it imports must also run in a browser: no Node module and
   no package. `card-browser-safe.test.js` checks it.
 - Changing `action.yml` inputs means updating `actionInputs.js`, the README

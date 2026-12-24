@@ -98,6 +98,10 @@ inputs:
       checkout is restored afterwards. Empty uses the checked out branch.'
     required: false
     default: ''
+  show-mvp:
+    description: 'Show the Salesforce MVP status: hidden|visible'
+    required: false
+    default: 'hidden'
   show-agentblazer:
     description:
       'Show the Agentblazer level of the current edition: hidden|visible'

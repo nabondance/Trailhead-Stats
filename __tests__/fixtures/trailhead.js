@@ -288,6 +288,11 @@ function climbingProfile() {
   return profile
 }
 
+// The climbing profile of a Salesforce MVP.
+function mvpProfile() {
+  return [...climbingProfile(), { isMvp: true }]
+}
+
 // More certifications and event badges than fit on a line, and the longest rank
 // name.
 const COLORS = ['0176d3', '2e844a', 'dd7a01', '9050e9', 'ba0517', '06a59a']
@@ -417,6 +422,7 @@ export {
   emptyProfile,
   stampsProfile,
   climbingProfile,
+  mvpProfile,
   busyProfile,
   certificationsProfile,
   generativeProfile,

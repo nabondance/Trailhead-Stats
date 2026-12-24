@@ -109,6 +109,7 @@ class ActionInputs {
       required: false
     })
     this.cardStyle = core.getInput('card-style', { required: false })
+    this.showMvp = core.getInput('show-mvp', { required: false })
     this.showAgentblazer = core.getInput('show-agentblazer', {
       required: false
     })
@@ -196,6 +197,7 @@ class ActionInputs {
       this.validateShowCounter()
       this.validateShowCounterList()
       this.validateCardStyle()
+      this.validateShowMvp()
       this.validateShowAgentblazer()
       this.validateShowNextRank()
       this.validateShowSkill()
@@ -389,6 +391,11 @@ class ActionInputs {
   validateCardStyle() {
     validateStringField(this.cardStyle, 'card-style')
     validateStringInListField(this.cardStyle, 'card-style', validCardStyle)
+  }
+
+  validateShowMvp() {
+    validateStringField(this.showMvp, 'show-mvp')
+    validateStringInListField(this.showMvp, 'show-mvp', validHiddenVisible)
   }
 
   validateShowAgentblazer() {

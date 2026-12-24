@@ -3,7 +3,7 @@ name: trailhead-api
 description:
   Reference for the Trailhead GraphQL API as used by this action — endpoints,
   queries, variables, response paths and failure modes, plus data not fetched
-  yet (MVP status, community stats). Use when exploring, debugging or changing
+  yet (community stats). Use when exploring, debugging or changing
   src/getStats.js or src/queries.js, when a card shows missing or undefined
   data, or before deciding some Trailhead data is unavailable.
 ---
@@ -27,8 +27,8 @@ Endpoints:
 
 - `profile`: `https://profile.api.trailhead.com/graphql`
 - `mobile`: `https://mobile.api.trailhead.com/graphql`
-- `community`: `https://community.api.trailhead.com/graphql`, not used by the
-  action yet (see below)
+- `community`: `https://community.api.trailhead.com/graphql`, only used by
+  `src/mvpStatus.js` (see below)
 
 Profile queries use `{ slug, hasSlug: true }`. Paginated queries add `count` and
 `after`. The stamps query also takes `first`.
@@ -59,8 +59,12 @@ fields this action does not.
 Checked live, for use in new features. Each new fetch must go through
 `request()` like the others.
 
-- **MVP status and community stats** (`community` endpoint). The variable is
-  `userSlug: ID!`, not `slug`, and the response is under `data.profileData`:
+- **Community stats** (`community` endpoint). `isMvp` is already fetched by
+  `src/mvpStatus.js` with `show-mvp`, as optional data: one short attempt
+  through `src/optionalFetch.js`, not `request()`, and a failure shows nothing.
+  The community is read-only since 2026-10-30 and this endpoint may disappear.
+  The variable is `userSlug: ID!`, not `slug`, and the response is under
+  `data.profileData`:
 
   ```graphql
   query ($userSlug: ID!) {
