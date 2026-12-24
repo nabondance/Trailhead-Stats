@@ -118,6 +118,13 @@ ever returned.
   `AWARD_PAGE_SIZE` at 50; `smoke` fails on items without a title.
 - **Pagination:** a failed page fails the whole fetch, and a cursor that does
   not advance throws.
+- **Award cursors:** base64 JSON,
+  `{"s":<last award id>,"pp":<page size>,"pn":<page number>}`, undocumented. The
+  API returns page `pn`, or what follows `s` when it is on that page. A wrong
+  cursor gives a wrong page **and no error**, and so does a cursor used with
+  another page size. `fetchAwardPagesAtOnce` builds them to read the badge pages
+  in parallel, keeps the result only if it has `earnedBadgesCount` different
+  ids, and otherwise reads page by page.
 - **Cancellation:** every fetcher takes an optional `AbortSignal`. `run()`
   shares one per run and aborts it on the first failure, so the other fetches
   stop their request, retry wait and paging without warnings, and that first
