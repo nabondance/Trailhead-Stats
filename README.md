@@ -27,6 +27,8 @@ your options, see the card change in light and dark, then add the workflow to
 your GitHub. No YAML to write. It also gives a prompt with your choices, if you
 want your AI assistant to do the setup.
 
+https://github.com/user-attachments/assets/c38ba9ac-c015-4c2d-8c25-153a21c4f89b
+
 Other ways to start:
 
 - **You have no profile README yet:** follow the [quickstart](QUICKSTART.md). It
