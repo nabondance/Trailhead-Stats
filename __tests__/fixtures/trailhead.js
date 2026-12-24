@@ -435,6 +435,7 @@ const fixtureInputs = {
   cardPath: 'images',
   darkStyle: 'dimmed',
   cardBackground: 'theme',
+  cardStyle: 'classic',
   commit: false,
   showSkill: 'visible',
   showSkillNumber: 5,

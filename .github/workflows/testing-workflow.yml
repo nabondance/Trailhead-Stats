@@ -65,10 +65,10 @@ jobs:
           cache-dependency-path: 'pnpm-lock.yaml'
       - name: Build dist/
         run: pnpm install --frozen-lockfile --ignore-scripts && pnpm run package
-      - name: Check Chromium Version
-        run: chromium-browser --version || echo "Chromium is not installed"
-      - name: Find Chromium Path
-        run: which chromium-browser || echo "Chromium is not installed"
+      - name: Check Chrome Version
+        run: google-chrome --version || echo "Chrome is not installed"
+      - name: Find Chrome Path
+        run: which google-chrome || echo "Chrome is not installed"
       - name: Get Trailhead stats
         id: trailhead-stats
         uses: ./

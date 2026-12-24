@@ -19,8 +19,14 @@ const only =
     files.includes(file)
 
 describe('findBrowser', () => {
-  it('keeps the ubuntu runner Chromium as the first candidate', () => {
-    expect(BROWSER_CANDIDATES[0]).toBe('/usr/bin/chromium-browser')
+  it('prefers Chrome, which starts faster on the ubuntu runners', () => {
+    expect(BROWSER_CANDIDATES[0]).toBe('/usr/bin/google-chrome')
+    expect(
+      findBrowser(
+        {},
+        only('/usr/bin/chromium-browser', '/usr/bin/google-chrome')
+      )
+    ).toBe('/usr/bin/google-chrome')
   })
 
   it('prefers PUPPETEER_EXECUTABLE_PATH, then CHROME_PATH', () => {
@@ -53,7 +59,7 @@ describe('findBrowser', () => {
         {},
         only('/usr/bin/google-chrome-stable', '/usr/bin/chromium')
       )
-    ).toBe('/usr/bin/chromium')
+    ).toBe('/usr/bin/google-chrome-stable')
     expect(findBrowser({}, () => false)).toBeUndefined()
   })
 })

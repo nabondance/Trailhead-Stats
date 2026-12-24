@@ -391,8 +391,9 @@ async function displayStatsCard(inputs, dataToFormat) {
     const fullPathDark = cardLinks.dark
 
     // Above `standard`, the PNG has more pixels than the card is wide. Markdown
-    // has no width, so its images are then HTML tags, which GitHub accepts. An
-    // SVG is always as wide as the card.
+    // has no width, so its images are then HTML tags, which GitHub accepts. The
+    // blank line after them ends the HTML: without it, a heading right after the
+    // end tag would show as plain text. An SVG is always as wide as the card.
     const isStandard =
       inputs.cardFormat === 'svg' ||
       (inputs.cardResolution ?? 'standard') === 'standard'
@@ -408,7 +409,8 @@ async function displayStatsCard(inputs, dataToFormat) {
 ![Trailhead-Stats-Dark](${fullPathDark}#gh-dark-mode-only)`
           : `
 <img alt="Trailhead-Stats-Light" src="${fullPathLight}#gh-light-mode-only"${width}>
-<img alt="Trailhead-Stats-Dark" src="${fullPathDark}#gh-dark-mode-only"${width}>`
+<img alt="Trailhead-Stats-Dark" src="${fullPathDark}#gh-dark-mode-only"${width}>
+`
         break
       case 'html':
         dataContent = `

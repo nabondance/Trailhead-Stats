@@ -332,12 +332,13 @@ async function isReadableSvg(svg) {
 
 /* v8 ignore stop */
 
-// The size an icon is encoded at: never more pixels than it has. The same icon
-// can be on the card at two sizes, so the largest one wins.
+// The size an icon is encoded at: never more pixels than it has, or than Safari
+// shows.
 function iconScale({ width, height, naturalWidth, naturalHeight, cover }) {
   const fit = Math[cover ? 'max' : 'min']
   const shown = fit(width / naturalWidth, height / naturalHeight)
-  return Math.min(1, shown * ICON_SCALE)
+  const largest = Math.sqrt(MAX_PIXELS / (naturalWidth * naturalHeight))
+  return Math.min(1, shown * ICON_SCALE, largest)
 }
 
 const hasEffect = ({ filter, opacity }) => filter !== 'none' || opacity !== 1
@@ -346,7 +347,8 @@ const hasEffect = ({ filter, opacity }) => filter !== 'none' || opacity !== 1
 const iconKey = ({ src, filter, opacity }) =>
   JSON.stringify([src, filter, opacity])
 
-// Each different icon, with the size to encode it at.
+// Each different icon, with the size to encode it at. The same icon can be on
+// the card at two sizes, so the largest one wins.
 function differentIcons(icons) {
   const different = new Map()
   for (const icon of icons) {
@@ -379,19 +381,19 @@ function iconUri(icon, image, webp) {
   return webp ? `data:image/webp;base64,${webp}` : undefined
 }
 
-// The data URI of each icon, in the order of the card. An image already
-// embedded, or an SVG, is kept as it is, unless it has an effect.
+// The data URI of each icon, in the order of the card. An SVG is kept as it is,
+// unless it has an effect.
 async function embedIcons(encoder, icons, images) {
   const uris = new Map()
   const toEncode = []
   for (const [key, icon] of differentIcons(icons)) {
     const image = images.get(withoutHash(icon.src))
-    const isSvg = image?.type === 'image/svg+xml'
     const uri = icon.src.startsWith('data:')
       ? icon.src
       : image && imageUri(image)
     if (!uri) continue
-    if ((uri === icon.src || isSvg) && !hasEffect(icon)) uris.set(key, uri)
+    const isSvg = uri.startsWith('data:image/svg+xml')
+    if (isSvg && !hasEffect(icon)) uris.set(key, uri)
     else toEncode.push({ key, icon, image, uri })
   }
   for (let start = 0; start < toEncode.length; start += BATCH_SIZE) {

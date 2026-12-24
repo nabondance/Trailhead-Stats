@@ -1,6 +1,7 @@
 /**
  * v2 output baseline. The snapshot was generated from the v2.0.0 source, so any
- * diff here is a change users will see. Update it only when that is intended:
+ * diff here is a change users will see. The v2 card is `card-style: classic`.
+ * Update it only when that is intended:
  * bash scripts/agent/golden.sh --update
  */
 import { describe, expect, it, vi } from 'vitest'
@@ -43,6 +44,17 @@ describe.each([
 
   it.each(['light', 'dark'])('renders the %s card html', async theme => {
     const data = prepareData(...profile())
-    expect(generateHtmlContent(data, fixtureInputs, theme)).toMatchSnapshot()
+    const inputs = { ...fixtureInputs, cardStyle: 'classic' }
+    expect(generateHtmlContent(data, inputs, theme)).toMatchSnapshot()
+  })
+
+  // Not in v2: the default look since v3.4, without the long embedded fonts.
+  it.each(['light', 'dark'])('renders the modern %s card html', async theme => {
+    const data = prepareData(...profile())
+    const inputs = { ...fixtureInputs, cardStyle: 'modern' }
+    const html = generateHtmlContent(data, inputs, theme)
+    expect(
+      html.replace(/(font\/woff2;base64,)[\w+/=]+/g, '$1...')
+    ).toMatchSnapshot()
   })
 })

@@ -15,6 +15,11 @@ statistics based on a specified Trailhead username. This action can be used to
 showcase your Trailhead achievements, such as badges, points and more, directly
 in your GitHub repository's README or other Markdown files.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/readme/card-style-modern-dark.png">
+  <img src="images/readme/card-style-modern-light.png" alt="Trailhead Stats card with the rank, the latest achievements, the top skills and the certifications" width="500">
+</picture>
+
 ## Setting up with an AI assistant
 
 Paste this prompt into your AI assistant:
@@ -123,9 +128,9 @@ daily. It is also available as a file to copy:
 | `card-background`    | Preference | The background of both cards. Options: `theme`, `transparent`, `topographic`, `mountains`, `night-sky`. See Card theme. | `theme`                             |
 | `card-glow`          | Preference | A soft light behind the icons of both cards. Options: `hidden`, `visible`. See Card theme.                              | `hidden`                            |
 | `card-format`        | Preference | The file format of both cards. Options: `png`, `svg`. See SVG card.                                                     | `png`                               |
-| `card-resolution`    | Preference | Pixel density of both PNG cards. Options: `standard`, `high`, `xhigh`. See Card resolution.                             | `standard`                          |
+| `card-resolution`    | Preference | Pixel density of both PNG cards. Options: `standard`, `high`, `xhigh`. See Card resolution.                             | `high`                              |
 | `card-layout`        | Preference | The layout of both cards. Options: `full`, `compact`. See Compact layout.                                               | `full`                              |
-| `card-style`         | Preference | The style of both cards. Options: `classic`, `modern`. See Card style.                                                  | `classic`                           |
+| `card-style`         | Preference | The style of both cards. Options: `modern`, `classic`. See Card style.                                                  | `modern`                            |
 | `show-counter`       | Preference | The style of the counters in the header of both cards. Options: `hidden`, `pill`, `stat`, `label`. See Counters.        | `hidden`                            |
 | `show-counter-list`  | Preference | The counters to show, in order. See Counters.                                                                           | `badges,superbadges,certifications` |
 | `show-*`             | Preference | On a card, customize the element. See Card Display customization.                                                       |                                     |
@@ -429,7 +434,7 @@ These inputs still change the compact card:
 | ------------------------------------------------------------------------------ | ------------------------------------------------- |
 | `dark-style`, `card-background`, `card-glow`, `card-format`, `card-resolution` | Same as on the full card.                         |
 | `locale`                                                                       | Same as on the full card.                         |
-| `card-style`                                                                   | `modern` changes the type only.                   |
+| `card-style`                                                                   | Changes the type only.                            |
 | `show-counter`, `show-counter-list`                                            | Counters replace the badges, points and trails.   |
 | `show-skill`                                                                   | `hidden` removes the skills.                      |
 | `show-skill-theme`, `show-skill-custom-color-*`                                | Same as on the full card.                         |
@@ -445,9 +450,9 @@ These inputs still change the compact card:
 
 ### Card resolution
 
-By default, the card images are 840 px wide. On a high density screen, such as a
-Retina display, the browser enlarges them and the texts and icons look blurry.
-Set `card-resolution` to draw more pixels, at the same displayed size:
+By default, the card images have twice as many pixels as their displayed size,
+so they stay sharp on a high density screen, such as a Retina display. Set
+`card-resolution` to draw fewer or more pixels, at the same displayed size:
 
 | `card-resolution` | Image width | Weight of a long card | Weight of a compact card |
 | ----------------- | ----------- | --------------------- | ------------------------ |
@@ -459,7 +464,7 @@ Set `card-resolution` to draw more pixels, at the same displayed size:
 with:
   trailhead-username: 'your_trailhead_username'
   display-type: 'card'
-  card-resolution: 'high'
+  card-resolution: 'standard'
 ```
 
 - Only the resolution you choose is drawn, as two images: the light card and the
@@ -467,7 +472,8 @@ with:
 - The images are committed again only when your card changes, but each version
   stays in the history of your repository. The `show-*-limit` inputs make the
   card lighter.
-- `high` is enough for most screens.
+- `high` is enough for most screens. `standard` was the default before v3.4: it
+  is lighter, but looks blurry on a high density screen.
 - A very tall card gets a lower resolution, with a warning in the log: `high`
   stops at 6000 px of card height and `xhigh` at 4000 px.
 - Above `standard`, the images are written as HTML tags with a width of 840 px,
@@ -476,11 +482,12 @@ with:
 ### SVG card
 
 Set `card-format: svg` to get both cards as SVG images. The texts are sharp at
-every size, and the file is much lighter than a sharp PNG:
+every size, and the file is less than half the weight of the default PNG:
 
 | Format                          | Weight of a long card | Weight of a compact card |
 | ------------------------------- | --------------------- | ------------------------ |
 | `svg`                           | 1.6 MB                | 110 KB                   |
+| `png`, `card-resolution: high`  | 3.4 MB                | 240 KB                   |
 | `png`, `card-resolution: xhigh` | 7.3 MB                | 390 KB                   |
 
 ```yaml
@@ -540,20 +547,24 @@ step. The text display and the `stats` output ignore these inputs.
 
 ### Card style
 
-Set `card-style: modern` for a new look on both cards:
+Both cards use the `modern` style by default. Set `card-style: classic` for the
+look they had before v3.4:
 
 ```yaml
 with:
   trailhead-username: 'your_trailhead_username'
   display-type: 'card'
-  card-style: 'modern'
+  card-style: 'classic'
 ```
 
-| Light                                                                                       | Dark                                                                                      |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| <img src="images/readme/card-style-modern-light.png" alt="Modern card, light" width="400"/> | <img src="images/readme/card-style-modern-dark.png" alt="Modern card, dark" width="400"/> |
+| Style     | Light                                                                                         | Dark                                                                                        |
+| --------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `modern`  | <img src="images/readme/card-style-modern-light.png" alt="Modern card, light" width="400"/>   | <img src="images/readme/card-style-modern-dark.png" alt="Modern card, dark" width="400"/>   |
+| `classic` | <img src="images/readme/card-style-classic-light.png" alt="Classic card, light" width="400"/> | <img src="images/readme/card-style-classic-dark.png" alt="Classic card, dark" width="400"/> |
 
-- "Latest Achievements" shows each item with its icon, and certifications and
+With `modern`:
+
+- "Latest achievements" shows each item with its icon, and certifications and
   stamps with their date. The `show-*-latest` inputs still pick the items.
 - Section titles have no colon, and `detail` rows show the status under the
   title.
@@ -670,10 +681,10 @@ The card is rendered by a headless Chrome or Chromium found on the runner. On
 
 1. the `PUPPETEER_EXECUTABLE_PATH` environment variable,
 2. the `CHROME_PATH` environment variable,
-3. the first existing usual install path: `/usr/bin/chromium-browser`,
-   `/usr/bin/chromium`, `/usr/bin/google-chrome`,
-   `/usr/bin/google-chrome-stable`, then the default macOS (Chrome or Homebrew
-   Chromium) and Windows Chrome locations.
+3. the first existing usual install path: `/usr/bin/google-chrome`,
+   `/usr/bin/google-chrome-stable`, `/usr/bin/chromium-browser`,
+   `/usr/bin/chromium`, then the default macOS (Chrome or Homebrew Chromium) and
+   Windows Chrome locations.
 
 A variable pointing at a missing file, a folder or a non-executable file is
 skipped. If no browser is found, the step fails with the list of paths tried. On

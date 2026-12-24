@@ -145,6 +145,11 @@ describe('cardSvg', () => {
       { naturalWidth: 800, naturalHeight: 400, cover: true },
       [400, 200]
     ],
+    [
+      'the largest size that Safari shows',
+      { width: 200, height: 200, naturalWidth: 900, naturalHeight: 900 },
+      [346, 346]
+    ],
     ['one pixel at least', { naturalWidth: 9000, naturalHeight: 4 }, [200, 1]]
   ])('encodes an icon at %s', async (_label, options, [width, height]) => {
     const { browser, card, asked } = fakeBrowser([icon(PNG, options)])
@@ -228,7 +233,7 @@ describe('cardSvg', () => {
     expect(asked.glows).toEqual([{ index: 7, background: 'light 1' }])
   })
 
-  it('keeps an image that is lighter, embedded or an SVG', async () => {
+  it('keeps an image that is lighter, or an SVG', async () => {
     const embedded = 'data:image/svg+xml,%3Csvg/%3E'
     const { browser, card, asked } = fakeBrowser(
       [
@@ -249,6 +254,13 @@ describe('cardSvg', () => {
       dataUri(image('<svg/>', 'image/svg+xml')),
       embedded
     ])
+  })
+
+  it('encodes an embedded image that is not an SVG', async () => {
+    const { browser, card, asked } = fakeBrowser([icon('data:image/png,a')])
+    await cardSvg(browser, card, new Map())
+    expect(asked.batches[0][0].uri).toBe('data:image/png,a')
+    expect(asked.uris).toEqual([WEBP])
   })
 
   it('keeps no large image, which Safari would not show', async () => {

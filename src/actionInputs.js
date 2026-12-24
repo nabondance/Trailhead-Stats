@@ -22,7 +22,7 @@ const validCardFormat = ['png', 'svg']
 const validCardResolution = ['standard', 'high', 'xhigh']
 const validCounter = ['hidden', 'pill', 'stat', 'label']
 const validCardLayout = ['full', 'compact']
-const validCardStyle = ['classic', 'modern']
+const validCardStyle = ['modern', 'classic']
 const validSkillTheme = [
   'default',
   'olympic',
