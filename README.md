@@ -129,6 +129,7 @@ daily. It is also available as a file to copy:
 | `card-glow`          | Preference | A soft light behind the icons of both cards. Options: `hidden`, `visible`. See Card theme.                              | `hidden`                            |
 | `card-format`        | Preference | The file format of both cards. Options: `png`, `svg`. See SVG card.                                                     | `png`                               |
 | `card-resolution`    | Preference | Pixel density of both PNG cards. Options: `standard`, `high`, `xhigh`. See Card resolution.                             | `high`                              |
+| `card-link`          | Preference | The page a click on the card opens. Options: `none`, `profile`. See Card link.                                          | `profile`                           |
 | `card-layout`        | Preference | The layout of both cards. Options: `full`, `compact`. See Compact layout.                                               | `full`                              |
 | `card-style`         | Preference | The style of both cards. Options: `modern`, `classic`. See Card style.                                                  | `modern`                            |
 | `show-counter`       | Preference | The style of the counters in the header of both cards. Options: `hidden`, `pill`, `stat`, `label`. See Counters.        | `hidden`                            |
@@ -436,6 +437,7 @@ These inputs still change the compact card:
 | Input Name                                                                     | Effect on the compact card                        |
 | ------------------------------------------------------------------------------ | ------------------------------------------------- |
 | `dark-style`, `card-background`, `card-glow`, `card-format`, `card-resolution` | Same as on the full card.                         |
+| `card-link`                                                                    | Same as on the full card.                         |
 | `locale`                                                                       | Same as on the full card.                         |
 | `card-style`                                                                   | Changes the type only.                            |
 | `show-counter`, `show-counter-list`                                            | Counters replace the badges, points and trails.   |
@@ -512,6 +514,25 @@ with:
   embeds its font.
 - GitHub shows the card in a README and on the page of the file. The raw file,
   opened alone in a browser, has no icons, because GitHub blocks them there.
+
+### Card link
+
+A click on the card opens your Trailhead profile, with `file-format: md` and
+`html`. Set `card-link: none` for a card without this link:
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  display-type: 'card'
+  card-link: 'none'
+```
+
+- Before v3.4, only `file-format: html` had the link. With `md`, the first run
+  adds it to your file.
+- With `none` and `file-format: md`, GitHub opens the image itself on a click.
+- With `md`, the address of the profile ends with `#gh-light-mode-only` or
+  `#gh-dark-mode-only`. GitHub needs it to show one card only, and the profile
+  page ignores it.
 
 ### Counters
 
@@ -669,8 +690,6 @@ Theses features doesn't require any configuration, they are fully automatic
 
 - Card is displayed inside the file selected by `display-file`, with the correct
   format set by `file-format`.
-- With `file-format: html`, clicking on the card redirects to the Trailhead
-  profile.
 - The card won't display empty blocs (Certifications, Superbadges, Stamps).
 - The Card will be displayed on light or dark theme based on the GitHub theme of
   the user.

@@ -334,6 +334,68 @@ describe('displayStats Function', () => {
     }
   })
 
+  // The exact text of the file, without a link and with it.
+  const PROFILE = 'https://www.salesforce.com/trailblazer/username'
+  const PICTURE = width => `<picture>
+    <source media="(prefers-color-scheme: light)" srcset="images/TScard-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="images/TScard-dark.png">
+    <img alt="Shows the Trailhead Stats card in either light or dark theme." src="images/TScard-light.png"${width}>
+</picture>`
+  const markdown = (format, light = '', dark = '') => {
+    const image = (name, theme, url) => {
+      const text = `![Trailhead-Stats-${name}](images/TScard-${theme}.${format}#gh-${theme}-mode-only)`
+      return url ? `[${text}](${url})` : text
+    }
+    return `\n${image('Light', 'light', light)}\n${image('Dark', 'dark', dark)}`
+  }
+  const LIGHT_IMG =
+    '<img alt="Trailhead-Stats-Light" src="images/TScard-light.png#gh-light-mode-only" width="840">'
+  const DARK_IMG =
+    '<img alt="Trailhead-Stats-Dark" src="images/TScard-dark.png#gh-dark-mode-only" width="840">'
+  // GitHub hides a link, and the image in it, by the end of its address.
+  const LIGHT_URL = `${PROFILE}#gh-light-mode-only`
+  const DARK_URL = `${PROFILE}#gh-dark-mode-only`
+  const LINKED_IMGS = `\n<a href="${LIGHT_URL}">${LIGHT_IMG}</a>\n<a href="${DARK_URL}">${DARK_IMG}</a>\n`
+
+  it.each([
+    ['md', 'png', 'standard', 'none', markdown('png')],
+    ['md', 'png', 'standard', 'profile', markdown('png', LIGHT_URL, DARK_URL)],
+    ['md', 'svg', 'high', 'none', markdown('svg')],
+    ['md', 'svg', 'high', 'profile', markdown('svg', LIGHT_URL, DARK_URL)],
+    ['md', 'png', 'high', 'none', `\n${LIGHT_IMG}\n${DARK_IMG}\n`],
+    ['md', 'png', 'high', 'profile', LINKED_IMGS],
+    ['md', 'png', 'xhigh', 'profile', LINKED_IMGS],
+    ['html', 'png', 'standard', 'none', `\n${PICTURE('')}`],
+    ['html', 'png', 'high', 'none', `\n${PICTURE(' width="840"')}`],
+    [
+      'html',
+      'png',
+      'high',
+      'profile',
+      `\n<a href="${PROFILE}">\n${PICTURE(' width="840"')}\n</a>`
+    ]
+  ])('writes a %s %s %s card with card-link %s', async (...args) => {
+    const [fileFormat, cardFormat, cardResolution, cardLink, expected] = args
+    const result = await render(
+      {
+        ...mockInputs,
+        displayType: 'card',
+        fileFormat,
+        cardFormat,
+        cardResolution,
+        cardLink
+      },
+      mockTrailheadRankData,
+      mockTrailheadBadgesData,
+      mockTrailheadSuperBadgesData,
+      mockTrailheadEventBadgesData,
+      mockTrailheadCertifsData,
+      mockTrailheadSkillsData,
+      mockTrailheadEarnedStampsData
+    )
+    expect(result).toBe(expected)
+  })
+
   it.each(['md', 'html'])('links the SVG cards in %s', async fileFormat => {
     const result = await render(
       {

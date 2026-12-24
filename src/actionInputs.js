@@ -22,6 +22,7 @@ const validDarkStyle = ['dimmed', 'dark', 'high-contrast']
 const validCardBackground = ['theme', 'transparent', ...GENERATIVE_BACKGROUNDS]
 const validCardFormat = ['png', 'svg']
 const validCardResolution = ['standard', 'high', 'xhigh']
+const validCardLink = ['none', 'profile']
 const validCounter = ['hidden', 'pill', 'stat', 'label']
 const validCardLayout = ['full', 'compact']
 const validCardStyle = ['modern', 'classic']
@@ -94,6 +95,7 @@ class ActionInputs {
     this.cardGlow = core.getInput('card-glow')
     this.cardFormat = core.getInput('card-format')
     this.cardResolution = core.getInput('card-resolution')
+    this.cardLink = core.getInput('card-link')
     this.cardLayout = core.getInput('card-layout')
     this.showCounter = core.getInput('show-counter')
     this.showCounterList = core.getInput('show-counter-list')
@@ -206,6 +208,7 @@ class ActionInputs {
         'card-resolution',
         validCardResolution
       )
+      validateStringInListField(this.cardLink, 'card-link', validCardLink)
       validateStringInListField(this.cardLayout, 'card-layout', validCardLayout)
       validateStringInListField(this.showCounter, 'show-counter', validCounter)
       this.showCounterList = validateCounterListField(
