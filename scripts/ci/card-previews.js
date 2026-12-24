@@ -139,8 +139,12 @@ async function renderAll(outDir, results, live) {
   )
   const browsers = launches.flatMap(({ value }) => value ?? [])
   try {
-    const failed = launches.find(({ status }) => status === 'rejected')
-    if (failed) throw failed.reason
+    // Fewer browsers are only slower, so one is enough.
+    const failed = launches.filter(({ status }) => status === 'rejected')
+    for (const { reason } of failed) {
+      console.log(`! browser not started: ${reason.message}`)
+    }
+    if (browsers.length === 0) throw failed[0].reason
     // The profile is fetched while the fixture cards render.
     const liveStats = live && fetchLive(live)
     await renderList(browsers, SCENARIOS, outDir, results)
