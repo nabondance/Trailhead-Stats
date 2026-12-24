@@ -240,6 +240,7 @@ input[type='radio'] {
 .message {
   padding: 0.625rem 0.875rem;
   margin-bottom: 1rem;
+  overflow-wrap: anywhere;
   background: var(--notice);
   border-radius: 6px;
 }

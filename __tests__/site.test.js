@@ -25,6 +25,7 @@ import {
   workflowYaml
 } from '../site/config.js'
 import {
+  describeLink,
   describeOption,
   isOnOff,
   isUseful,
@@ -747,6 +748,36 @@ describe('link', () => {
   ])('accepts %s: %j', (name, value) => {
     const search = `?${new URLSearchParams({ [name]: value })}`
     expect(readParams(options, search).values[name]).toBe(value)
+  })
+
+  it('tells which texts the link sets, whatever text input exists', () => {
+    const noticeOf = params =>
+      describeLink(
+        options,
+        readParams(options, `?${new URLSearchParams(params)}`)
+      )
+    expect(
+      noticeOf({
+        'trailhead-username': 'jane',
+        locale: 'de',
+        'show-counter-list': 'points',
+        'card-layout': 'compact'
+      })
+    ).toBe('')
+    for (const name of [
+      'commit-message',
+      'display-file',
+      'card-path',
+      'branch'
+    ]) {
+      expect(noticeOf({ [name]: 'other' })).toContain('“other”')
+    }
+    const both = noticeOf({ branch: 'stats', 'card-layout': 'x' })
+    expect(both).toContain('This link also sets: Branch “stats”.')
+    expect(both).toContain('One setting of this link is not valid.')
+    expect(noticeOf({ 'card-layout': 'x', 'card-style': 'x' })).toBe(
+      '2 settings of this link are not valid. They were ignored.'
+    )
   })
 
   it('ignores the token and unknown or broken parameters', () => {

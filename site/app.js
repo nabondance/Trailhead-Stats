@@ -29,7 +29,7 @@ import {
   fitFrame,
   setArt
 } from './pictures.js'
-import { isUseful, summarize } from './wording.js'
+import { describeLink, isUseful, summarize } from './wording.js'
 
 // What each tab gives to copy.
 const TABS = {
@@ -95,13 +95,8 @@ function start({ version, options, baseInputs, profiles, text }) {
   buildPublish()
   buildViews()
   $('version').textContent = version
-  if (link.ignored > 0) {
-    $('notice').textContent =
-      link.ignored === 1
-        ? 'One setting of this link is not valid. It was ignored.'
-        : `${link.ignored} settings of this link are not valid. They were ignored.`
-    $('notice').hidden = false
-  }
+  $('notice').textContent = describeLink(options, link)
+  $('notice').hidden = $('notice').textContent === ''
   for (const [name, control] of form.controls) control.show(values[name])
   update()
 
