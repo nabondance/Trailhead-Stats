@@ -1,12 +1,12 @@
 // Card preview scenarios for the PR comment, and the manifest and summary
 // built from their results. No browser here, so Vitest can cover it.
 import { loadInputs } from '../agent/lib/inputs.js'
+import { COUNTERS } from '../../src/card/counters.js'
 import {
   fullProfile,
   certificationsProfile,
   emptyProfile,
   stampsProfile,
-  climbingProfile,
   mvpProfile,
   trainedProfile,
   busyProfile,
@@ -19,7 +19,6 @@ const PROFILES = {
   certifications: certificationsProfile,
   empty: emptyProfile,
   stamps: stampsProfile,
-  climbing: climbingProfile,
   mvp: mvpProfile,
   trained: trainedProfile,
   busy: busyProfile,
@@ -37,273 +36,222 @@ const BASE_INPUTS = {
   commit: 'false'
 }
 
-const SHOW_SECTIONS = [
-  'show-badge',
-  'show-superbadge',
-  'show-certification',
-  'show-event-badge',
-  'show-stamp'
+const SECTIONS = [
+  'certification',
+  'badge',
+  'superbadge',
+  'event-badge',
+  'stamp'
 ]
-const allSections = value =>
-  Object.fromEntries(SHOW_SECTIONS.map(name => [name, value]))
+const everySection = (name, value) =>
+  Object.fromEntries(SECTIONS.map(section => [name(section), value]))
+const allSections = value => everySection(section => `show-${section}`, value)
 
+const EVERY_COUNTER = [...COUNTERS.keys()].join(',')
+
+// One picture shows several options at once, to render few of them. Every value of
+// every card input is still in one picture at least, where it changes the card:
+// card-previews.test.js checks it, and also renders each value to HTML with every
+// profile, theme, style and layout. So a new value goes to a scenario that has
+// room for it, rather than to a new one.
 const SCENARIOS = [
   {
-    id: 'full-light',
-    title: 'Full profile, light',
+    id: 'default-light',
+    title: 'Default card, light',
     profile: 'full',
     theme: 'light',
     inputs: {}
   },
-  ...['dimmed', 'dark', 'high-contrast'].map(darkStyle => ({
-    id: `full-${darkStyle}`,
-    title: `Full profile, dark (${darkStyle})`,
-    profile: 'full',
-    theme: 'dark',
-    inputs: { 'dark-style': darkStyle }
-  })),
   {
-    id: 'transparent-light',
-    title: 'Transparent background, light',
-    profile: 'full',
-    theme: 'light',
-    inputs: { 'card-background': 'transparent' }
+    id: 'default-dark',
+    title: 'Default card, dark, Salesforce MVP',
+    profile: 'mvp',
+    theme: 'dark',
+    inputs: {}
   },
   {
-    id: 'transparent-dimmed',
-    title: 'Transparent background, dark (dimmed)',
-    profile: 'full',
-    theme: 'dark',
-    inputs: { 'dark-style': 'dimmed', 'card-background': 'transparent' }
-  },
-  {
-    id: 'empty-light',
-    title: 'Empty profile, light',
+    id: 'empty',
+    title: 'Empty profile',
     profile: 'empty',
     theme: 'light',
     inputs: {}
   },
   {
-    id: 'show-icons',
-    title: 'Every section as icons',
-    profile: 'full',
-    theme: 'light',
-    inputs: allSections('icon')
-  },
-  {
-    id: 'show-details',
-    title: 'Every section as details',
-    profile: 'full',
+    id: 'hostile',
+    title: 'Hostile names (HTML and markdown in values)',
+    profile: 'hostile',
     theme: 'light',
     inputs: allSections('detail')
   },
   {
-    id: 'show-hidden',
-    title: 'Every section and skills hidden',
+    id: 'sections-icon',
+    title: 'Every section as icons',
     profile: 'full',
-    theme: 'light',
-    inputs: { ...allSections('hidden'), 'show-skill': 'hidden' }
-  },
-  {
-    id: 'skill-number-2',
-    title: 'Top 2 skills only',
-    profile: 'full',
-    theme: 'light',
-    inputs: { 'show-skill-number': '2' }
-  },
-  {
-    id: 'skill-number-1',
-    title: 'Top skill only',
-    profile: 'full',
-    theme: 'light',
-    inputs: { 'show-skill-number': '1' }
-  },
-  {
-    id: 'colors-hash',
-    title: 'Custom skill colors with #',
-    profile: 'full',
-    theme: 'light',
+    theme: 'dark',
     inputs: {
-      'show-skill-custom-color-high': '#c23934',
-      'show-skill-custom-color-medium': '#ffb75d',
-      'show-skill-custom-color-low': '#04844b'
+      ...allSections('icon'),
+      'dark-style': 'dark',
+      'show-skill-theme': 'olympic'
     }
   },
   {
-    id: 'colors-no-hash',
-    title: 'Custom skill colors without #',
+    id: 'sections-table',
+    title: 'Every section as a table, with +X tiles',
+    profile: 'busy',
+    theme: 'light',
+    inputs: {
+      ...allSections('table'),
+      'show-certification-limit': '6',
+      'show-badge-limit': '1',
+      'show-superbadge-limit': '1',
+      'show-event-badge-limit': '5',
+      'show-stamp-limit': '1',
+      'show-skill-theme': 'halloween'
+    }
+  },
+  {
+    id: 'sections-detail',
+    title: 'Every section as details, with limits',
+    profile: 'busy',
+    theme: 'dark',
+    inputs: {
+      ...allSections('detail'),
+      'show-certification-limit': '3',
+      'show-event-badge-limit': '2',
+      'dark-style': 'high-contrast',
+      'show-skill-theme': 'winter'
+    }
+  },
+  {
+    id: 'sections-number',
+    title: 'Every section as a number, nothing latest, top skill only',
     profile: 'full',
     theme: 'light',
     inputs: {
-      'show-skill-custom-color-high': 'c23934',
+      ...allSections('number'),
+      ...everySection(section => `show-${section}-latest`, 'hidden'),
+      'show-skill-number': '1'
+    }
+  },
+  {
+    id: 'sections-hidden',
+    title: 'Every section, the skills and the MVP status hidden',
+    profile: 'mvp',
+    theme: 'light',
+    inputs: {
+      ...allSections('hidden'),
+      'show-skill': 'hidden',
+      'show-mvp': 'hidden'
+    }
+  },
+  {
+    id: 'classic-light',
+    title: 'Classic style, every status, every section as details',
+    profile: 'trained',
+    theme: 'light',
+    inputs: {
+      ...allSections('detail'),
+      'card-style': 'classic',
+      'show-agentblazer': 'visible',
+      'show-next-rank': 'visible',
+      'show-sfdx-hardis': 'visible'
+    }
+  },
+  {
+    id: 'classic-dark',
+    title: 'Classic style, Salesforce MVP, icon glow',
+    profile: 'mvp',
+    theme: 'dark',
+    inputs: { 'card-style': 'classic', 'card-glow': 'visible' }
+  },
+  {
+    id: 'status-glow',
+    title: 'Every status and icon glow, custom skill colors',
+    profile: 'trained',
+    theme: 'light',
+    inputs: {
+      'card-glow': 'visible',
+      'show-agentblazer': 'visible',
+      'show-next-rank': 'visible',
+      'show-sfdx-hardis': 'visible',
+      'show-skill-custom-color-high': '#c23934',
       'show-skill-custom-color-medium': 'ffb75d',
       'show-skill-custom-color-low': '04844b'
     }
   },
-  ...['table', 'detail'].map(display => ({
-    id: `stamps-category-${display}`,
-    title: `Stamps by category (${display})`,
-    profile: 'stamps',
-    theme: 'light',
-    inputs: { 'show-stamp': display, 'show-stamp-group': 'category' }
-  })),
   {
-    id: 'stamps-category-dark',
-    title: 'Stamps by category (detail), dark',
-    profile: 'stamps',
-    theme: 'dark',
-    inputs: { 'show-stamp': 'detail', 'show-stamp-group': 'category' }
-  },
-  ...['light', 'dark'].map(theme => ({
-    id: `agentblazer-next-rank-${theme}`,
-    title: `Agentblazer level and next rank, ${theme}`,
-    profile: 'climbing',
-    theme,
-    inputs: { 'show-agentblazer': 'visible', 'show-next-rank': 'visible' }
-  })),
-  ...['light', 'dark'].map(theme => ({
-    id: `mvp-${theme}`,
-    title: `Salesforce MVP label, ${theme}`,
-    profile: 'mvp',
-    theme,
-    inputs: { 'show-mvp': 'visible' }
-  })),
-  {
-    id: 'mvp-classic',
-    title: 'Salesforce MVP label, classic style, dark',
-    profile: 'mvp',
-    theme: 'dark',
-    inputs: { 'show-mvp': 'visible', 'card-style': 'classic' }
-  },
-  ...['light', 'dark'].map(theme => ({
-    id: `sfdx-hardis-${theme}`,
-    title: `sfdx-hardis training badge, ${theme}`,
-    profile: 'trained',
-    theme,
-    inputs: { 'show-sfdx-hardis': 'visible', 'show-agentblazer': 'visible' }
-  })),
-  ...['light', 'dark'].map(theme => ({
-    id: `certifications-dimmed-${theme}`,
-    title: `Certification maintenance dates, expired and retired dimmed, ${theme}`,
+    id: 'certifications-dimmed',
+    title:
+      'Maintenance dates, expired and retired dimmed, oldest first, in German',
     profile: 'certifications',
-    theme,
+    theme: 'dark',
     inputs: {
       'show-certification-maintenance': 'visible',
       'certification-expired': 'dimmed',
-      'certification-retired': 'dimmed'
+      'certification-retired': 'dimmed',
+      'certification-sort': 'oldest',
+      locale: 'de'
     }
-  })),
+  },
   {
     id: 'certifications-hidden',
-    title: 'Certification icons, newest first, without expired and retired',
+    title: 'Expired and retired hidden, newest first, transparent background',
     profile: 'certifications',
     theme: 'light',
     inputs: {
-      'show-certification': 'icon',
       'certification-expired': 'hidden',
       'certification-retired': 'hidden',
-      'certification-sort': 'newest'
+      'certification-sort': 'newest',
+      'card-background': 'transparent'
     }
   },
-  ...[
-    ['topographic', 'dimmed', { 'show-skill-theme': 'rank' }],
-    ['mountains', 'dark', {}],
-    ['night-sky', 'high-contrast', {}]
-  ].flatMap(([style, darkStyle, inputs]) => [
-    {
-      id: `background-${style}-light`,
-      title: `Generative background (${style}), light`,
-      profile: 'generative',
-      theme: 'light',
-      inputs: { 'card-background': style, ...inputs }
-    },
-    {
-      id: `background-${style}-dark`,
-      title: `Generative background (${style}), dark (${darkStyle})`,
-      profile: 'generative',
-      theme: 'dark',
-      inputs: {
-        'card-background': style,
-        'dark-style': darkStyle,
-        ...inputs
-      }
-    }
-  ]),
   {
-    id: 'limit-icons',
-    title: 'Icon limits with a +X tile',
-    profile: 'busy',
+    id: 'stamps-category-table',
+    title: 'Stamps by category as a table, every counter as a tile',
+    profile: 'stamps',
     theme: 'light',
     inputs: {
-      'show-certification': 'table',
-      'show-certification-limit': '6',
-      'show-event-badge-limit': '5'
+      'show-stamp-group': 'category',
+      'show-counter': 'stat',
+      'show-counter-list': EVERY_COUNTER
     }
   },
   {
-    id: 'limit-details',
-    title: 'Certification limit in detail, dark',
-    profile: 'busy',
+    id: 'stamps-category-detail',
+    title: 'Stamps by category as details, every counter as a pill',
+    profile: 'stamps',
     theme: 'dark',
-    inputs: { 'show-certification-limit': '3' }
+    inputs: {
+      'show-stamp': 'detail',
+      'show-stamp-group': 'category',
+      'show-counter': 'pill',
+      'show-counter-list': EVERY_COUNTER
+    }
+  },
+  {
+    id: 'background-topographic',
+    title: 'Topographic background, rank colors',
+    profile: 'generative',
+    theme: 'light',
+    inputs: { 'card-background': 'topographic', 'show-skill-theme': 'rank' }
+  },
+  {
+    id: 'background-mountains',
+    title: 'Mountains background, spring colors',
+    profile: 'generative',
+    theme: 'light',
+    inputs: { 'card-background': 'mountains', 'show-skill-theme': 'spring' }
+  },
+  {
+    id: 'background-night-sky',
+    title: 'Night sky background, summer colors',
+    profile: 'generative',
+    theme: 'dark',
+    inputs: { 'card-background': 'night-sky', 'show-skill-theme': 'summer' }
   },
   {
     id: 'compact-light',
-    title: 'Compact layout, 40 certifications, light',
-    profile: 'busy',
-    theme: 'light',
-    inputs: { 'card-layout': 'compact' }
-  },
-  {
-    id: 'compact-dark',
-    title: 'Compact layout, expired and retired dimmed, dark',
-    profile: 'certifications',
-    theme: 'dark',
-    inputs: {
-      'card-layout': 'compact',
-      'certification-expired': 'dimmed',
-      'certification-retired': 'dimmed'
-    }
-  },
-  {
-    id: 'compact-background',
-    title: 'Compact layout on a generative background, dark',
-    profile: 'busy',
-    theme: 'dark',
-    inputs: {
-      'card-layout': 'compact',
-      'card-background': 'topographic',
-      'show-skill-theme': 'rank'
-    }
-  },
-  {
-    id: 'locale-de',
-    title: 'German numbers and dates',
-    profile: 'certifications',
-    theme: 'light',
-    inputs: { locale: 'de', 'show-certification-maintenance': 'visible' }
-  },
-  {
-    id: 'locale-compact',
-    title: 'Compact layout, US numbers',
-    profile: 'busy',
-    theme: 'light',
-    inputs: { locale: 'en-US', 'card-layout': 'compact' }
-  },
-  ...['pill', 'stat', 'label'].map(style => ({
-    id: `counters-${style}`,
-    title: `Every counter, ${style}`,
-    profile: 'stamps',
-    theme: style === 'stat' ? 'light' : 'dark',
-    inputs: {
-      'show-counter': style,
-      'show-counter-list':
-        'badges,superbadges,certifications,trails,points,stamps,fde-level,implementation-ready'
-    }
-  })),
-  {
-    id: 'counters-compact',
-    title: 'Compact layout with four counters',
+    title: 'Compact layout, 40 certifications, four counters',
     profile: 'busy',
     theme: 'light',
     inputs: {
@@ -313,53 +261,54 @@ const SCENARIOS = [
     }
   },
   {
-    id: 'glow-light',
-    title: 'Icon glow, light',
-    profile: 'climbing',
-    theme: 'light',
-    inputs: { 'card-glow': 'visible', 'show-agentblazer': 'visible' }
-  },
-  {
-    id: 'glow-compact',
-    title: 'Icon glow, compact layout, dark',
+    id: 'compact-dark',
+    title:
+      'Compact layout, glow, expired and retired dimmed, triple resolution',
     profile: 'certifications',
     theme: 'dark',
     inputs: {
-      'card-glow': 'visible',
       'card-layout': 'compact',
+      'card-glow': 'visible',
       'certification-expired': 'dimmed',
-      'certification-retired': 'dimmed'
+      'certification-retired': 'dimmed',
+      'card-resolution': 'xhigh'
     }
   },
   {
-    id: 'resolution-high',
-    title: 'Double resolution, compact layout, dark',
-    profile: 'certifications',
+    id: 'compact-classic',
+    title:
+      'Compact layout, classic style, topographic background, double resolution',
+    profile: 'busy',
     theme: 'dark',
-    inputs: { 'card-layout': 'compact', 'card-resolution': 'high' }
+    inputs: {
+      'card-layout': 'compact',
+      'card-style': 'classic',
+      'card-background': 'topographic',
+      'card-resolution': 'high'
+    }
   },
   {
     id: 'svg-classic',
-    title: 'SVG card, classic style, every section as icons, light',
+    title: 'SVG card, classic style, every section as icons',
     profile: 'full',
     theme: 'light',
     inputs: {
+      ...allSections('icon'),
       'card-format': 'svg',
-      'card-style': 'classic',
-      ...allSections('icon')
+      'card-style': 'classic'
     }
   },
   {
-    id: 'svg-modern',
-    title: 'SVG card, modern style on a generative background, dark',
+    id: 'svg-background',
+    title: 'SVG card, modern style, mountains background',
     profile: 'generative',
     theme: 'dark',
     inputs: { 'card-format': 'svg', 'card-background': 'mountains' }
   },
   {
     id: 'svg-effects',
-    title: 'SVG card, glow, expired and retired dimmed, dark',
-    profile: 'full',
+    title: 'SVG card, icon glow, expired and retired dimmed',
+    profile: 'certifications',
     theme: 'dark',
     inputs: {
       'card-format': 'svg',
@@ -368,43 +317,6 @@ const SCENARIOS = [
       'certification-expired': 'dimmed',
       'certification-retired': 'dimmed'
     }
-  },
-  ...['light', 'dark'].map(theme => ({
-    id: `classic-${theme}`,
-    title: `Classic style, every section as details, ${theme}`,
-    profile: 'climbing',
-    theme,
-    inputs: {
-      'card-style': 'classic',
-      'show-agentblazer': 'visible',
-      'show-next-rank': 'visible',
-      ...allSections('detail')
-    }
-  })),
-  {
-    id: 'classic-compact',
-    title: 'Classic style, compact layout, 40 certifications',
-    profile: 'busy',
-    theme: 'light',
-    inputs: { 'card-style': 'classic', 'card-layout': 'compact' }
-  },
-  {
-    id: 'classic-background',
-    title: 'Classic style on a generative background, dark',
-    profile: 'generative',
-    theme: 'dark',
-    inputs: {
-      'card-style': 'classic',
-      'card-background': 'topographic',
-      'show-skill-theme': 'rank'
-    }
-  },
-  {
-    id: 'hostile',
-    title: 'Hostile names (HTML and markdown in values)',
-    profile: 'hostile',
-    theme: 'light',
-    inputs: allSections('detail')
   }
 ]
 
@@ -412,24 +324,17 @@ const SCENARIOS = [
 // icons and current data. A network problem here never fails the run.
 const LIVE_SCENARIOS = [
   {
-    id: 'live-light',
+    id: 'live-default',
     title: 'Live profile, light',
     profile: 'live',
     theme: 'light',
     inputs: {}
   },
   {
-    id: 'live-dark',
-    title: 'Live profile, dark',
+    id: 'live-options',
+    title: 'Live profile with the opt-in options, dark',
     profile: 'live',
     theme: 'dark',
-    inputs: {}
-  },
-  ...['light', 'dark'].map(theme => ({
-    id: `live-options-${theme}`,
-    title: `Live profile with the opt-in options, ${theme}`,
-    profile: 'live',
-    theme,
     inputs: {
       'show-agentblazer': 'visible',
       'show-next-rank': 'visible',
@@ -439,7 +344,7 @@ const LIVE_SCENARIOS = [
       'certification-sort': 'newest',
       'show-stamp-group': 'category'
     }
-  }))
+  }
 ]
 
 // Real ActionInputs, so the validators normalise values as in a real run.

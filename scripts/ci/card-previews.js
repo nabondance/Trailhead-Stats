@@ -25,6 +25,9 @@ import {
 } from './scenarios.js'
 
 const SET_CONTENT_TIMEOUT_MS = 60000
+// Cards rendered at once, each in its own browser. Several tabs of one browser are
+// as fast, but some cards then differ from the ones rendered alone.
+const BROWSERS = 6
 // The API client retries each request for up to ~97 s, so a slow Trailhead
 // could otherwise run the job into its timeout before the manifest exists.
 const LIVE_FETCH_TIMEOUT_MS = 3 * 60 * 1000
@@ -98,48 +101,55 @@ async function writeTextOutputs(outDir, text) {
   }
 }
 
-async function renderList(browser, scenarios, outDir, results, stats) {
-  for (const scenario of scenarios) {
-    try {
-      results.push({
-        scenario,
-        ...(await renderScenario(browser, scenario, outDir, stats))
-      })
-    } catch (error) {
-      results.push({ scenario, error: error.message })
-    }
-  }
+// Each browser takes the next scenario as soon as it is done with one. Results
+// keep the order of the scenarios.
+async function renderList(browsers, scenarios, outDir, results, stats) {
+  const queue = scenarios.entries()
+  await Promise.all(
+    browsers.map(async browser => {
+      for (const [index, scenario] of queue) {
+        try {
+          const card = await renderScenario(browser, scenario, outDir, stats)
+          results[index] = { scenario, ...card }
+        } catch (error) {
+          results[index] = { scenario, error: error.message }
+        }
+      }
+    })
+  )
 }
 
-// Records a fetch failure in `live` instead of throwing.
-async function renderLive(browser, outDir, live) {
-  let stats
+// Never rejects: a fetch failure is recorded in `live`.
+async function fetchLive(live) {
   try {
-    stats = await withDeadline(
+    return await withDeadline(
       fetchLiveStats(live.username),
       LIVE_FETCH_TIMEOUT_MS,
       'live fetch'
     )
   } catch (error) {
     live.error = `fetch: ${error.message}`
-    return
+    return null
   }
-  await renderList(browser, LIVE_SCENARIOS, outDir, live.results, stats)
 }
 
 async function renderAll(outDir, results, live) {
-  const browser = await launchBrowser()
+  const launches = await Promise.allSettled(
+    Array.from({ length: BROWSERS }, launchBrowser)
+  )
+  const browsers = launches.flatMap(({ value }) => value ?? [])
   try {
-    await renderList(browser, SCENARIOS, outDir, results)
-    if (live) {
-      try {
-        await renderLive(browser, outDir, live)
-      } catch (error) {
-        live.error = error.message
-      }
+    const failed = launches.find(({ status }) => status === 'rejected')
+    if (failed) throw failed.reason
+    // The profile is fetched while the fixture cards render.
+    const liveStats = live && fetchLive(live)
+    await renderList(browsers, SCENARIOS, outDir, results)
+    const stats = await liveStats
+    if (stats) {
+      await renderList(browsers, LIVE_SCENARIOS, outDir, live.results, stats)
     }
   } finally {
-    await browser.close()
+    await Promise.all(browsers.map(browser => browser.close()))
   }
 }
 
@@ -166,9 +176,9 @@ async function main() {
   } catch (error) {
     errors.push(`browser: ${error.message}`)
   }
-  for (const scenario of SCENARIOS.slice(results.length)) {
-    results.push({ scenario, error: 'not rendered' })
-  }
+  SCENARIOS.forEach((scenario, index) => {
+    results[index] ??= { scenario, error: 'not rendered' }
+  })
 
   const manifest = buildManifest({
     results,

@@ -332,8 +332,8 @@ function trainedProfile() {
   ]
 }
 
-// More certifications and event badges than fit on a line, and the longest rank
-// name.
+// More certifications and event badges than fit on a line, several superbadges,
+// and the longest rank name.
 const COLORS = ['0176d3', '2e844a', 'dd7a01', '9050e9', 'ba0517', '06a59a']
 
 function busyProfile(certificationCount = 40) {
@@ -348,6 +348,10 @@ function busyProfile(certificationCount = 40) {
     completedTrailCount: 321,
     rank: { title: 'Triple Star Ranger', imageUrl: icon('1b96ff') }
   })
+  profile[2] = awards(
+    items(3, (number, color) => award(`Superbadge ${number}`, color)),
+    3
+  )
   profile[3] = awards(
     items(18, (number, color) => award(`Event ${number}`, color))
   )
