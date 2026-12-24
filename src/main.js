@@ -10,9 +10,7 @@ import {
 import { cardFiles } from './cardGenerator.js'
 import {
   fetchTrailblazerRankInfo,
-  fetchTrailblazerBadgesInfo,
-  fetchTrailblazerSuperBadgesInfo,
-  fetchTrailblazerEventBadgesInfo,
+  fetchTrailblazerBadgeLists,
   fetchTrailblazerCertifsInfo,
   fetchTrailblazerSkillsInfo,
   fetchTrailblazerEarnedStampsInfo
@@ -60,17 +58,13 @@ async function run() {
     const username = inputs.trailheadUsername
     const [
       thRank,
-      thBadges,
-      thSuperBadges,
-      thEventBadges,
+      [thBadges, thSuperBadges, thEventBadges],
       thCertifs,
       thSkills,
       thEarnedStamps
     ] = await fetchAllOrNone([
       signal => fetchTrailblazerRankInfo(username, signal),
-      signal => fetchTrailblazerBadgesInfo(username, signal),
-      signal => fetchTrailblazerSuperBadgesInfo(username, signal),
-      signal => fetchTrailblazerEventBadgesInfo(username, signal),
+      signal => fetchTrailblazerBadgeLists(username, signal),
       signal => fetchTrailblazerCertifsInfo(username, signal),
       signal => fetchTrailblazerSkillsInfo(username, signal),
       signal => fetchTrailblazerEarnedStampsInfo(username, signal)

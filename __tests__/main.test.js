@@ -29,13 +29,17 @@ vi.mock('../src/cardGenerator.js', async importOriginal => ({
 
 const FETCHERS = [
   'fetchTrailblazerRankInfo',
-  'fetchTrailblazerBadgesInfo',
-  'fetchTrailblazerSuperBadgesInfo',
-  'fetchTrailblazerEventBadgesInfo',
+  'fetchTrailblazerBadgeLists',
   'fetchTrailblazerCertifsInfo',
   'fetchTrailblazerSkillsInfo',
   'fetchTrailblazerEarnedStampsInfo'
 ]
+
+// What each fetcher returns, in the same order.
+function fullAnswers() {
+  const [rank, badges, superBadges, eventBadges, ...others] = fullProfile()
+  return [rank, [badges, superBadges, eventBadges], ...others]
+}
 
 const defaults = Object.fromEntries(
   [...readActionInputs()].map(([name, spec]) => [name, spec.default])
@@ -80,8 +84,8 @@ describe('run', () => {
     vi.clearAllMocks()
     workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'th-main-'))
     process.env.GITHUB_WORKSPACE = workspace
-    const profile = fullProfile()
-    FETCHERS.forEach((name, i) => getStats[name].mockResolvedValue(profile[i]))
+    const answers = fullAnswers()
+    FETCHERS.forEach((name, i) => getStats[name].mockResolvedValue(answers[i]))
     cardGenerator.generateCard.mockImplementation(writeCard)
     // Implementations set by a test survive clearMocks.
     updateFile.updateStatsOnFile.mockReset()
@@ -245,12 +249,12 @@ describe('run', () => {
 
   it('starts every fetch before any of them resolves', async () => {
     setInputs()
-    const profile = fullProfile()
+    const answers = fullAnswers()
     const pending = FETCHERS.map((name, i) => {
       let resolve
       getStats[name].mockReturnValue(
         new Promise(r => {
-          resolve = () => r(profile[i])
+          resolve = () => r(answers[i])
         })
       )
       return () => resolve()
@@ -259,7 +263,7 @@ describe('run', () => {
     const running = main.run()
     await new Promise(setImmediate)
 
-    // All seven calls are in flight while none has resolved yet.
+    // All the calls are in flight while none has resolved yet.
     for (const name of FETCHERS) {
       expect(getStats[name]).toHaveBeenCalledWith(
         'thUsername',

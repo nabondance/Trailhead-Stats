@@ -5,6 +5,7 @@ import {
   retryConfig,
   fetchTrailblazerRankInfo,
   fetchTrailblazerBadgesInfo,
+  fetchTrailblazerBadgeLists,
   fetchTrailblazerSuperBadgesInfo,
   fetchTrailblazerEventBadgesInfo,
   fetchTrailblazerCertifsInfo,
@@ -394,6 +395,71 @@ describe('badge pages at once', () => {
     ).rejects.toThrow('stop')
     expect(fetch).toHaveBeenCalledTimes(7)
     expect(core.warning).not.toHaveBeenCalled()
+  })
+})
+
+describe('badge lists', () => {
+  const award = (id, type) => ({ node: { id, award: { type } } })
+  const list = [
+    award('a5', 'EVENT'),
+    award('a4', 'MODULE'),
+    award('a3', 'SUPERBADGE'),
+    award('a2', 'EVENT'),
+    award('a1', 'PROJECT')
+  ]
+  // Answers the filtered requests with what only the API could return.
+  const serve = (edges, superbadgeCount) =>
+    fetch.mockImplementation(async (_url, { body }) => {
+      const { filter } = JSON.parse(body).variables
+      const data = awardsData(page(filter ? [award(filter, filter)] : edges))
+      data.profile.trailheadStats = { ...stats, superbadgeCount }
+      return ok(data)
+    })
+  const idsOf = results =>
+    results.map(({ data }) =>
+      data.profile.earnedAwards.edges.map(({ node }) => node.id)
+    )
+
+  it('sorts the superbadges and event badges out of one request', async () => {
+    serve(list, 1)
+
+    const results = await fetchTrailblazerBadgeLists('user')
+
+    expect(idsOf(results)).toEqual([
+      ['a5', 'a4', 'a3', 'a2', 'a1'],
+      ['a3'],
+      ['a5', 'a2']
+    ])
+    for (const { data } of results) {
+      expect(data.profile.trailheadStats.superbadgeCount).toBe(1)
+    }
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('returns empty lists for a profile without badges', async () => {
+    serve([], 0)
+
+    const results = await fetchTrailblazerBadgeLists('user')
+
+    expect(idsOf(results)).toEqual([[], [], []])
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['a type is unknown', [...list, award('a0', 'EVENT_V2')], 1],
+    ['an award has no type', [...list, { node: { id: 'a0', award: null } }], 1],
+    ['the number of superbadges differs', list, 2]
+  ])('lets the API filter when %s', async (_label, edges, superbadgeCount) => {
+    serve(edges, superbadgeCount)
+
+    const results = await fetchTrailblazerBadgeLists('user')
+
+    expect(idsOf(results)).toEqual([
+      edges.map(({ node }) => node.id),
+      ['SUPERBADGE'],
+      ['EVENT']
+    ])
+    expect(fetch).toHaveBeenCalledTimes(3)
   })
 })
 

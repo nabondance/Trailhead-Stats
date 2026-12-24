@@ -3,9 +3,7 @@ import { loadInputs } from './lib/inputs.js'
 import { findRenderIssues, findOutputIssues } from './lib/render-issues.js'
 import {
   fetchTrailblazerRankInfo,
-  fetchTrailblazerBadgesInfo,
-  fetchTrailblazerSuperBadgesInfo,
-  fetchTrailblazerEventBadgesInfo,
+  fetchTrailblazerBadgeLists,
   fetchTrailblazerCertifsInfo,
   fetchTrailblazerSkillsInfo,
   fetchTrailblazerEarnedStampsInfo
@@ -65,9 +63,7 @@ async function main() {
 
   const stats = [
     rank,
-    await fetchTrailblazerBadgesInfo(username),
-    await fetchTrailblazerSuperBadgesInfo(username),
-    await fetchTrailblazerEventBadgesInfo(username),
+    ...(await fetchTrailblazerBadgeLists(username)),
     await fetchTrailblazerCertifsInfo(username),
     await fetchTrailblazerSkillsInfo(username),
     await fetchTrailblazerEarnedStampsInfo(username)
