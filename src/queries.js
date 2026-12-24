@@ -258,7 +258,16 @@ fragment EarnedStamp on StampEarned {
 }
 `
 
+const GET_MVP_STATUS = `
+  query GetMvpStatus($userSlug: ID!) {
+    profileData(userSlug: $userSlug) {
+      isMvp
+    }
+  }
+`
+
 export {
+  GET_MVP_STATUS,
   GET_TRAILBLAZER_RANK,
   GET_TRAILBLAZER_BADGES,
   GET_TRAILBLAZER_CERTIFS,

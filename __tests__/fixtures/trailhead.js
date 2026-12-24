@@ -288,6 +288,50 @@ function climbingProfile() {
   return profile
 }
 
+// The climbing profile of a Salesforce MVP.
+function mvpProfile() {
+  return [...climbingProfile(), { isMvp: true }]
+}
+
+// What the sfdx-hardis training site answers for a user with every level.
+function sfdxHardisRecord() {
+  const origin = 'https://sfdx-hardis-training.cloudity.com'
+  const badge = (level, name, checks) => ({
+    type: 'Achievement',
+    level,
+    name: `sfdx-hardis ${name}`,
+    issuer: { name: 'Cloudity', url: 'https://cloudity.com', course: origin },
+    issuedOn: '2026-11-09',
+    image: `${origin}/badges/img/fixture-user-level-${level}.svg`,
+    bannerImage: `${origin}/badges/img/banner-level-${level}.svg`,
+    checksPassed: checks,
+    checksTotal: checks
+  })
+  return {
+    recipient: 'fixture-user',
+    trailblazer: 'fixture-user',
+    badges: [
+      badge(1, 'Contributor Basics', 6),
+      badge(2, 'Contributor Advanced', 14),
+      badge(3, 'Release Manager', 24)
+    ]
+  }
+}
+
+// The climbing profile with the sfdx-hardis training badge.
+function trainedProfile() {
+  return [
+    ...climbingProfile(),
+    {
+      sfdxHardis: {
+        name: 'sfdx-hardis Release Manager',
+        level: 3,
+        imageUrl: icon('5a1ba9')
+      }
+    }
+  ]
+}
+
 // More certifications and event badges than fit on a line, and the longest rank
 // name.
 const COLORS = ['0176d3', '2e844a', 'dd7a01', '9050e9', 'ba0517', '06a59a']
@@ -417,6 +461,9 @@ export {
   emptyProfile,
   stampsProfile,
   climbingProfile,
+  mvpProfile,
+  sfdxHardisRecord,
+  trainedProfile,
   busyProfile,
   certificationsProfile,
   generativeProfile,

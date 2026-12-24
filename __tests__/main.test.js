@@ -29,13 +29,17 @@ vi.mock('../src/cardGenerator.js', async importOriginal => ({
 
 const FETCHERS = [
   'fetchTrailblazerRankInfo',
-  'fetchTrailblazerBadgesInfo',
-  'fetchTrailblazerSuperBadgesInfo',
-  'fetchTrailblazerEventBadgesInfo',
+  'fetchTrailblazerBadgeLists',
   'fetchTrailblazerCertifsInfo',
   'fetchTrailblazerSkillsInfo',
   'fetchTrailblazerEarnedStampsInfo'
 ]
+
+// What each fetcher returns, in the same order.
+function fullAnswers() {
+  const [rank, badges, superBadges, eventBadges, ...others] = fullProfile()
+  return [rank, [badges, superBadges, eventBadges], ...others]
+}
 
 const defaults = Object.fromEntries(
   [...readActionInputs()].map(([name, spec]) => [name, spec.default])
@@ -66,11 +70,18 @@ const writeCard = async (_data, inputs, theme) => {
   return file
 }
 
+// The only request that does not go through getStats.js.
+const answerMvp = body =>
+  fetch.mockImplementation(async () => new Response(JSON.stringify(body)))
+const mvpStatus = isMvp => ({ data: { profileData: { isMvp } } })
+
 describe('run', () => {
   const savedWorkspace = process.env.GITHUB_WORKSPACE
+  const realFetch = global.fetch
   let workspace, restoreCheckout
 
   afterEach(() => {
+    global.fetch = realFetch
     fs.rmSync(workspace, { recursive: true, force: true })
     if (savedWorkspace === undefined) delete process.env.GITHUB_WORKSPACE
     else process.env.GITHUB_WORKSPACE = savedWorkspace
@@ -78,10 +89,12 @@ describe('run', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    global.fetch = vi.fn()
+    answerMvp(mvpStatus(false))
     workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'th-main-'))
     process.env.GITHUB_WORKSPACE = workspace
-    const profile = fullProfile()
-    FETCHERS.forEach((name, i) => getStats[name].mockResolvedValue(profile[i]))
+    const answers = fullAnswers()
+    FETCHERS.forEach((name, i) => getStats[name].mockResolvedValue(answers[i]))
     cardGenerator.generateCard.mockImplementation(writeCard)
     // Implementations set by a test survive clearMocks.
     updateFile.updateStatsOnFile.mockReset()
@@ -109,6 +122,47 @@ describe('run', () => {
       'Update Trailhead Stats in {file}'
     )
     expect(core.setOutput).toHaveBeenCalledWith('stats', expect.any(Object))
+  })
+
+  it('shows the MVP status by default', async () => {
+    answerMvp(mvpStatus(true))
+    setInputs()
+
+    await main.run()
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    expect(updateFile.updateStatsOnFile).toHaveBeenCalledWith(
+      'README.md',
+      expect.stringContaining('Salesforce MVP: Yes')
+    )
+  })
+
+  it.each([
+    ['not an MVP', () => answerMvp(mvpStatus(false))],
+    ['without a status', () => answerMvp(mvpStatus(null))],
+    [
+      'out of the community',
+      () => answerMvp({ errors: [{ extensions: { code: 'USER_NOT_FOUND' } }] })
+    ],
+    [
+      'unknown because the community is down',
+      () => fetch.mockRejectedValue(new TypeError('fetch failed'))
+    ]
+  ])('updates the file as before for a user %s', async (_label, answer) => {
+    setInputs({ 'show-mvp': 'hidden' })
+    await main.run()
+    expect(fetch).not.toHaveBeenCalled()
+
+    answer()
+    setInputs()
+    await main.run()
+
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(core.setFailed).not.toHaveBeenCalled()
+    expect(core.warning).not.toHaveBeenCalled()
+    const [before, after] = updateFile.updateStatsOnFile.mock.calls
+    expect(after).toEqual(before)
+    expect(updateFile.pushUpdatedFile).toHaveBeenCalledTimes(2)
   })
 
   it('sets the same JSON output for every display type', async () => {
@@ -245,12 +299,12 @@ describe('run', () => {
 
   it('starts every fetch before any of them resolves', async () => {
     setInputs()
-    const profile = fullProfile()
+    const answers = fullAnswers()
     const pending = FETCHERS.map((name, i) => {
       let resolve
       getStats[name].mockReturnValue(
         new Promise(r => {
-          resolve = () => r(profile[i])
+          resolve = () => r(answers[i])
         })
       )
       return () => resolve()
@@ -259,7 +313,7 @@ describe('run', () => {
     const running = main.run()
     await new Promise(setImmediate)
 
-    // All seven calls are in flight while none has resolved yet.
+    // All the calls are in flight while none has resolved yet.
     for (const name of FETCHERS) {
       expect(getStats[name]).toHaveBeenCalledWith(
         'thUsername',

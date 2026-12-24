@@ -109,7 +109,11 @@ class ActionInputs {
       required: false
     })
     this.cardStyle = core.getInput('card-style', { required: false })
+    this.showMvp = core.getInput('show-mvp', { required: false })
     this.showAgentblazer = core.getInput('show-agentblazer', {
+      required: false
+    })
+    this.showSfdxHardis = core.getInput('show-sfdx-hardis', {
       required: false
     })
     this.showNextRank = core.getInput('show-next-rank', { required: false })
@@ -196,7 +200,9 @@ class ActionInputs {
       this.validateShowCounter()
       this.validateShowCounterList()
       this.validateCardStyle()
+      this.validateShowMvp()
       this.validateShowAgentblazer()
+      this.validateShowSfdxHardis()
       this.validateShowNextRank()
       this.validateShowSkill()
       this.validateShowCertification()
@@ -391,11 +397,25 @@ class ActionInputs {
     validateStringInListField(this.cardStyle, 'card-style', validCardStyle)
   }
 
+  validateShowMvp() {
+    validateStringField(this.showMvp, 'show-mvp')
+    validateStringInListField(this.showMvp, 'show-mvp', validHiddenVisible)
+  }
+
   validateShowAgentblazer() {
     validateStringField(this.showAgentblazer, 'show-agentblazer')
     validateStringInListField(
       this.showAgentblazer,
       'show-agentblazer',
+      validHiddenVisible
+    )
+  }
+
+  validateShowSfdxHardis() {
+    validateStringField(this.showSfdxHardis, 'show-sfdx-hardis')
+    validateStringInListField(
+      this.showSfdxHardis,
+      'show-sfdx-hardis',
       validHiddenVisible
     )
   }

@@ -98,9 +98,19 @@ inputs:
       checkout is restored afterwards. Empty uses the checked out branch.'
     required: false
     default: ''
+  show-mvp:
+    description:
+      'Show the Salesforce MVP status, nothing if not an MVP: hidden|visible'
+    required: false
+    default: 'visible'
   show-agentblazer:
     description:
       'Show the Agentblazer level of the current edition: hidden|visible'
+    required: false
+    default: 'hidden'
+  show-sfdx-hardis:
+    description:
+      'Show the highest sfdx-hardis training badge of Cloudity: hidden|visible'
     required: false
     default: 'hidden'
   show-next-rank:

@@ -3,13 +3,12 @@ import { loadInputs } from './lib/inputs.js'
 import { findRenderIssues, findOutputIssues } from './lib/render-issues.js'
 import {
   fetchTrailblazerRankInfo,
-  fetchTrailblazerBadgesInfo,
-  fetchTrailblazerSuperBadgesInfo,
-  fetchTrailblazerEventBadgesInfo,
+  fetchTrailblazerBadgeLists,
   fetchTrailblazerCertifsInfo,
   fetchTrailblazerSkillsInfo,
   fetchTrailblazerEarnedStampsInfo
 } from '../../src/getStats.js'
+import { fetchMvpStatus } from '../../src/mvpStatus.js'
 import { displayStats, prepareData } from '../../src/displayStats.js'
 import { toStatsOutput } from '../../src/statsOutput.js'
 import { generateHtmlContent } from '../../src/card/html.js'
@@ -65,16 +64,16 @@ async function main() {
 
   const stats = [
     rank,
-    await fetchTrailblazerBadgesInfo(username),
-    await fetchTrailblazerSuperBadgesInfo(username),
-    await fetchTrailblazerEventBadgesInfo(username),
+    ...(await fetchTrailblazerBadgeLists(username)),
     await fetchTrailblazerCertifsInfo(username),
     await fetchTrailblazerSkillsInfo(username),
     await fetchTrailblazerEarnedStampsInfo(username)
   ]
   if (failures.length > 0) fail(failures)
 
-  const data = prepareData(...stats)
+  // After the check above: an error here only means no label.
+  const isMvp = await fetchMvpStatus({ ...inputs, displayType: 'card' })
+  const data = prepareData(...stats, { isMvp })
   const render = (displayType, fileFormat) =>
     displayStats({ ...inputs, displayType, fileFormat }, data)
 
@@ -92,7 +91,7 @@ async function main() {
   if (problems.length > 0) fail(problems)
 
   console.log(
-    `Smoke: PASS (${username}: ${data.rank}, ${data.nbBadges} badges, ${data.points} points)`
+    `Smoke: PASS (${username}: ${data.rank}, ${data.nbBadges} badges, ${data.points} points${isMvp ? ', MVP' : ''})`
   )
 }
 

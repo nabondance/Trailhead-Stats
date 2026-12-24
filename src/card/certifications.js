@@ -1,5 +1,6 @@
 import { dayTime, formatDay, newestFirst } from '../format.js'
 import { selectHtmlDisplay } from './display.js'
+import { isModern } from './modern.js'
 
 const DIMMED_STYLES = {
   expired: 'filter: grayscale(1)',
@@ -8,6 +9,27 @@ const DIMMED_STYLES = {
 // Icons overlap, so the previous logo would show through a retired one. The
 // shadows fill its shape with the card background: the same look, but opaque.
 const RETIRED_ICON_STYLE = `filter: opacity(0.5)${' drop-shadow(0 0 0 var(--color-background))'.repeat(3)}`
+
+// Certification logos fill an image of about 500 by 490, but some old ones have
+// empty margins on both sides, in an image of 355 by 203. Cropped to the first
+// shape, they all have the same size, and the usual ones look the same.
+function croppedLogo(boxSize) {
+  return `object-fit: cover; height: calc(${boxSize} * 0.98); margin-block: calc(${boxSize} * 0.01)`
+}
+const CROPPED_LOGOS = {
+  icon: croppedLogo('100px'),
+  table: croppedLogo('100px'),
+  compact: croppedLogo('var(--icon-size)'),
+  latest: croppedLogo('64px')
+}
+
+// The box of a `detail` logo follows its image, up to the maximum width of the
+// card style. Just under the height of a usual logo, the minimum only changes
+// the old ones.
+function logoCrop(displayType, inputs) {
+  if (displayType !== 'detail') return CROPPED_LOGOS[displayType]
+  return `object-fit: cover; min-height: ${isModern(inputs) ? 73.5 : 97}px`
+}
 
 // The certifications in display order, with the style of their logo.
 function certificationList(data, inputs, displayType) {
@@ -26,8 +48,13 @@ function certificationList(data, inputs, displayType) {
     return {
       ...cert,
       ...(dueStatus && { status: dueStatus, longStatus: true }),
-      logoStyle:
-        modes[group] === 'dimmed' ? dimmedStyle(group, displayType) : undefined
+      logoStyle: [
+        // Without a logo, there is no room to keep for it.
+        cert.iconUrl && logoCrop(displayType, inputs),
+        modes[group] === 'dimmed' && dimmedStyle(group, displayType)
+      ]
+        .filter(Boolean)
+        .join('; ')
     }
   })
 }
@@ -107,6 +134,7 @@ function maintenanceStatus(cert, locale) {
 }
 
 export {
+  CROPPED_LOGOS,
   certificationsSection,
   certificationList,
   lastCertification,

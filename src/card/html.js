@@ -5,6 +5,7 @@ import { backgroundStyles } from './backgrounds/index.js'
 import { glowStyles } from './glow.js'
 import { headerSection } from './header.js'
 import { agentblazerSection } from './agentblazer.js'
+import { sfdxHardisSection } from './sfdxHardis.js'
 import { nextRankSection } from './nextRank.js'
 import { latestSection } from './latest.js'
 import { skillsSection } from './skills.js'
@@ -30,7 +31,7 @@ function generateHtmlContent(data, inputs, styleTheme) {
                   inputs.cardLayout === 'compact'
                     ? compactCard(data, inputs, styleTheme)
                     : `<div class="card${isModern(inputs) ? ' modern' : ''}">
-                    ${headerSection(data, inputs)}${nextRankSection(data, inputs, styleTheme)}${agentblazerSection(data, inputs)}
+                    ${headerSection(data, inputs)}${nextRankSection(data, inputs, styleTheme)}${agentblazerSection(data, inputs)}${sfdxHardisSection(data, inputs)}
                     <div class="card-content">
                         ${latestSection(data, inputs)}
 
