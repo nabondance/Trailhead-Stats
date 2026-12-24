@@ -322,6 +322,15 @@ describe('wording', () => {
       'certification-expired',
       'certification-retired'
     ])
+    // And the count of the header, on both layouts.
+    for (const base of [noLatest, { ...hidden, 'card-layout': 'compact' }]) {
+      const filters = ['certification-expired', 'certification-retired']
+      const counted = { ...base, 'show-counter': 'pill' }
+      expect(useful(counted)).toEqual(['show-certification', ...filters])
+      expect(useful({ ...counted, 'show-counter-list': 'badges' })).toEqual([
+        'show-certification'
+      ])
+    }
     const dates = 'show-certification-maintenance'
     expect(useful({ 'show-certification': 'detail' })).toContain(dates)
     expect(useful({ 'show-certification': 'icon' })).not.toContain(dates)
@@ -626,6 +635,11 @@ describe('link', () => {
     ['card-path', '/images'],
     ['card-path', '../images'],
     ['card-path', 'images/../../x'],
+    ['card-path', 'images/my cards'],
+    ['card-path', 'x 0.5x,/other/e.png 1x'],
+    ['card-path', 'images/a#b'],
+    ['card-path', 'images/a?b'],
+    ['card-path', 'images/%2e%2e'],
     ['display-file', '../README.md']
   ])('ignores %s: %j', (name, value) => {
     const search = `?${new URLSearchParams({ [name]: value })}`
@@ -637,7 +651,7 @@ describe('link', () => {
 
   it.each([
     ['card-path', 'images'],
-    ['card-path', './images/my cards'],
+    ['card-path', './images/my-cards'],
     ['card-path', 'images/../cards'],
     ['display-file', '/README.md'],
     ['display-file', 'docs/profile.md']

@@ -44,6 +44,13 @@ const STAGE_MESSAGES = {
     'Data only: nothing is written to your file. The next steps of your workflow get the stats as JSON.'
 }
 
+// The text is a sample made with the site, always in the default format.
+const NO_LOCALE = 'Your number and date format is not shown here.'
+const stageMessage = (type, { locale }) =>
+  type === 'text' && locale !== ''
+    ? `${STAGE_MESSAGES.text} ${NO_LOCALE}`
+    : (STAGE_MESSAGES[type] ?? '')
+
 const data = await loadData()
 if (data) start(data)
 
@@ -292,7 +299,7 @@ function start({ version, options, baseInputs, profiles, text }) {
     const profile = profiles.find(({ id }) => id === $('example').value)
     const inputs = toActionInputs(options, values, baseInputs)
     $('stage-message').hidden = type === 'card'
-    $('stage-message').textContent = STAGE_MESSAGES[type] ?? ''
+    $('stage-message').textContent = stageMessage(type, values)
     $('stage').hidden = type === 'output'
     $('preview-bar').hidden = type === 'output'
     $('stage').dataset.theme = theme

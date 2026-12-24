@@ -206,6 +206,11 @@ function checkRepositoryPath(value) {
 function checkImageFolder(value) {
   checkNoMarkup(value)
   if (/[:&]/.test(value)) throw new Error('Do not use ":" or "&".')
+  // The action writes the path as it is in the link: these would break it, and a
+  // comma in a `srcset` starts another image.
+  if (/[\s,#?%]/.test(value)) {
+    throw new Error('Do not use spaces, commas, "#", "?" or "%".')
+  }
   if (value.startsWith('/')) {
     throw new Error('Use a folder of your repository, without a "/" first.')
   }

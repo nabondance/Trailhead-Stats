@@ -1,6 +1,7 @@
 // Friendlier words and pictures for the options, all optional: without an entry
 // here, an option keeps the text of action.yml and its values are made readable.
 import { isIgnored } from './config.js'
+import { parseCounters } from '../src/card/counters.js'
 
 const VALUES = {
   hidden: 'Hidden',
@@ -19,10 +20,20 @@ const OWN_COLORS = {
   help: 'Set all three. They replace the colors above.'
 }
 
+// The compact card has a fixed content.
+const isCompact = values => values['card-layout'] === 'compact'
+
+// The certifications that the card names or counts outside of their own part.
+// The compact card has no latest achievements.
+const usesCertifications = values =>
+  (!isCompact(values) && values['show-certification-latest'] === 'visible') ||
+  (values['show-counter'] !== 'hidden' &&
+    parseCounters(values['show-counter-list']).includes('certifications'))
+
 // The first match wins. `picture` is how the values are drawn: `card` is a small
 // example card, `bars` the skill bars, `display` a sketch of the display mode.
 // `needs` is the value of another option without which this one does nothing.
-// `alsoFor` is one for which it still does something when its part is hidden.
+// `alsoFor` tells when it still does something although its part is hidden.
 const WORDING = [
   {
     match: /^trailhead-username$/,
@@ -107,12 +118,12 @@ const WORDING = [
   {
     match: /^certification-expired$/,
     label: 'Expired ones',
-    alsoFor: { 'show-certification-latest': 'visible' }
+    alsoFor: usesCertifications
   },
   {
     match: /^certification-retired$/,
     label: 'Retired ones',
-    alsoFor: { 'show-certification-latest': 'visible' }
+    alsoFor: usesCertifications
   },
   {
     match: /^certification-sort$/,
@@ -189,10 +200,9 @@ const isOnOff = ({ kind, choices }) =>
     choices.includes('hidden') &&
     choices.includes('visible'))
 
-// The compact card has a fixed content, and only these inputs still change it.
+// Only these inputs still change the compact card.
 const IN_COMPACT =
   /^show-(skill(-theme|-custom-color-.*)?|certification(-limit)?|counter(-list)?)$/
-const isCompact = values => values['card-layout'] === 'compact'
 
 // An option that would do nothing with the current values is not offered.
 function isUseful(option, { lead }, values) {
@@ -206,13 +216,12 @@ function isUseful(option, { lead }, values) {
   }
   const isCount = !isCompact(values) && values[lead] === 'number'
   if (isCount && /(-limit|^certification-sort)$/.test(option.name)) return false
-  const { needs = {}, alsoFor = {} } = describeOption(option)
+  const { needs = {}, alsoFor } = describeOption(option)
   const isSet = ([name, value]) => values[name] === value
   const isDrawn =
     option.name === lead ||
     values[lead] !== 'hidden' ||
-    // The compact card has no latest achievements.
-    (!isCompact(values) && Object.entries(alsoFor).some(isSet))
+    Boolean(alsoFor?.(values))
   return isDrawn && Object.entries(needs).every(isSet)
 }
 
