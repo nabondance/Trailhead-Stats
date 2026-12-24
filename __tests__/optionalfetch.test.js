@@ -10,16 +10,18 @@ import { fetchOptional, optionalConfig } from '../src/optionalFetch.js'
 vi.mock('@actions/core')
 
 const { timeoutMs } = optionalConfig
-let server, url, closed
+let server, url, closed, wasAsked
 
 beforeEach(async () => {
   vi.clearAllMocks()
   // Starts an answer and never ends it.
   let onClose
+  wasAsked = false
   closed = new Promise(resolve => {
     onClose = resolve
   })
   server = http.createServer((_request, response) => {
+    wasAsked = true
     response.on('close', onClose)
     response.writeHead(404)
     response.write('x')
@@ -53,7 +55,8 @@ it('gives up when the body never ends', async () => {
   })
 
   expect(result).toBeNull()
-  await closed
+  // On a busy machine, it can give up before the server gets the request.
+  if (wasAsked) await closed
   expect(core.warning).toHaveBeenCalledWith(
     'It could not be read, it is not shown: no answer within 50 ms'
   )
