@@ -344,15 +344,18 @@ async function displayStatsCard(inputs, dataToFormat) {
     mkdirSync(cardTarget(inputs, inputs.cardPath), { recursive: true })
 
     // Render both cards aside first, so a failed render leaves the existing
-    // cards untouched.
-    const staged = {}
-    for (const theme of CARD_THEMES) {
-      staged[theme] = await generateCard(
-        dataToFormat,
-        { ...inputs, cardPath: staging },
-        theme
+    // cards untouched. At once, because the time goes to Chromium and to the
+    // images it loads. Both have settled before the staging folder is removed.
+    const renders = await Promise.allSettled(
+      CARD_THEMES.map(theme =>
+        generateCard(dataToFormat, { ...inputs, cardPath: staging }, theme)
       )
-    }
+    )
+    const failed = renders.find(({ status }) => status === 'rejected')
+    if (failed) throw failed.reason
+    const staged = Object.fromEntries(
+      CARD_THEMES.map((theme, i) => [theme, renders[i].value])
+    )
 
     // Check every target before replacing any.
     const cardLinks = {}
