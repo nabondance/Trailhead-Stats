@@ -25,6 +25,7 @@ import {
 } from '../site/config.js'
 import {
   describeOption,
+  isOnOff,
   isUseful,
   summarize,
   valueLabel
@@ -63,9 +64,14 @@ function readWith(yaml) {
 }
 
 // One valid value per option, never the default.
-function otherValue({ kind, choices, default: initial }) {
+const TEXTS = { locale: 'en-US', 'show-counter-list': 'points,badges' }
+function otherValue({ name, kind, choices, default: initial }) {
   if (kind === 'choice') return choices.find(value => value !== initial)
-  return { boolean: 'false', integer: '3', color: 'abc' }[kind] ?? 'other'
+  return (
+    { boolean: 'false', integer: '3', color: 'abc' }[kind] ??
+    TEXTS[name] ??
+    'other'
+  )
 }
 
 describe('site build', () => {
@@ -198,6 +204,19 @@ describe('options', () => {
     const names = groups.flatMap(group => group.options.map(({ name }) => name))
     expect(names.sort()).toEqual(options.map(({ name }) => name).sort())
     for (const { lead } of groups) if (lead) expect(option(lead)).toBeDefined()
+  })
+
+  it('draws the choices about the look, except the sharpness', () => {
+    const look = groupOptions(options).find(({ id }) => id === 'card')
+    const drawn = look.options.filter(
+      item => !isOnOff(item) && describeOption(item).picture
+    )
+    expect(drawn.map(({ name }) => name)).toEqual([
+      'card-layout',
+      'card-style',
+      'card-background',
+      'dark-style'
+    ])
   })
 
   it('knows every part of the card by its heading', () => {

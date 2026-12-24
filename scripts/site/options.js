@@ -7,7 +7,18 @@ import { loadInputs } from '../agent/lib/inputs.js'
 
 // Never probed and never in the form: a secret has no place in a shared link.
 const SECRET = /(^|-)(token|secret|password|key)(-|$)/
-const PROBES = ['7', '3', 'true', 'false', 'abc', 'def']
+const PROBES = [
+  '7',
+  '3',
+  'true',
+  'false',
+  'abc',
+  'def',
+  'en-US',
+  'de',
+  'badges',
+  'points'
+]
 const USERNAME = { 'trailhead-username': 'probe' }
 
 // The ActionInputs for these values, or null when they are refused.

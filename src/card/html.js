@@ -2,6 +2,7 @@
 // also run in a browser: no Node module, no package.
 import { generateCss } from '../cardCss.js'
 import { backgroundStyles } from './backgrounds/index.js'
+import { glowStyles } from './glow.js'
 import { headerSection } from './header.js'
 import { agentblazerSection } from './agentblazer.js'
 import { nextRankSection } from './nextRank.js'
@@ -13,22 +14,23 @@ import { superBadgesSection } from './superbadges.js'
 import { eventBadgesSection } from './eventBadges.js'
 import { stampsSection } from './stamps.js'
 import { compactCard } from './compact.js'
+import { isModern, modernStyles, modernText } from './modern.js'
 
 function generateHtmlContent(data, inputs, styleTheme) {
-  return `
+  const html = `
         <html>
             <head>
                 <meta charset="UTF-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
                 <title>Trailhead Stats Card</title>
-                ${generateCss(styleTheme, inputs.darkStyle, inputs.cardBackground)}${backgroundStyles(inputs)}
+                ${generateCss(styleTheme, inputs.darkStyle, inputs.cardBackground)}${backgroundStyles(inputs)}${modernStyles(inputs)}${glowStyles(data, inputs, styleTheme)}
             </head>
             <body>
                 ${
                   inputs.cardLayout === 'compact'
                     ? compactCard(data, inputs, styleTheme)
-                    : `<div class="card">
-                    ${headerSection(data)}${agentblazerSection(data, inputs)}${nextRankSection(data, inputs, styleTheme)}
+                    : `<div class="card${isModern(inputs) ? ' modern' : ''}">
+                    ${headerSection(data, inputs)}${nextRankSection(data, inputs, styleTheme)}${agentblazerSection(data, inputs)}
                     <div class="card-content">
                         ${latestSection(data, inputs)}
 
@@ -44,6 +46,7 @@ function generateHtmlContent(data, inputs, styleTheme) {
             </body>
         </html>
     `
+  return modernText(html, inputs)
 }
 
 export { generateHtmlContent }

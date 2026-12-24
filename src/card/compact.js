@@ -1,7 +1,10 @@
 // The `card-layout: compact` card: a landscape summary with a fixed content.
 import { escapeHtml } from '../escape.js'
+import { formatNumber } from '../format.js'
 import { certificationList } from './certifications.js'
+import { countersBlock, hasCounters } from './counters.js'
 import { limitItems, moreText } from './display.js'
+import { isModern } from './modern.js'
 import { moreTile } from './moreTile.js'
 import { skillBars, topSkills } from './skills.js'
 
@@ -112,19 +115,22 @@ const css = `
                   }
                 </style>`
 
-const formatNumber = value => escapeHtml(value.toLocaleString('fr'))
-
 function figure(value, label) {
   return `<div class="compact-figure"><b>${value}</b>${label}</div>`
 }
 
-function countFigure(count, name, plural = count > 1) {
+function countFigure(count, name, locale, plural = count > 1) {
   if (count === undefined || count === null) return ''
-  return figure(formatNumber(count), `${name}${plural ? 's' : ''}`)
+  return figure(
+    escapeHtml(formatNumber(count, locale)),
+    `${name}${plural ? 's' : ''}`
+  )
 }
 
-function statsLine(data) {
-  return `<div class="compact-line">${countFigure(data.nbBadges, 'Badge')}${countFigure(data.points, 'Point', true)}${countFigure(data.trails, 'Trail')}</div>`
+function statsLine(data, inputs) {
+  if (hasCounters(inputs)) return countersBlock(data, inputs)
+  const { locale } = inputs
+  return `<div class="compact-line">${countFigure(data.nbBadges, 'Badge', locale)}${countFigure(data.points, 'Point', locale, true)}${countFigure(data.trails, 'Trail', locale)}</div>`
 }
 
 function skillsLine(data, inputs, styleTheme) {
@@ -143,7 +149,7 @@ function skillsLine(data, inputs, styleTheme) {
     CONTENT_WIDTH
   )
   return `
-                        <div class="compact-line">${figure(`Top ${skills.length}`, `Skill${skills.length > 1 ? 's' : ''}`)}
+                        <div class="compact-line">${figure(`Top ${formatNumber(skills.length, inputs.locale)}`, `Skill${skills.length > 1 ? 's' : ''}`)}
                           <div class="skills-bar-chart">${bars}</div>
                         </div>`
 }
@@ -168,10 +174,12 @@ function certificationsLine(data, inputs) {
                             <img src="${escapeHtml(cert.iconUrl)}" alt="" class="compact-icon"${cert.logoStyle ? ` style="${escapeHtml(cert.logoStyle)}"` : ''}>`
   )
   if (hidden > 0) {
-    icons.push(moreTile(moreText(hidden), 'certification', 'compact-icon'))
+    icons.push(
+      moreTile(moreText(hidden, inputs.locale), 'certification', 'compact-icon')
+    )
   }
   return `
-                        <div class="compact-line">${countFigure(certifications.length, 'Certification')}
+                        <div class="compact-line">${countFigure(certifications.length, 'Certification', inputs.locale)}
                           <div class="compact-icons" style="--icon-size: ${size}px">${icons.join('')}</div>
                         </div>`
 }
@@ -183,10 +191,10 @@ function compactCard(data, inputs, styleTheme) {
     ? `<img src="${escapeHtml(data.rankIcon)}" alt="">`
     : ''
   return `${css}
-                <div class="card compact${details ? '' : ' compact-only'}">
+                <div class="card compact${isModern(inputs) ? ' modern' : ''}${details ? '' : ' compact-only'}">
                     <div class="compact-rank">${rankIcon}<h1>${escapeHtml(data.rank ?? '')}</h1></div>
                     <div class="compact-content">
-                        ${statsLine(data)}${details}
+                        ${statsLine(data, inputs)}${details}
                     </div>
                 </div>`
 }

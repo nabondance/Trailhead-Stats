@@ -3,6 +3,8 @@
 // kept as the strings that go in the YAML, always valid.
 import {
   validateBranchNameField,
+  validateCounterListField,
+  validateOptionalLocaleField,
   validateSingleLineField
 } from '../src/validators.js'
 
@@ -19,8 +21,21 @@ const GROUPS = [
   {
     id: 'card',
     title: 'Look',
-    match: /^(card-(?!path$)|dark-style$)/,
-    first: ['card-layout', 'card-background']
+    match: /^(card-(?!path$)|dark-style$|locale$)/,
+    first: [
+      'card-layout',
+      'card-style',
+      'card-background',
+      'dark-style',
+      'card-glow',
+      'locale'
+    ]
+  },
+  {
+    id: 'counters',
+    title: 'Counters',
+    match: /^show-counter/,
+    lead: 'show-counter'
   },
   {
     id: 'rank',
@@ -31,49 +46,49 @@ const GROUPS = [
     id: 'latest',
     title: 'Latest achievements',
     match: /^show-.*-latest$/,
-    heading: /^Latest Achievements/
+    heading: /^Latest Achievements/i
   },
   {
     id: 'skills',
     title: 'Skills',
     match: /skill/,
     lead: 'show-skill',
-    heading: /^Top[\d\s]+Skill/
+    heading: /^Top\P{L}+Skill/u
   },
   {
     id: 'certifications',
     title: 'Certifications',
     match: /certification/,
     lead: 'show-certification',
-    heading: /^[\d\s]+Certification/
+    heading: /^\P{L}+Certification/u
   },
   {
     id: 'superbadges',
     title: 'Superbadges',
     match: /superbadge/,
     lead: 'show-superbadge',
-    heading: /^[\d\s]+Superbadge/i
+    heading: /^\P{L}+Superbadge/iu
   },
   {
     id: 'event-badges',
     title: 'Event badges',
     match: /event-badge/,
     lead: 'show-event-badge',
-    heading: /^[\d\s]+Event Badge/
+    heading: /^\P{L}+Event Badge/u
   },
   {
     id: 'badges',
     title: 'Badges',
     match: /badge/,
     lead: 'show-badge',
-    heading: /^[\d\s]+Badges?:?$/
+    heading: /^\P{L}+Badges?:?$/u
   },
   {
     id: 'stamps',
     title: 'Stamps',
     match: /stamp/,
     lead: 'show-stamp',
-    heading: /^[\d\s]+(\S+ ){0,3}Stamp/
+    heading: /^\P{L}+(\S+ ){0,3}Stamp/u
   },
   {
     id: 'file',
@@ -86,6 +101,7 @@ const GROUPS = [
 const GROUP_ORDER = [
   'you',
   'card',
+  'counters',
   'rank',
   'latest',
   'skills',
@@ -196,13 +212,15 @@ function checkImageFolder(value) {
   checkRepositoryPath(value)
 }
 
-// Checks on one input, beyond its type. Those of branch and commit-message are
-// made by the action too.
+// Checks on one input, beyond its type. They throw, or can give the value to
+// keep. The validators are those of the action.
 const TEXT_CHECKS = {
   [USERNAME]: checkNoMarkup,
   'card-path': checkImageFolder,
   'display-file': checkRepositoryPath,
   branch: value => validateBranchNameField(value, 'The branch'),
+  locale: value => validateOptionalLocaleField(value, 'The format'),
+  'show-counter-list': value => validateCounterListField(value, 'It'),
   'commit-message': value =>
     validateSingleLineField(value, 'The message', MAX_LENGTH)
 }
@@ -216,8 +234,7 @@ function cleanText(option, raw) {
     )
     if (url) value = url[1]
   }
-  TEXT_CHECKS[option.name]?.(value)
-  return value
+  return TEXT_CHECKS[option.name]?.(value) ?? value
 }
 
 function findChoice(choices, value) {

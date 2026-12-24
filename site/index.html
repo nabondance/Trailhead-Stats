@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <!-- The cards are srcdoc frames, which inherit this policy. A card carries
-    its own styles and data: images, and never runs a script. -->
+    its own styles, data: images and data: font, and never runs a script. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'" />
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <meta

@@ -19,6 +19,12 @@ inputs:
     description: 'Format of the file: md|html'
     required: false
     default: md
+  locale:
+    description:
+      'Format of the numbers and dates, as a BCP 47 tag such as en-US, de or
+      pt-BR. Empty keeps the default formats'
+    required: false
+    default: ''
   display-file:
     description: File to update to display
     required: false
@@ -37,10 +43,35 @@ inputs:
       theme|transparent|topographic|mountains|night-sky'
     required: false
     default: 'theme'
+  card-glow:
+    description: 'Light behind the icons of both cards: hidden|visible'
+    required: false
+    default: 'hidden'
+  card-resolution:
+    description: 'Pixel density of both cards: standard|high|xhigh'
+    required: false
+    default: 'standard'
   card-layout:
     description: 'Layout of both cards: full|compact'
     required: false
     default: 'full'
+  show-counter:
+    description:
+      'Counters in the header of both cards, in place of the line of badges,
+      points and trails: hidden|pill|stat|label'
+    required: false
+    default: 'hidden'
+  show-counter-list:
+    description:
+      'Counters to show, in this order. Names separated by commas: badges,
+      superbadges, certifications, trails, points, stamps, fde-level,
+      implementation-ready'
+    required: false
+    default: 'badges,superbadges,certifications'
+  card-style:
+    description: 'Style of both cards: classic|modern'
+    required: false
+    default: 'classic'
   commit:
     description:
       'Commit and push the updated file. Set to false to update the file in the

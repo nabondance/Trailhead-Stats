@@ -40,6 +40,37 @@ const WORDING = [
     label: 'In dark mode',
     values: { dimmed: 'Dimmed' }
   },
+  { match: /^card-style$/, label: 'Style' },
+  { match: /^card-glow$/, label: 'Glow behind the icons' },
+  {
+    match: /^card-resolution$/,
+    label: 'Sharpness',
+    // The small pictures would all look the same.
+    picture: undefined,
+    help: 'For high density screens. The images get heavier: about 2.5 times for High, 5 times for Extra high.',
+    values: { xhigh: 'Extra high' }
+  },
+  {
+    match: /^show-counter$/,
+    label: 'Show them as',
+    values: {
+      hidden: 'Line of text',
+      pill: 'Pills',
+      stat: 'Large numbers',
+      label: 'Labels'
+    }
+  },
+  {
+    match: /^show-counter-list$/,
+    label: 'Which ones',
+    help: 'In order, separated by commas: badges, superbadges, certifications, trails, points, stamps, fde-level, implementation-ready.'
+  },
+  {
+    match: /^locale$/,
+    label: 'Number and date format',
+    help: 'A language code, like en-US, de or pt-BR.',
+    empty: 'Default'
+  },
   { match: /^show-agentblazer$/, label: 'Agentblazer level' },
   { match: /^show-next-rank$/, label: 'Progress to the next rank' },
   { match: /^show-certification-latest$/, label: 'Certification' },
@@ -160,7 +191,7 @@ const isOnOff = ({ kind, choices }) =>
 
 // The compact card has a fixed content, and only these inputs still change it.
 const IN_COMPACT =
-  /^show-(skill(-theme|-custom-color-.*)?|certification(-limit)?)$/
+  /^show-(skill(-theme|-custom-color-.*)?|certification(-limit)?|counter(-list)?)$/
 const isCompact = values => values['card-layout'] === 'compact'
 
 // An option that would do nothing with the current values is not offered.
@@ -188,6 +219,7 @@ function isUseful(option, { lead }, values) {
 // What a part of the card shows, in a word or two.
 function summarize({ id, lead, options }, values, initial) {
   const leadOption = options.find(({ name }) => name === lead)
+  if (id === 'counters') return valueLabel(leadOption, values[lead])
   if (values[lead] === 'hidden') return 'Hidden'
   if (id === 'skills') {
     return `Top ${isCompact(values) ? 3 : values['show-skill-number']}`

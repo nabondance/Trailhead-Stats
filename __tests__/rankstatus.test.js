@@ -171,6 +171,13 @@ describe('Agentblazer level and next rank on the card', () => {
     )
   })
 
+  it('puts the next rank first, right under the rank', () => {
+    const html = card(climbing())
+    expect(html.indexOf('class="next-rank"')).toBeLessThan(
+      html.indexOf('class="agentblazer"')
+    )
+  })
+
   it.each(['light', 'dark'])('changes nothing when hidden, %s', theme => {
     const hidden = { showAgentblazer: 'hidden', showNextRank: 'hidden' }
     const html = card(climbing(), hidden, theme)

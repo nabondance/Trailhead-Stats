@@ -1,3 +1,5 @@
+import { COUNTERS, parseCounters } from './card/counters.js'
+
 function validateRequiredField(field, fieldName) {
   if (field === undefined || field === null || field === '') {
     throw new Error(`${fieldName} is required.`)
@@ -38,6 +40,38 @@ function validateOptionalPositiveIntegerField(field, fieldName) {
     )
   }
   return Number(value)
+}
+
+// Returns the canonical BCP 47 tag, or '' when empty.
+function validateOptionalLocaleField(field, fieldName) {
+  const value = String(field ?? '').trim()
+  if (value === '') return ''
+  let locale
+  try {
+    ;[locale] = Intl.getCanonicalLocales(value)
+  } catch {
+    // Not a well-formed tag, such as en_US: reported below.
+  }
+  // A well-formed tag can still name no language, and Intl would then use the
+  // locale of the runner.
+  if (!locale || Intl.NumberFormat.supportedLocalesOf(locale).length === 0) {
+    throw new Error(
+      `${fieldName} must be a known locale such as en-US, de or pt-BR, or empty, got: ${JSON.stringify(value)}`
+    )
+  }
+  return locale
+}
+
+// Returns the names separated by commas, the default ones for an empty input.
+function validateCounterListField(field, fieldName) {
+  const names = parseCounters(field)
+  const unknown = names.find(name => !COUNTERS.has(name))
+  if (unknown !== undefined) {
+    throw new Error(
+      `${fieldName} must be a comma-separated list of [${[...COUNTERS.keys()].join(', ')}], got: ${JSON.stringify(unknown)}`
+    )
+  }
+  return names.join(',')
 }
 
 function validateStringInListField(field, fieldName, validValues) {
@@ -126,7 +160,9 @@ export {
   validateSecretStringField,
   validateIntegerField,
   validateOptionalPositiveIntegerField,
+  validateOptionalLocaleField,
   validateStringInListField,
+  validateCounterListField,
   validateHexadecimalField,
   validateBranchNameField
 }

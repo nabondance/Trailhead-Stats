@@ -1,6 +1,7 @@
 // The Agentblazer level and the progress to the next rank, from the
 // `trailheadStats` of the rank query. Used by the card, which must also run in
 // a browser: relative imports only.
+import { formatNumber } from './format.js'
 
 // The highest level earned in the current edition, or null. The API also flags
 // the level in progress as active, so an active level is not always earned.
@@ -62,7 +63,7 @@ function share(earned, from, to) {
 }
 
 // For example `12 000 points and 15 badges to go`.
-function nextRankRemaining({ points, badges }) {
+function nextRankRemaining({ points, badges }, locale) {
   const parts = [
     [points, 'point'],
     [badges, 'badge']
@@ -70,7 +71,7 @@ function nextRankRemaining({ points, badges }) {
     .filter(([count]) => count > 0)
     .map(
       ([count, name]) =>
-        `${count.toLocaleString('fr')} ${name}${count > 1 ? 's' : ''}`
+        `${formatNumber(count, locale)} ${name}${count > 1 ? 's' : ''}`
     )
   // Trailhead can take a moment to grant a rank once it is reached.
   return parts.length > 0 ? `${parts.join(' and ')} to go` : 'Requirements met'

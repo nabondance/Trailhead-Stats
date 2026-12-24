@@ -10,7 +10,8 @@ function stampsSection(data, inputs) {
       data.earnedStampsDetails,
       'Stamp',
       inputs.showStampLimit,
-      'stamp'
+      'stamp',
+      inputs
     )
   }
 
@@ -21,7 +22,8 @@ function stampsSection(data, inputs) {
       stamps,
       name,
       inputs.showStampLimit,
-      'stamp'
+      'stamp',
+      inputs
     )
   return [
     list(fde, 'Agentforce FDE Stamp'),
@@ -29,6 +31,12 @@ function stampsSection(data, inputs) {
     list(event, 'Event Stamp'),
     list(other, 'Other Stamp')
   ].join('')
+}
+
+// The highest Agentforce FDE level, undefined without one.
+function fdeLevel(stamps) {
+  const [top] = groupStamps(stamps).fde
+  return top && Number(FDE_API_NAME.exec(top.apiName)[1])
 }
 
 // Keeps the highest FDE level and the latest year of each Implementation Ready
@@ -72,4 +80,4 @@ function keepHighest(items, key) {
   return items.filter(item => item[key] === highest)
 }
 
-export { stampsSection, groupStamps }
+export { stampsSection, groupStamps, fdeLevel }

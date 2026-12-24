@@ -249,6 +249,98 @@ const SCENARIOS = [
     }
   },
   {
+    id: 'locale-de',
+    title: 'German numbers and dates',
+    profile: 'certifications',
+    theme: 'light',
+    inputs: { locale: 'de', 'show-certification-maintenance': 'visible' }
+  },
+  {
+    id: 'locale-compact',
+    title: 'Compact layout, US numbers',
+    profile: 'busy',
+    theme: 'light',
+    inputs: { locale: 'en-US', 'card-layout': 'compact' }
+  },
+  ...['pill', 'stat', 'label'].map(style => ({
+    id: `counters-${style}`,
+    title: `Every counter, ${style}`,
+    profile: 'stamps',
+    theme: style === 'stat' ? 'light' : 'dark',
+    inputs: {
+      'show-counter': style,
+      'show-counter-list':
+        'badges,superbadges,certifications,trails,points,stamps,fde-level,implementation-ready'
+    }
+  })),
+  {
+    id: 'counters-compact',
+    title: 'Compact layout with four counters',
+    profile: 'busy',
+    theme: 'light',
+    inputs: {
+      'card-layout': 'compact',
+      'show-counter': 'label',
+      'show-counter-list': 'certifications,superbadges,badges,points'
+    }
+  },
+  {
+    id: 'glow-light',
+    title: 'Icon glow, light',
+    profile: 'climbing',
+    theme: 'light',
+    inputs: { 'card-glow': 'visible', 'show-agentblazer': 'visible' }
+  },
+  {
+    id: 'glow-compact',
+    title: 'Icon glow, compact layout, dark',
+    profile: 'certifications',
+    theme: 'dark',
+    inputs: {
+      'card-glow': 'visible',
+      'card-layout': 'compact',
+      'certification-expired': 'dimmed',
+      'certification-retired': 'dimmed'
+    }
+  },
+  {
+    id: 'resolution-high',
+    title: 'Double resolution, compact layout, dark',
+    profile: 'certifications',
+    theme: 'dark',
+    inputs: { 'card-layout': 'compact', 'card-resolution': 'high' }
+  },
+  ...['light', 'dark'].map(theme => ({
+    id: `modern-${theme}`,
+    title: `Modern style, every section as details, ${theme}`,
+    profile: 'climbing',
+    theme,
+    inputs: {
+      'card-style': 'modern',
+      'show-agentblazer': 'visible',
+      'show-next-rank': 'visible',
+      ...allSections('detail')
+    }
+  })),
+  {
+    id: 'modern-compact',
+    title: 'Modern style, compact layout, 40 certifications',
+    profile: 'busy',
+    theme: 'light',
+    inputs: { 'card-style': 'modern', 'card-layout': 'compact' }
+  },
+  {
+    id: 'modern-background',
+    title: 'Modern style on a generative background, dark',
+    profile: 'generative',
+    theme: 'dark',
+    inputs: {
+      'card-style': 'modern',
+      'card-background': 'topographic',
+      'show-skill-theme': 'rank'
+    }
+  },
+  {
     id: 'hostile',
     title: 'Hostile names (HTML and markdown in values)',
     profile: 'hostile',
