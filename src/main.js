@@ -17,6 +17,7 @@ import {
   fetchTrailblazerSkillsInfo,
   fetchTrailblazerEarnedStampsInfo
 } from './getStats.js'
+import { fetchSfdxHardis } from './sfdxHardis.js'
 
 /**
  * Runs the fetches concurrently with one shared AbortSignal. The first failure
@@ -65,7 +66,8 @@ async function run() {
       thEventBadges,
       thCertifs,
       thSkills,
-      thEarnedStamps
+      thEarnedStamps,
+      sfdxHardis
     ] = await fetchAllOrNone([
       signal => fetchTrailblazerRankInfo(username, signal),
       signal => fetchTrailblazerBadgesInfo(username, signal),
@@ -73,7 +75,9 @@ async function run() {
       signal => fetchTrailblazerEventBadgesInfo(username, signal),
       signal => fetchTrailblazerCertifsInfo(username, signal),
       signal => fetchTrailblazerSkillsInfo(username, signal),
-      signal => fetchTrailblazerEarnedStampsInfo(username, signal)
+      signal => fetchTrailblazerEarnedStampsInfo(username, signal),
+      // Optional: never fails, and does nothing unless it is asked for.
+      signal => fetchSfdxHardis(inputs, signal)
     ])
     core.debug(`All stats received.`)
 
@@ -85,7 +89,8 @@ async function run() {
       thEventBadges,
       thCertifs,
       thSkills,
-      thEarnedStamps
+      thEarnedStamps,
+      { sfdxHardis }
     )
 
     // The output display type only sets the output: no file, branch or commit.

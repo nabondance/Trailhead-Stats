@@ -103,6 +103,11 @@ inputs:
       'Show the Agentblazer level of the current edition: hidden|visible'
     required: false
     default: 'hidden'
+  show-sfdx-hardis:
+    description:
+      'Show the highest sfdx-hardis training badge of Cloudity: hidden|visible'
+    required: false
+    default: 'hidden'
   show-next-rank:
     description: 'Show the progress to the next rank: hidden|visible'
     required: false
