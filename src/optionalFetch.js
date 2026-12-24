@@ -40,6 +40,16 @@ async function fetchOptional(label, load, signal, log = core.warning) {
   }
 }
 
+// Whether this run draws an optional line. The compact card has a fixed content,
+// and the `stats` output only holds Trailhead data.
+function isDrawn(show, { displayType, cardLayout }) {
+  if (show !== 'visible') return false
+  return (
+    displayType === 'text' ||
+    (displayType === 'card' && cardLayout !== 'compact')
+  )
+}
+
 // The answers expected here weigh a few KB.
 const MAX_BYTES = 100000
 
@@ -57,4 +67,4 @@ async function readBody(response) {
 
 const readJson = async response => JSON.parse(await readBody(response))
 
-export { fetchOptional, optionalConfig, readBody, readJson }
+export { fetchOptional, isDrawn, optionalConfig, readBody, readJson }

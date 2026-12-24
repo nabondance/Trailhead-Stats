@@ -152,22 +152,20 @@ function extraHeaderKey() {
   return `http.${serverUrl()}/.extraheader`
 }
 
-// `git push origin` sends to every push URL, so each one has to qualify.
-function originUrls() {
-  return git('remote', ['remote', 'get-url', '--push', '--all', 'origin'])
+function originUrls(...options) {
+  return git('remote', ['remote', 'get-url', ...options, '--all', 'origin'])
     .split('\n')
     .map(url => url.trim())
     .filter(Boolean)
 }
 
+// `git push origin` sends to every push URL, so each one has to qualify.
+const originPushUrls = () => originUrls('--push')
+
 // `git ls-remote` and `git fetch` use the fetch URLs, which can differ.
-function originFetchAndPushUrls() {
-  const fetchUrls = git('remote', ['remote', 'get-url', '--all', 'origin'])
-    .split('\n')
-    .map(url => url.trim())
-    .filter(Boolean)
-  return [...new Set([...fetchUrls, ...originUrls()])]
-}
+const originFetchAndPushUrls = () => [
+  ...new Set([...originUrls(), ...originPushUrls()])
+]
 
 // Git traces would write the Authorization header to a file or the log.
 function withoutGitTraces(env) {
@@ -335,7 +333,7 @@ function pushToken(token, urls) {
 // never shows up in a command line or an error. Hooks are disabled for the
 // whole commit and push, since they could reach the token. Every URL the
 // token may go to is checked: the push URLs by default.
-function pushAuth(inputToken, urls = originUrls()) {
+function pushAuth(inputToken, urls = originPushUrls()) {
   const token = pushToken(inputToken, urls)
   if (!token) return { env: process.env, secrets: [], noHooks: [] }
   assertEnvConfigSupported()

@@ -88,6 +88,14 @@ async function displayStats(inputs, dataToFormat) {
   return dataContent
 }
 
+// The badges, superbadges or event badges of one list.
+const awardDetails = profile =>
+  profile.earnedAwards.edges.map(({ node }) => ({
+    title: node.award?.title,
+    iconUrl: node.award?.icon,
+    webUrl: node.award?.content?.webUrl
+  }))
+
 function prepareData(
   thRank,
   thBadges,
@@ -126,31 +134,9 @@ function prepareData(
     )
   }
 
-  // Work on data
-  // Badges
-  const badgeDetails = trailheadBadges.earnedAwards.edges.map(edge => ({
-    title: edge.node.award?.title,
-    iconUrl: edge.node.award?.icon,
-    webUrl: edge.node.award?.content?.webUrl
-  }))
-
-  // SuperBadges
-  const superBadgeDetails = trailheadSuperBadges.earnedAwards.edges.map(
-    edge => ({
-      title: edge.node.award?.title,
-      iconUrl: edge.node.award?.icon,
-      webUrl: edge.node.award?.content?.webUrl
-    })
-  )
-
-  // EventBadges
-  const eventBadgeDetails = trailheadEventBadges.earnedAwards.edges.map(
-    edge => ({
-      title: edge.node.award?.title,
-      iconUrl: edge.node.award?.icon,
-      webUrl: edge.node.award?.content?.webUrl
-    })
-  )
+  const badgeDetails = awardDetails(trailheadBadges)
+  const superBadgeDetails = awardDetails(trailheadSuperBadges)
+  const eventBadgeDetails = awardDetails(trailheadEventBadges)
 
   // Certifs
   const certificationsDetails = trailheadCertif.map(cert => ({
@@ -164,12 +150,10 @@ function prepareData(
     product: cert.product,
     iconUrl: cert.logoUrl
   }))
-  const sortedCertifications = newestFirst(
+  const [lastCertification] = newestFirst(
     certificationsDetails,
     'dateCompleted'
   )
-  const lastCertification =
-    sortedCertifications.length > 0 ? sortedCertifications[0] : null
 
   // Skills
   const skillPointsDetails = trailheadSkills.map(skill => ({
@@ -191,12 +175,9 @@ function prepareData(
     apiName: edge.node.apiName,
     stampKind: edge.node.kind
   }))
-  const sortedEarnedStamps = newestFirst(earnedStampsDetails, 'eventDate')
-  const lastEarnedStamps =
-    sortedEarnedStamps.length > 0 ? sortedEarnedStamps[0] : null
+  const [lastEarnedStamp] = newestFirst(earnedStampsDetails, 'eventDate')
 
-  // Data ready to be used
-  const dataToFormat = {
+  return {
     rank: trailheadStats?.rank.title,
     rankIcon: trailheadStats?.rank.imageUrl,
     isMvp,
@@ -219,19 +200,8 @@ function prepareData(
     lastCertif: lastCertification?.title,
     skillPointsDetails,
     nbEarnedStamps: earnedStampsDetails.length,
-    lastEarnedStamp: lastEarnedStamps?.title,
+    lastEarnedStamp: lastEarnedStamp?.title,
     earnedStampsDetails
-  }
-
-  return dataToFormat
-}
-
-function displayStatsText(inputs, dataToFormat) {
-  switch (inputs.fileFormat) {
-    case 'md':
-      return displayStatsTextMd(inputs, dataToFormat)
-    case 'html':
-      return displayStatsTextHtml(inputs, dataToFormat)
   }
 }
 
@@ -261,100 +231,45 @@ function textNumber(inputs, value) {
   return inputs.locale ? formatNumber(value, inputs.locale) : value
 }
 
-function displayStatsTextMd(inputs, dataToFormat) {
-  let dataContent = ''
-
-  // Add info to the dataContent
-  dataContent += appDC('Rank', dataToFormat.rank)
-  dataContent += appDC('Salesforce MVP', mvpLine(inputs, dataToFormat))
-  dataContent += appDC('Agentblazer', agentblazerLine(inputs, dataToFormat))
-  dataContent += appDC('Training badge', sfdxHardisLine(inputs, dataToFormat))
-  dataContent += appDC('Next rank', nextRankLine(inputs, dataToFormat))
-  dataContent += appDC('Badges', textNumber(inputs, dataToFormat.nbBadges))
-  dataContent += appDC('Points', textNumber(inputs, dataToFormat.points))
-  dataContent += appDC(
-    'Number of trails completed',
-    textNumber(inputs, dataToFormat.trails)
-  )
-  dataContent += appDC(
-    'Number of Certification',
-    textNumber(inputs, dataToFormat.nbCertifs)
-  )
-  dataContent += appDC('Last Certification earned', dataToFormat.lastCertif)
-  dataContent += appDC(
-    'Number of Superbadges',
-    textNumber(inputs, dataToFormat.nbSuperBadges)
-  )
-  dataContent += appDC('Last Superbadge earned', dataToFormat.lastSuperBadge)
-  dataContent += appDC(
-    'Number of Event Badges',
-    textNumber(inputs, dataToFormat.nbEventBadges)
-  )
-  dataContent += appDC('Last Event Badge earned', dataToFormat.lastEventBadge)
-  dataContent += appDC('Main skill', dataToFormat.skillPointsDetails[0]?.name)
-  dataContent += appDC(
-    'Number of Stamps Earned',
-    textNumber(inputs, dataToFormat.nbEarnedStamps)
-  )
-  dataContent += appDC('Last Stamp earned', dataToFormat.lastEarnedStamp)
-
-  core.debug(`Stats to be displayed:\n${dataContent}`)
-
-  return dataContent
+// Every line of the text display, in order: its label and its value.
+function textLines(inputs, data) {
+  const number = value => textNumber(inputs, value)
+  return [
+    ['Rank', data.rank],
+    ['Salesforce MVP', mvpLine(inputs, data)],
+    ['Agentblazer', agentblazerLine(inputs, data)],
+    ['Training badge', sfdxHardisLine(inputs, data)],
+    ['Next rank', nextRankLine(inputs, data)],
+    ['Badges', number(data.nbBadges)],
+    ['Points', number(data.points)],
+    ['Number of trails completed', number(data.trails)],
+    ['Number of Certification', number(data.nbCertifs)],
+    ['Last Certification earned', data.lastCertif],
+    ['Number of Superbadges', number(data.nbSuperBadges)],
+    ['Last Superbadge earned', data.lastSuperBadge],
+    ['Number of Event Badges', number(data.nbEventBadges)],
+    ['Last Event Badge earned', data.lastEventBadge],
+    ['Main skill', data.skillPointsDetails[0]?.name],
+    ['Number of Stamps Earned', number(data.nbEarnedStamps)],
+    ['Last Stamp earned', data.lastEarnedStamp]
+  ].filter(([, value]) => value !== undefined && value !== null)
 }
 
-function displayStatsTextHtml(inputs, dataToFormat) {
-  let dataContent = `<ul>`
+const TEXT_FORMATS = {
+  md: lines =>
+    lines
+      .map(([label, value]) => ` ${label}: ${escapeMarkdown(value)}  \n`)
+      .join(''),
+  html: lines =>
+    `<ul>${lines
+      .map(([label, value]) => `<li>${label}: ${escapeHtml(value)}</li>\n`)
+      .join('')}</ul>`
+}
 
-  // Add info to the dataContent
-  dataContent += appDChtml('Rank', dataToFormat.rank)
-  dataContent += appDChtml('Salesforce MVP', mvpLine(inputs, dataToFormat))
-  dataContent += appDChtml('Agentblazer', agentblazerLine(inputs, dataToFormat))
-  dataContent += appDChtml(
-    'Training badge',
-    sfdxHardisLine(inputs, dataToFormat)
-  )
-  dataContent += appDChtml('Next rank', nextRankLine(inputs, dataToFormat))
-  dataContent += appDChtml('Badges', textNumber(inputs, dataToFormat.nbBadges))
-  dataContent += appDChtml('Points', textNumber(inputs, dataToFormat.points))
-  dataContent += appDChtml(
-    'Number of trails completed',
-    textNumber(inputs, dataToFormat.trails)
-  )
-  dataContent += appDChtml(
-    'Number of Certification',
-    textNumber(inputs, dataToFormat.nbCertifs)
-  )
-  dataContent += appDChtml('Last Certification earned', dataToFormat.lastCertif)
-  dataContent += appDChtml(
-    'Number of Superbadges',
-    textNumber(inputs, dataToFormat.nbSuperBadges)
-  )
-  dataContent += appDChtml(
-    'Last Superbadge earned',
-    dataToFormat.lastSuperBadge
-  )
-  dataContent += appDChtml(
-    'Number of Event Badges',
-    textNumber(inputs, dataToFormat.nbEventBadges)
-  )
-  dataContent += appDChtml(
-    'Last Event Badge earned',
-    dataToFormat.lastEventBadge
-  )
-  dataContent += appDChtml(
-    'Main skill',
-    dataToFormat.skillPointsDetails[0]?.name
-  )
-  dataContent += appDChtml(
-    'Number of Stamps Earned',
-    textNumber(inputs, dataToFormat.nbEarnedStamps)
-  )
-  dataContent += appDChtml('Last Stamp earned', dataToFormat.lastEarnedStamp)
-  dataContent += '</ul>'
-
-  core.debug(`Stats to be displayed:\n${dataContent}`)
-  return dataContent
+function displayStatsText(inputs, data) {
+  const content = TEXT_FORMATS[inputs.fileFormat]?.(textLines(inputs, data))
+  core.debug(`Stats to be displayed:\n${content}`)
+  return content
 }
 
 async function displayStatsCard(inputs, dataToFormat) {
@@ -431,20 +346,6 @@ async function displayStatsCard(inputs, dataToFormat) {
   } finally {
     rmSync(staging, { recursive: true, force: true })
   }
-}
-
-function appDC(propertyLabel, propertyValue) {
-  if (propertyValue !== undefined && propertyValue !== null) {
-    return ` ${propertyLabel}: ${escapeMarkdown(propertyValue)}  \n`
-  }
-  return ''
-}
-
-function appDChtml(propertyLabel, propertyValue) {
-  if (propertyValue !== undefined && propertyValue !== null) {
-    return `<li>${propertyLabel}: ${escapeHtml(propertyValue)}</li>\n`
-  }
-  return ''
 }
 
 export { displayStats, displayStatsCard, prepareData }

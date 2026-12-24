@@ -1,7 +1,7 @@
 // The sfdx-hardis training badge of Cloudity. A training, not a Salesforce
 // certification, so it never counts as one. Same checks as Trailhead-Banner.
 import * as core from '@actions/core'
-import { fetchOptional, readBody, readJson } from './optionalFetch.js'
+import { fetchOptional, isDrawn, readBody, readJson } from './optionalFetch.js'
 
 const ORIGIN = 'https://sfdx-hardis-training.cloudity.com'
 const USERNAME = /^[a-z0-9._-]{1,60}$/
@@ -74,20 +74,10 @@ async function fetchImage(level, signal) {
   return `data:image/svg+xml;base64,${bytes.toString('base64')}`
 }
 
-// The compact card has a fixed content, and the `stats` output only holds
-// Trailhead data.
-function showsSfdxHardis({ showSfdxHardis, displayType, cardLayout }) {
-  if (showSfdxHardis !== 'visible') return false
-  return (
-    displayType === 'text' ||
-    (displayType === 'card' && cardLayout !== 'compact')
-  )
-}
-
 // Null when it is not asked for, when there is no badge and when it cannot be
 // read. Without its image, the badge still has its name.
 async function fetchSfdxHardis(inputs, signal) {
-  if (!showsSfdxHardis(inputs)) return null
+  if (!isDrawn(inputs.showSfdxHardis, inputs)) return null
   const username = inputs.trailheadUsername.trim().toLowerCase()
   if (!USERNAME.test(username)) return null
   const badge = await fetchOptional(

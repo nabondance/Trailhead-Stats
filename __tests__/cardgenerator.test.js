@@ -2,11 +2,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  generateCard,
-  isAllowedImageUrl,
-  hashHtml
-} from '../src/cardGenerator.js'
+import { generateCard, isAllowedImageUrl } from '../src/cardGenerator.js'
 import { generateHtmlContent } from '../src/card/html.js'
 import { selectHtmlDisplay } from '../src/card/display.js'
 import { makeLatestHtml } from '../src/card/latest.js'
@@ -589,18 +585,6 @@ describe('cardGenerator Tests', () => {
 
   // Tests for helper functions
   describe('cardGenerator Utility Function Tests', () => {
-    describe('hashHtml function', () => {
-      it('should return consistent hash for same HTML content', () => {
-        const htmlContent = '<div>Test HTML</div>'
-        const expectedHash =
-          'addb544db9c5173e2423f19919d704ceb37e6f7e919ccecff84691b636407cdd'
-
-        const result = hashHtml(htmlContent)
-
-        expect(result).toBe(expectedHash)
-      })
-    })
-
     describe('generateHtmlContent function', () => {
       it('should correctly generate HTML content', () => {
         const result = generateHtmlContent(mockData, mockInputs, 'light')

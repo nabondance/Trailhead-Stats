@@ -74,7 +74,7 @@ describe('Input Validation Tests', () => {
       inputs.trailheadUsername = ''
 
       expect(() => {
-        inputs.validateTrailheadUsername()
+        inputs.validateInputs()
       }).toThrow('trailhead-username is required.')
     })
 
@@ -82,7 +82,7 @@ describe('Input Validation Tests', () => {
       inputs.trailheadUsername = 123
 
       expect(() => {
-        inputs.validateTrailheadUsername()
+        inputs.validateInputs()
       }).toThrow('trailhead-username must be a string, got number: 123')
     })
 
@@ -90,7 +90,7 @@ describe('Input Validation Tests', () => {
       inputs.trailheadUsername = 'validUsername'
 
       expect(() => {
-        inputs.validateTrailheadUsername()
+        inputs.validateInputs()
       }).not.toThrow()
     })
   })
@@ -101,7 +101,7 @@ describe('Input Validation Tests', () => {
       inputs.displayType = ''
 
       expect(() => {
-        inputs.validateDisplayType()
+        inputs.validateInputs()
       }).toThrow('display-type is required.')
     })
 
@@ -109,7 +109,7 @@ describe('Input Validation Tests', () => {
       inputs.displayType = 123
 
       expect(() => {
-        inputs.validateDisplayType()
+        inputs.validateInputs()
       }).toThrow('display-type must be a string, got number: 123')
     })
 
@@ -117,7 +117,7 @@ describe('Input Validation Tests', () => {
       inputs.displayType = 'invalidType'
 
       expect(() => {
-        inputs.validateDisplayType()
+        inputs.validateInputs()
       }).toThrow(
         "Invalid display-type 'invalidType'. Allowed types are: text, card, output"
       )
@@ -127,7 +127,7 @@ describe('Input Validation Tests', () => {
       inputs.displayType = 'text'
 
       expect(() => {
-        inputs.validateDisplayType()
+        inputs.validateInputs()
       }).not.toThrow()
     })
   })
@@ -138,7 +138,7 @@ describe('Input Validation Tests', () => {
       inputs.displayFile = ''
 
       expect(() => {
-        inputs.validateDisplayFile()
+        inputs.validateInputs()
       }).toThrow('display-file is required.')
     })
 
@@ -146,7 +146,7 @@ describe('Input Validation Tests', () => {
       inputs.displayFile = 123
 
       expect(() => {
-        inputs.validateDisplayFile()
+        inputs.validateInputs()
       }).toThrow('display-file must be a string, got number: 123')
     })
 
@@ -154,7 +154,7 @@ describe('Input Validation Tests', () => {
       inputs.displayFile = 'README.md'
 
       expect(() => {
-        inputs.validateDisplayFile()
+        inputs.validateInputs()
       }).not.toThrow()
     })
   })
@@ -165,7 +165,7 @@ describe('Input Validation Tests', () => {
       inputs.fileFormat = ''
 
       expect(() => {
-        inputs.validateFileFormat()
+        inputs.validateInputs()
       }).toThrow('file-format is required.')
     })
 
@@ -173,7 +173,7 @@ describe('Input Validation Tests', () => {
       inputs.fileFormat = 123
 
       expect(() => {
-        inputs.validateFileFormat()
+        inputs.validateInputs()
       }).toThrow('file-format must be a string, got number: 123')
     })
 
@@ -181,7 +181,7 @@ describe('Input Validation Tests', () => {
       inputs.fileFormat = 'invalidFormat'
 
       expect(() => {
-        inputs.validateFileFormat()
+        inputs.validateInputs()
       }).toThrow(
         "Invalid file-format 'invalidFormat'. Allowed types are: md, html"
       )
@@ -191,7 +191,7 @@ describe('Input Validation Tests', () => {
       inputs.fileFormat = 'md'
 
       expect(() => {
-        inputs.validateFileFormat()
+        inputs.validateInputs()
       }).not.toThrow()
     })
   })
@@ -248,7 +248,7 @@ describe('Input Validation Tests', () => {
       inputs.cardPath = ''
 
       expect(() => {
-        inputs.validateCardPath()
+        inputs.validateInputs()
       }).toThrow('card-path is required.')
     })
 
@@ -256,7 +256,7 @@ describe('Input Validation Tests', () => {
       inputs.cardPath = 123
 
       expect(() => {
-        inputs.validateCardPath()
+        inputs.validateInputs()
       }).toThrow('card-path must be a string, got number: 123')
     })
 
@@ -264,7 +264,7 @@ describe('Input Validation Tests', () => {
       inputs.cardPath = './images'
 
       expect(() => {
-        inputs.validateCardPath()
+        inputs.validateInputs()
       }).not.toThrow()
     })
   })
@@ -275,7 +275,7 @@ describe('Input Validation Tests', () => {
       inputs.showSkillNumber = 'notAnInteger'
 
       expect(() => {
-        inputs.validateShowSkillNumber()
+        inputs.validateInputs()
       }).toThrow(
         'show-skill-number must be an integer, got string: notAnInteger'
       )
@@ -283,7 +283,7 @@ describe('Input Validation Tests', () => {
 
     it('should not throw an error for a valid showSkillNumber', () => {
       expect(() => {
-        inputs.validateShowSkillNumber()
+        inputs.validateInputs()
       }).not.toThrow()
     })
   })
@@ -294,7 +294,7 @@ describe('Input Validation Tests', () => {
       inputs.showSkillTheme = 'invalidValue'
 
       expect(() => {
-        inputs.validateShowSkillTheme()
+        inputs.validateInputs()
       }).toThrow(
         'show-skill-theme must be one of [default, olympic, halloween, winter, spring, summer, rank], got: invalidValue'
       )
@@ -304,13 +304,13 @@ describe('Input Validation Tests', () => {
       inputs.showSkillTheme = 'rank'
 
       expect(() => {
-        inputs.validateShowSkillTheme()
+        inputs.validateInputs()
       }).not.toThrow()
     })
 
     it('should not throw an error for a valid showSkillTheme', () => {
       expect(() => {
-        inputs.validateShowSkillTheme()
+        inputs.validateInputs()
       }).not.toThrow()
     })
   })
@@ -321,7 +321,7 @@ describe('Input Validation Tests', () => {
       inputs.showSkillCustomColorHigh = '#invalidColor'
 
       expect(() => {
-        inputs.validateShowSkillCustomColorHigh()
+        inputs.validateInputs()
       }).toThrow(
         'show-skill-custom-color-high must be a valid hexadecimal color, got: #invalidColor'
       )
@@ -331,14 +331,14 @@ describe('Input Validation Tests', () => {
       inputs.showSkillCustomColorHigh = '#FFFFFF'
 
       expect(() => {
-        inputs.validateShowSkillCustomColorHigh()
+        inputs.validateInputs()
       }).not.toThrow()
     })
 
     it('should store showSkillCustomColorHigh with a leading # when given without it', () => {
       inputs.showSkillCustomColorHigh = 'FF0000'
 
-      inputs.validateShowSkillCustomColorHigh()
+      inputs.validateInputs()
 
       expect(inputs.showSkillCustomColorHigh).toBe('#FF0000')
     })
@@ -346,7 +346,7 @@ describe('Input Validation Tests', () => {
     it('should keep showSkillCustomColorHigh unchanged when given with #', () => {
       inputs.showSkillCustomColorHigh = '#FF0000'
 
-      inputs.validateShowSkillCustomColorHigh()
+      inputs.validateInputs()
 
       expect(inputs.showSkillCustomColorHigh).toBe('#FF0000')
     })
@@ -354,7 +354,7 @@ describe('Input Validation Tests', () => {
     it('should keep showSkillCustomColorHigh empty when not set', () => {
       inputs.showSkillCustomColorHigh = ''
 
-      inputs.validateShowSkillCustomColorHigh()
+      inputs.validateInputs()
 
       expect(inputs.showSkillCustomColorHigh).toBe('')
     })
@@ -366,7 +366,7 @@ describe('Input Validation Tests', () => {
       inputs.showSkillCustomColorMedium = '#invalidColor'
 
       expect(() => {
-        inputs.validateShowSkillCustomColorMedium()
+        inputs.validateInputs()
       }).toThrow(
         'show-skill-custom-color-medium must be a valid hexadecimal color, got: #invalidColor'
       )
@@ -376,14 +376,14 @@ describe('Input Validation Tests', () => {
       inputs.showSkillCustomColorMedium = '#FFFFFF'
 
       expect(() => {
-        inputs.validateShowSkillCustomColorMedium()
+        inputs.validateInputs()
       }).not.toThrow()
     })
 
     it('should store showSkillCustomColorMedium with a leading # when given without it', () => {
       inputs.showSkillCustomColorMedium = 'FF0000'
 
-      inputs.validateShowSkillCustomColorMedium()
+      inputs.validateInputs()
 
       expect(inputs.showSkillCustomColorMedium).toBe('#FF0000')
     })
@@ -391,7 +391,7 @@ describe('Input Validation Tests', () => {
     it('should keep showSkillCustomColorMedium unchanged when given with #', () => {
       inputs.showSkillCustomColorMedium = '#FF0000'
 
-      inputs.validateShowSkillCustomColorMedium()
+      inputs.validateInputs()
 
       expect(inputs.showSkillCustomColorMedium).toBe('#FF0000')
     })
@@ -399,7 +399,7 @@ describe('Input Validation Tests', () => {
     it('should keep showSkillCustomColorMedium empty when not set', () => {
       inputs.showSkillCustomColorMedium = ''
 
-      inputs.validateShowSkillCustomColorMedium()
+      inputs.validateInputs()
 
       expect(inputs.showSkillCustomColorMedium).toBe('')
     })
@@ -411,7 +411,7 @@ describe('Input Validation Tests', () => {
       inputs.showSkillCustomColorLow = '#invalidColor'
 
       expect(() => {
-        inputs.validateShowSkillCustomColorLow()
+        inputs.validateInputs()
       }).toThrow(
         'show-skill-custom-color-low must be a valid hexadecimal color, got: #invalidColor'
       )
@@ -421,14 +421,14 @@ describe('Input Validation Tests', () => {
       inputs.showSkillCustomColorLow = '#FFFFFF'
 
       expect(() => {
-        inputs.validateShowSkillCustomColorLow()
+        inputs.validateInputs()
       }).not.toThrow()
     })
 
     it('should store showSkillCustomColorLow with a leading # when given without it', () => {
       inputs.showSkillCustomColorLow = 'FF0000'
 
-      inputs.validateShowSkillCustomColorLow()
+      inputs.validateInputs()
 
       expect(inputs.showSkillCustomColorLow).toBe('#FF0000')
     })
@@ -436,7 +436,7 @@ describe('Input Validation Tests', () => {
     it('should keep showSkillCustomColorLow unchanged when given with #', () => {
       inputs.showSkillCustomColorLow = '#FF0000'
 
-      inputs.validateShowSkillCustomColorLow()
+      inputs.validateInputs()
 
       expect(inputs.showSkillCustomColorLow).toBe('#FF0000')
     })
@@ -444,7 +444,7 @@ describe('Input Validation Tests', () => {
     it('should keep showSkillCustomColorLow empty when not set', () => {
       inputs.showSkillCustomColorLow = ''
 
-      inputs.validateShowSkillCustomColorLow()
+      inputs.validateInputs()
 
       expect(inputs.showSkillCustomColorLow).toBe('')
     })
@@ -452,19 +452,19 @@ describe('Input Validation Tests', () => {
 
   describe('validateCommitMessage', () => {
     it('keeps the default message', () => {
-      inputs.validateCommitMessage()
+      inputs.validateInputs()
       expect(inputs.commitMessage).toBe('Update Trailhead Stats in {file}')
     })
 
     it('trims the message', () => {
       inputs.commitMessage = '  chore: stats  '
-      inputs.validateCommitMessage()
+      inputs.validateInputs()
       expect(inputs.commitMessage).toBe('chore: stats')
     })
 
     it.each(['', '   '])('rejects an empty message (%j)', message => {
       inputs.commitMessage = message
-      expect(() => inputs.validateCommitMessage()).toThrow(
+      expect(() => inputs.validateInputs()).toThrow(
         'commit-message must not be empty.'
       )
     })
@@ -473,7 +473,7 @@ describe('Input Validation Tests', () => {
       'rejects a multi-line or control character message (%j)',
       message => {
         inputs.commitMessage = message
-        expect(() => inputs.validateCommitMessage()).toThrow(
+        expect(() => inputs.validateInputs()).toThrow(
           'commit-message must be a single line'
         )
       }
@@ -481,9 +481,9 @@ describe('Input Validation Tests', () => {
 
     it('accepts 256 characters and rejects 257', () => {
       inputs.commitMessage = 'a'.repeat(256)
-      expect(() => inputs.validateCommitMessage()).not.toThrow()
+      expect(() => inputs.validateInputs()).not.toThrow()
       inputs.commitMessage = 'a'.repeat(257)
-      expect(() => inputs.validateCommitMessage()).toThrow(
+      expect(() => inputs.validateInputs()).toThrow(
         'commit-message must be at most 256 characters, got 257.'
       )
     })
@@ -497,7 +497,7 @@ describe('Input Validation Tests', () => {
       '; rm -rf / #'
     ])('accepts an injection-shaped message as plain text (%s)', message => {
       inputs.commitMessage = message
-      inputs.validateCommitMessage()
+      inputs.validateInputs()
       expect(inputs.commitMessage).toBe(message)
     })
   })
@@ -508,7 +508,7 @@ describe('Input Validation Tests', () => {
       inputs.darkStyle = 'invalidValue'
 
       expect(() => {
-        inputs.validateDarkStyle()
+        inputs.validateInputs()
       }).toThrow(
         'dark-style must be one of [dimmed, dark, high-contrast], got: invalidValue'
       )
@@ -518,7 +518,7 @@ describe('Input Validation Tests', () => {
       inputs.darkStyle = 'dimmed'
 
       expect(() => {
-        inputs.validateDarkStyle()
+        inputs.validateInputs()
       }).not.toThrow()
     })
   })
@@ -531,7 +531,7 @@ describe('Input Validation Tests', () => {
         inputs.cardBackground = value
 
         expect(() => {
-          inputs.validateCardBackground()
+          inputs.validateInputs()
         }).toThrow(
           `card-background must be one of [theme, transparent, topographic, mountains, night-sky], got: ${value}`
         )
@@ -542,8 +542,10 @@ describe('Input Validation Tests', () => {
       inputs.cardBackground = undefined
 
       expect(() => {
-        inputs.validateCardBackground()
-      }).toThrow('card-background must be a string, got undefined: undefined')
+        inputs.validateInputs()
+      }).toThrow(
+        'card-background must be one of [theme, transparent, topographic, mountains, night-sky], got: undefined'
+      )
     })
 
     it.each(['theme', 'transparent', 'topographic', 'mountains', 'night-sky'])(
@@ -552,7 +554,7 @@ describe('Input Validation Tests', () => {
         inputs.cardBackground = value
 
         expect(() => {
-          inputs.validateCardBackground()
+          inputs.validateInputs()
         }).not.toThrow()
       }
     )
@@ -568,22 +570,22 @@ describe('Input Validation Tests', () => {
 
   // Tests for the optional parts of the header
   describe.each([
-    ['show-mvp', 'showMvp', 'validateShowMvp', 'visible'],
-    ['show-agentblazer', 'showAgentblazer', 'validateShowAgentblazer'],
-    ['show-sfdx-hardis', 'showSfdxHardis', 'validateShowSfdxHardis'],
-    ['show-next-rank', 'showNextRank', 'validateShowNextRank']
-  ])('%s', (name, field, validate, byDefault = 'hidden') => {
+    ['show-mvp', 'showMvp', 'visible'],
+    ['show-agentblazer', 'showAgentblazer'],
+    ['show-sfdx-hardis', 'showSfdxHardis'],
+    ['show-next-rank', 'showNextRank']
+  ])('%s', (name, field, byDefault = 'hidden') => {
     it.each(['hidden', 'visible'])('accepts %s', value => {
       inputs[field] = value
 
-      expect(() => inputs[validate]()).not.toThrow()
+      expect(() => inputs.validateInputs()).not.toThrow()
     })
 
     it.each(['invalidValue', '', 'icon'])('rejects "%s"', value => {
       inputs[field] = value
       const message = `${name} must be one of [hidden, visible], got: ${value}`
 
-      expect(() => inputs[validate]()).toThrow(message)
+      expect(() => inputs.validateInputs()).toThrow(message)
       expect(() => inputs.validateInputs()).toThrow(
         `Error during inputs validation: ${message}`
       )
@@ -600,7 +602,7 @@ describe('Input Validation Tests', () => {
       inputs.showSkill = 'invalidValue'
 
       expect(() => {
-        inputs.validateShowSkill()
+        inputs.validateInputs()
       }).toThrow(
         'show-skill must be one of [hidden, visible], got: invalidValue'
       )
@@ -610,7 +612,7 @@ describe('Input Validation Tests', () => {
       inputs.showSkill = 'visible'
 
       expect(() => {
-        inputs.validateShowSkill()
+        inputs.validateInputs()
       }).not.toThrow()
     })
   })
@@ -621,7 +623,7 @@ describe('Input Validation Tests', () => {
       inputs.showCertification = 'invalidValue'
 
       expect(() => {
-        inputs.validateShowCertification()
+        inputs.validateInputs()
       }).toThrow(
         'show-certification must be one of [hidden, icon, table, detail, number], got: invalidValue'
       )
@@ -631,7 +633,7 @@ describe('Input Validation Tests', () => {
       inputs.showCertification = 'detail'
 
       expect(() => {
-        inputs.validateShowCertification()
+        inputs.validateInputs()
       }).not.toThrow()
     })
   })
@@ -642,7 +644,7 @@ describe('Input Validation Tests', () => {
       inputs.showCertificationLatest = 'invalidValue'
 
       expect(() => {
-        inputs.validateShowCertificationLatest()
+        inputs.validateInputs()
       }).toThrow(
         'show-certification-latest must be one of [hidden, visible], got: invalidValue'
       )
@@ -652,7 +654,7 @@ describe('Input Validation Tests', () => {
       inputs.showCertificationLatest = 'visible'
 
       expect(() => {
-        inputs.validateShowCertificationLatest()
+        inputs.validateInputs()
       }).not.toThrow()
     })
   })
@@ -725,7 +727,7 @@ describe('Input Validation Tests', () => {
       inputs.showBadge = 'invalidValue'
 
       expect(() => {
-        inputs.validateShowBadge()
+        inputs.validateInputs()
       }).toThrow(
         'show-badge must be one of [hidden, icon, table, detail, number], got: invalidValue'
       )
@@ -735,7 +737,7 @@ describe('Input Validation Tests', () => {
       inputs.showBadge = 'number'
 
       expect(() => {
-        inputs.validateShowBadge()
+        inputs.validateInputs()
       }).not.toThrow()
     })
   })
@@ -746,7 +748,7 @@ describe('Input Validation Tests', () => {
       inputs.showBadgeLatest = 'invalidValue'
 
       expect(() => {
-        inputs.validateShowBadgeLatest()
+        inputs.validateInputs()
       }).toThrow(
         'show-badge-latest must be one of [hidden, visible], got: invalidValue'
       )
@@ -756,7 +758,7 @@ describe('Input Validation Tests', () => {
       inputs.showBadgeLatest = 'visible'
 
       expect(() => {
-        inputs.validateShowBadgeLatest()
+        inputs.validateInputs()
       }).not.toThrow()
     })
   })
@@ -767,7 +769,7 @@ describe('Input Validation Tests', () => {
       inputs.showSuperBadge = 'invalidValue'
 
       expect(() => {
-        inputs.validateShowSuperBadge()
+        inputs.validateInputs()
       }).toThrow(
         'show-superbadge must be one of [hidden, icon, table, detail, number], got: invalidValue'
       )
@@ -777,7 +779,7 @@ describe('Input Validation Tests', () => {
       inputs.showSuperBadge = 'icon'
 
       expect(() => {
-        inputs.validateShowSuperBadge()
+        inputs.validateInputs()
       }).not.toThrow()
     })
   })
@@ -788,7 +790,7 @@ describe('Input Validation Tests', () => {
       inputs.showSuperBadgeLatest = 'invalidValue'
 
       expect(() => {
-        inputs.validateShowSuperBadgeLatest()
+        inputs.validateInputs()
       }).toThrow(
         'show-superbadge-latest must be one of [hidden, visible], got: invalidValue'
       )
@@ -798,7 +800,7 @@ describe('Input Validation Tests', () => {
       inputs.showSuperBadgeLatest = 'visible'
 
       expect(() => {
-        inputs.validateShowSuperBadgeLatest()
+        inputs.validateInputs()
       }).not.toThrow()
     })
   })
@@ -809,7 +811,7 @@ describe('Input Validation Tests', () => {
       inputs.showEventBadge = 'invalidValue'
 
       expect(() => {
-        inputs.validateShowEventBadge()
+        inputs.validateInputs()
       }).toThrow(
         'show-event-badge must be one of [hidden, icon, table, detail, number], got: invalidValue'
       )
@@ -819,7 +821,7 @@ describe('Input Validation Tests', () => {
       inputs.showEventBadge = 'icon'
 
       expect(() => {
-        inputs.validateShowEventBadge()
+        inputs.validateInputs()
       }).not.toThrow()
     })
   })
@@ -830,7 +832,7 @@ describe('Input Validation Tests', () => {
       inputs.showEventBadgeLatest = 'invalidValue'
 
       expect(() => {
-        inputs.validateShowEventBadgeLatest()
+        inputs.validateInputs()
       }).toThrow(
         'show-event-badge-latest must be one of [hidden, visible], got: invalidValue'
       )
@@ -840,7 +842,7 @@ describe('Input Validation Tests', () => {
       inputs.showEventBadgeLatest = 'visible'
 
       expect(() => {
-        inputs.validateShowEventBadgeLatest()
+        inputs.validateInputs()
       }).not.toThrow()
     })
   })
@@ -851,7 +853,7 @@ describe('Input Validation Tests', () => {
       inputs.showStamp = 'invalidValue'
 
       expect(() => {
-        inputs.validateShowStamp()
+        inputs.validateInputs()
       }).toThrow(
         'show-stamp must be one of [hidden, icon, table, detail, number], got: invalidValue'
       )
@@ -861,7 +863,7 @@ describe('Input Validation Tests', () => {
       inputs.showStamp = 'icon'
 
       expect(() => {
-        inputs.validateShowStamp()
+        inputs.validateInputs()
       }).not.toThrow()
     })
   })
@@ -872,7 +874,7 @@ describe('Input Validation Tests', () => {
       inputs.showStampLatest = 'invalidValue'
 
       expect(() => {
-        inputs.validateShowStampLatest()
+        inputs.validateInputs()
       }).toThrow(
         'show-stamp-latest must be one of [hidden, visible], got: invalidValue'
       )
@@ -882,7 +884,7 @@ describe('Input Validation Tests', () => {
       inputs.showStampLatest = 'visible'
 
       expect(() => {
-        inputs.validateShowStampLatest()
+        inputs.validateInputs()
       }).not.toThrow()
     })
   })
@@ -951,7 +953,7 @@ describe('Input Validation Tests', () => {
   describe('validateToken', () => {
     it('accepts an empty token', () => {
       inputs.token = ''
-      expect(() => inputs.validateToken()).not.toThrow()
+      expect(() => inputs.validateInputs()).not.toThrow()
     })
 
     it('masks the token and removes it from the environment', () => {
@@ -973,27 +975,27 @@ describe('Input Validation Tests', () => {
 
     it('rejects a non-string token', () => {
       inputs.token = 123
-      expect(() => inputs.validateToken()).toThrow('token must be a string')
-      expect(() => inputs.validateToken()).not.toThrow('123')
+      expect(() => inputs.validateInputs()).toThrow('token must be a string')
+      expect(() => inputs.validateInputs()).not.toThrow('123')
     })
   })
 
   describe('validateBranch', () => {
     it('accepts an empty branch, meaning the checked out one', () => {
       inputs.branch = ''
-      expect(() => inputs.validateBranch()).not.toThrow()
+      expect(() => inputs.validateInputs()).not.toThrow()
     })
 
     it('accepts a branch name', () => {
       inputs.branch = 'gh-pages'
-      expect(() => inputs.validateBranch()).not.toThrow()
+      expect(() => inputs.validateInputs()).not.toThrow()
     })
 
     it.each(['--force', 'a b', 'a..b', '@{-1}', 'HEAD'])(
       'rejects %j',
       branch => {
         inputs.branch = branch
-        expect(() => inputs.validateBranch()).toThrow(
+        expect(() => inputs.validateInputs()).toThrow(
           'branch must be a valid git branch name'
         )
       }
