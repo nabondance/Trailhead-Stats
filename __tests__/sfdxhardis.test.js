@@ -162,6 +162,8 @@ describe('fetchSfdxHardis', () => {
     ['a server error', () => new Response('', { status: 500 }), '500'],
     ['no JSON', () => new Response('<html>'), 'JSON'],
     ['an invalid record', () => json({}), 'no valid badge'],
+    ['a huge record', () => json('x'.repeat(100001)), 'too large'],
+    ['an empty answer', () => new Response(null), 'JSON'],
     [
       'a network error',
       () => {

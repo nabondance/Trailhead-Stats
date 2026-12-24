@@ -1,13 +1,11 @@
 // The sfdx-hardis training badge of Cloudity. A training, not a Salesforce
 // certification, so it never counts as one. Same checks as Trailhead-Banner.
 import * as core from '@actions/core'
-import { fetchOptional } from './optionalFetch.js'
+import { fetchOptional, readBody, readJson } from './optionalFetch.js'
 
 const ORIGIN = 'https://sfdx-hardis-training.cloudity.com'
 const USERNAME = /^[a-z0-9._-]{1,60}$/
 const MAX_NAME_LENGTH = 100
-// The images weigh 4 to 6 KB.
-const MAX_IMAGE_BYTES = 100000
 
 const imageUrl = level => `${ORIGIN}/badges/img/banner-level-${level}.svg`
 
@@ -59,7 +57,7 @@ async function fetchBadge(username, signal) {
     return null
   }
   checkStatus(response)
-  const badge = highestBadge(await response.json(), username)
+  const badge = highestBadge(await readJson(response), username)
   if (!badge) throw new Error('the record has no valid badge')
   return badge
 }
@@ -72,8 +70,7 @@ async function fetchImage(level, signal) {
   if (!response.headers.get('content-type')?.startsWith('image/svg+xml')) {
     throw new Error('the image is not an SVG')
   }
-  const bytes = Buffer.from(await response.arrayBuffer())
-  if (bytes.length > MAX_IMAGE_BYTES) throw new Error('the image is too large')
+  const bytes = await readBody(response)
   return `data:image/svg+xml;base64,${bytes.toString('base64')}`
 }
 

@@ -31,7 +31,27 @@ async function fetchOptional(label, load, signal) {
   } finally {
     clearTimeout(timer)
     signal?.removeEventListener('abort', cancel)
+    // Drops a response that was not read: its connection would keep Node, and
+    // so the step, running.
+    controller.abort()
   }
 }
 
-export { fetchOptional, optionalConfig }
+// The answers expected here weigh a few KB.
+const MAX_BYTES = 100000
+
+// The body of a response, read up to a limit.
+async function readBody(response) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of response.body ?? []) {
+    size += chunk.length
+    if (size > MAX_BYTES) throw new Error('the answer is too large')
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks)
+}
+
+const readJson = async response => JSON.parse(await readBody(response))
+
+export { fetchOptional, optionalConfig, readBody, readJson }
