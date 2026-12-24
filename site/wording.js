@@ -251,6 +251,48 @@ function isUseful(option, { lead }, values) {
   return isDrawn && Object.entries(needs).every(isSet)
 }
 
+// The user sees these at once, or they only change the card. A sentence does not
+// fit in them, unless they are long.
+const PLAIN_TEXTS = ['trailhead-username', 'locale']
+const PLAIN_LENGTH = 30
+
+function isPlain(name, value) {
+  // Only known names are valid in this one.
+  if (name === 'show-counter-list') return true
+  return PLAIN_TEXTS.includes(name) && value.length <= PLAIN_LENGTH
+}
+
+// What the user has to know about the link that opened the page. Someone else may
+// have written its texts, which end up in a commit or in the prompt for an AI
+// assistant, and their part of the form is closed. Gives strings and `{ value }`,
+// so the page can set a value apart: its text could look like the words around.
+function describeLink(options, { values, ignored }) {
+  const texts = options.filter(
+    ({ name, kind, default: initial }) =>
+      kind === 'text' &&
+      values[name] !== '' &&
+      values[name] !== initial &&
+      !isPlain(name, values[name])
+  )
+  const parts = []
+  if (texts.length > 0) {
+    parts.push('This link also sets: ')
+    for (const [index, option] of texts.entries()) {
+      parts.push(`${index > 0 ? ', ' : ''}${describeOption(option).label} `)
+      parts.push({ value: values[option.name] })
+    }
+    parts.push('. Check it before you use the workflow or the prompt. ')
+  }
+  if (ignored === 1) {
+    parts.push('One setting of this link is not valid. It was ignored.')
+  } else if (ignored > 1) {
+    parts.push(
+      `${ignored} settings of this link are not valid. They were ignored.`
+    )
+  }
+  return parts
+}
+
 // What a part of the card shows, in a word or two.
 function summarize({ id, lead, options }, values, initial) {
   const leadOption = options.find(({ name }) => name === lead)
@@ -283,4 +325,11 @@ function summarize({ id, lead, options }, values, initial) {
     : describeOption(option).label
 }
 
-export { describeOption, isOnOff, isUseful, summarize, valueLabel }
+export {
+  describeLink,
+  describeOption,
+  isOnOff,
+  isUseful,
+  summarize,
+  valueLabel
+}

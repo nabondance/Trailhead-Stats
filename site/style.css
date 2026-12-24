@@ -240,8 +240,15 @@ input[type='radio'] {
 .message {
   padding: 0.625rem 0.875rem;
   margin-bottom: 1rem;
+  overflow-wrap: anywhere;
   background: var(--notice);
   border-radius: 6px;
+}
+
+.message code {
+  padding: 0.0625rem 0.25rem;
+  background: var(--field);
+  border-radius: 4px;
 }
 
 /* No script can tell that a script did not load, so this waits for it. */
@@ -741,10 +748,18 @@ summary:hover > :first-child {
 }
 
 .publish h2 {
-  margin-bottom: 1.75rem;
+  margin-bottom: 0.75rem;
   font-size: 1.625rem;
   font-weight: 800;
   letter-spacing: -0.02em;
+}
+
+.assistant {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem 1rem;
+  align-items: center;
+  margin-bottom: 2rem;
 }
 
 .publish-columns {
@@ -829,6 +844,12 @@ summary:hover > :first-child {
 
 #yaml {
   padding: 1rem 1.125rem;
+}
+
+/* A prompt is a text to read, not code. */
+#yaml[aria-labelledby='tab-prompt'] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .yaml-key {

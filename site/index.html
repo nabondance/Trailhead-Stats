@@ -104,6 +104,15 @@
 
       <section class="publish" id="publish" aria-labelledby="publish-title">
         <h2 id="publish-title">Put it on your GitHub</h2>
+        <div class="assistant">
+          <p>
+            Follow these steps, or ask your AI assistant to do it for you. The
+            prompt has your choices.
+          </p>
+          <button type="button" class="button-plain" id="copy-prompt">
+            Copy the prompt
+          </button>
+        </div>
         <div class="publish-columns">
           <ol>
             <li>
@@ -191,6 +200,15 @@
                   aria-selected="false"
                   tabindex="-1">
                   Step only
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-prompt"
+                  aria-controls="yaml"
+                  aria-selected="false"
+                  tabindex="-1">
+                  AI prompt
                 </button>
               </div>
               <button type="button" class="button-plain" id="copy-yaml">

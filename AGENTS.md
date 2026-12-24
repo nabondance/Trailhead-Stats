@@ -1,8 +1,10 @@
 # Agent Context - Trailhead Stats
 
 GitHub Action that fetches a public Trailhead profile and writes the stats (text
-or a PNG card) between `<!--TH_Stats:start-->` and `<!--TH_Stats:end-->` in a
-file of the user's repository.
+or a PNG or SVG card) between `<!--TH_Stats:start-->` and `<!--TH_Stats:end-->`
+in a file of the user's repository. The configurator (`site/`), at
+<https://nabondance.github.io/Trailhead-Stats/>, lets users choose the options
+and gives them the workflow.
 
 ## Rules
 
@@ -36,11 +38,13 @@ a fresh `dist/`, all from the commit types on `main`: `feat` gives a minor
 version, `fix` a patch, `!` a major. It takes everything merged so far, so do
 not merge an item planned for a later version early. **Merging that PR creates
 the version tag and a draft release.** Publishing the draft, with the
-Marketplace box ticked, releases it for good and moves the major tag (`v3`,
-`major-tag.yml`). Leave both steps to the owner. Never edit `CHANGELOG.md`, the
-version or a tag by hand. Dependabot auto-merges do not start `release.yml`: run
-it (`gh workflow run release.yml`) and let the checks pass before merging the
-release PR.
+Marketplace box ticked, releases it for good, moves the major tag (`v3`,
+`major-tag.yml`) and publishes the configurator (`pages.yml`). That site is
+built from the latest release, never from `main`, so a change to `site/` or
+`src/card/` shows there only after the next release. Leave both steps to the
+owner. Never edit `CHANGELOG.md`, the version or a tag by hand. Dependabot
+auto-merges do not start `release.yml`: run it (`gh workflow run release.yml`)
+and let the checks pass before merging the release PR.
 
 ## Code Map
 
@@ -54,12 +58,19 @@ release PR.
 | `src/sfdxHardis.js`    | sfdx-hardis training badge, optional (`optionalFetch.js`)   |
 | `src/displayStats.js`  | Normalizes data, renders text and card                      |
 | `src/statsOutput.js`   | Shape of the public JSON `stats` output                     |
+| `src/rankStatus.js`    | Agentblazer level and progress to the next rank             |
 | `src/card/`            | Card HTML, one module per section (`html.js`, `cardCss.js`) |
 | `src/cardGenerator.js` | Card PNG or SVG through Puppeteer                           |
+| `src/browserPath.js`   | Finds the Chrome or Chromium of the runner                  |
 | `src/cardSvg.js`       | SVG file of a card, with its icons embedded                 |
 | `src/updateFile.js`    | Replaces the tagged block, commits and pushes               |
 | `site/`                | Configurator page, runs `src/card/` in the browser          |
 | `scripts/site/`        | Builds the page from `action.yml` and example profiles      |
+| `scripts/ci/`          | Card previews of the PR comment (`scenarios.js`)            |
+
+User docs: `README.md` (start, inputs, outputs), `docs/card.md` (each card
+option, with pictures), `docs/ai-setup.md` (for the assistants of the users),
+`docs/migration-v3.md`, `QUICKSTART.md`, `card-examples.md` and `llms.txt`.
 
 ## Known Pitfalls
 
@@ -79,9 +90,12 @@ release PR.
   transform in a scaled SVG card, as on a phone. `src/cardSvg.js` takes them out
   of the card, and the card previews fail if one is left.
 - Changing `action.yml` inputs means updating `actionInputs.js`, the README
-  tables and `docs/ai-setup.md` too. `action-contract` checks them. Each value
-  of a card input also has to show in a CI preview: add it to a scenario of
-  `scripts/ci/scenarios.js` that has room for it, not to a new one.
+  tables and `docs/ai-setup.md` too. `action-contract` checks them. For a card
+  input, also explain it in `docs/card.md`, which nothing checks. The
+  configurator shows a new input by itself, with its text of `action.yml`:
+  friendlier words go in `site/wording.js`. Each value of a card input also has
+  to show in a CI preview: add it to a scenario of `scripts/ci/scenarios.js`
+  that has room for it, not to a new one.
 - `__tests__/__snapshots__/golden.test.js.snap` is the v2 output baseline.
   Update it only for an intended output change, and say so in the PR.
 

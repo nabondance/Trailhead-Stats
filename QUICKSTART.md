@@ -45,6 +45,10 @@ follow the [README.md](./README.md).
 
 ### More configuration
 
+To change the look of your card, open the
+[configurator](https://nabondance.github.io/Trailhead-Stats/): choose your
+options, then copy the step it gives into your workflow file.
+
 You can adjust the cron schedule in the workflow file to update your stats more
 or less frequently. Customize the action further if needed, based on the
 action's

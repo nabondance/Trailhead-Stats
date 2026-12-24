@@ -9,7 +9,9 @@ Trailhead username, and never pin `@main`.
 
 ## Docs
 
+- [Configurator](https://nabondance.github.io/Trailhead-Stats/): page where the user chooses the options, sees the card and gets the workflow
 - [Setup guide for AI assistants](https://raw.githubusercontent.com/nabondance/Trailhead-Stats/main/docs/ai-setup.md): prerequisites, inputs, ready-to-copy workflows and errors
-- [README](https://raw.githubusercontent.com/nabondance/Trailhead-Stats/main/README.md): full user documentation and the shape of the `stats` output
+- [README](https://raw.githubusercontent.com/nabondance/Trailhead-Stats/main/README.md): user documentation, the inputs and the shape of the `stats` output
+- [Card options](https://raw.githubusercontent.com/nabondance/Trailhead-Stats/main/docs/card.md): what each card option does
 - [Migrating to v3](https://raw.githubusercontent.com/nabondance/Trailhead-Stats/main/docs/migration-v3.md): breaking changes from v2
 - [action.yml](https://raw.githubusercontent.com/nabondance/Trailhead-Stats/main/action.yml): inputs, outputs and runtime

@@ -2,9 +2,10 @@
 
 ## Infinity
 
-There's lots of combination of inputs possible to really build the card as you
-want. You can find the available inputs in the
-[README](README.md#card-features).
+There are countless combinations of inputs. The
+[configurator](https://nabondance.github.io/Trailhead-Stats/) shows the card
+while you choose, and the inputs are explained in the
+[card options](docs/card.md).
 
 ## Real world uses
 
@@ -14,9 +15,12 @@ Feel free to create a PR to add your personal example.
 
 ## Examples
 
-Bellow are some examples of inputs and the effect on the card. All examples have
-the same data, the only difference is the inputs. Feel free to copy past the
-inputs you like and customize them even further.
+Below are some examples of inputs and their effect on the card. All examples
+have the same data, the only difference is the inputs. Feel free to copy and
+paste the inputs you like and customize them even further.
+
+The pictures were made before v3.4, when `classic` was the default style. Add
+`card-style: 'classic'` to get the same look.
 
 List of examples:
 

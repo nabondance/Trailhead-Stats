@@ -156,14 +156,14 @@ Commits and paths:
 
 Rendering:
 
-- Since v3.4, the card has [a new look](../README.md#card-style), with icons and
+- Since v3.4, the card has [a new look](card.md#card-style), with icons and
   dates. To keep the previous one, set `card-style: classic`.
 - Since v3.4, the card images have twice as many pixels, so they are sharp on
   every screen, and about 2.5 times heavier. To keep the previous size, set
-  [`card-resolution: standard`](../README.md#card-resolution).
+  [`card-resolution: standard`](card.md#card-resolution).
 - Since v3.4, a click on the card opens the Trailhead profile with
   `file-format: md` too. To remove this link, set
-  [`card-link: none`](../README.md#card-link).
+  [`card-link: none`](card.md#card-link).
 - The card has rounded, transparent corners.
 - The card header shows the number of completed trails.
 - The latest stamp now shows on the card, and the number of stamps in the text
@@ -173,7 +173,7 @@ Rendering:
 Self-hosted runners:
 
 - The browser is no longer expected at `/usr/bin/chromium-browser` only. See
-  [Card browser](../README.md#card-browser).
+  [Card browser](card.md#card-browser).
 - Behind a proxy, `HTTPS_PROXY` needs a runner that ships Node 24.14.0 or later.
   Otherwise the action warns and does not use the proxy.
 
@@ -184,5 +184,7 @@ Self-hosted runners:
 - [`commit-message`](../README.md#commit-message): choose the commit message.
 - [`token`](../README.md#inputs): push with a PAT, for a protected branch.
 - [`stats`](../README.md#outputs): use your stats in later steps.
-- [`card-style`](../README.md#card-style): pick the modern or the classic look.
-- [`CHROME_PATH`](../README.md#card-browser): pick the browser for the card.
+- [`card-style`](card.md#card-style): pick the modern or the classic look.
+- [`CHROME_PATH`](card.md#card-browser): pick the browser for the card.
+- [Configurator](https://nabondance.github.io/Trailhead-Stats/): choose your
+  options, see the card, then copy the workflow.

@@ -38,9 +38,7 @@ function section(text, start, end) {
 
 function readReadmeInputs() {
   const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')
-  const tables =
-    section(readme, '## Inputs', '## Outputs') +
-    section(readme, '### Card Display customization', 'You can see')
+  const tables = section(readme, '\n## Inputs\n', '\n## ')
   const inputs = new Map()
   for (const line of tables.split('\n')) {
     const cells = line.split('|').map(cell => cell.trim())
