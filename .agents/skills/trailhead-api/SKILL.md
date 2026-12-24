@@ -23,6 +23,11 @@ No auth is needed for public profiles. Requests are `POST` with
 | `fetchTrailblazerSkillsInfo`       | `GET_TRAILBLAZER_SKILLS`        | `profile` | `data.profile.earnedSkills`   |
 | `fetchTrailblazerEarnedStampsInfo` | `GET_TRAILBLAZER_EARNED_STAMPS` | `mobile`  | `data.earnedStamps`           |
 
+A run calls `fetchTrailblazerBadgeLists`, which sorts the superbadges and the
+event badges out of the full badge list by `award.type` (`MODULE`, `PROJECT`,
+`SUPERBADGE`, `EVENT`). The two filtered queries only run when a type is not one
+of these four, or when the superbadges found are not `superbadgeCount`.
+
 Endpoints:
 
 - `profile`: `https://profile.api.trailhead.com/graphql`

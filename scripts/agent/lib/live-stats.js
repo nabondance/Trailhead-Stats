@@ -2,9 +2,7 @@
 // same calls as src/main.js. Throws on a private or missing profile.
 import {
   fetchTrailblazerRankInfo,
-  fetchTrailblazerBadgesInfo,
-  fetchTrailblazerSuperBadgesInfo,
-  fetchTrailblazerEventBadgesInfo,
+  fetchTrailblazerBadgeLists,
   fetchTrailblazerCertifsInfo,
   fetchTrailblazerSkillsInfo,
   fetchTrailblazerEarnedStampsInfo
@@ -19,9 +17,7 @@ async function fetchLiveStats(username) {
   if (!profile?.trailheadStats) throw new Error('rank: trailheadStats is null')
   return [
     rank,
-    await fetchTrailblazerBadgesInfo(username),
-    await fetchTrailblazerSuperBadgesInfo(username),
-    await fetchTrailblazerEventBadgesInfo(username),
+    ...(await fetchTrailblazerBadgeLists(username)),
     await fetchTrailblazerCertifsInfo(username),
     await fetchTrailblazerSkillsInfo(username),
     await fetchTrailblazerEarnedStampsInfo(username)
