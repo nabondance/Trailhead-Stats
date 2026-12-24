@@ -10,7 +10,8 @@ function stampsSection(data, inputs) {
       data.earnedStampsDetails,
       'Stamp',
       inputs.showStampLimit,
-      'stamp'
+      'stamp',
+      inputs
     )
   }
 
@@ -21,7 +22,8 @@ function stampsSection(data, inputs) {
       stamps,
       name,
       inputs.showStampLimit,
-      'stamp'
+      'stamp',
+      inputs
     )
   return [
     list(fde, 'Agentforce FDE Stamp'),

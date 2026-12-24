@@ -9,6 +9,7 @@ import {
   nextRankProgress,
   nextRankRemaining
 } from './rankStatus.js'
+import { formatNumber } from './format.js'
 import {
   copyFileSync,
   lstatSync,
@@ -240,7 +241,12 @@ function agentblazerLine(inputs, { agentblazer }) {
 
 function nextRankLine(inputs, { nextRank }) {
   if (inputs.showNextRank !== 'visible' || !nextRank) return undefined
-  return `${nextRank.title} (${nextRankRemaining(nextRank)})`
+  return `${nextRank.title} (${nextRankRemaining(nextRank, inputs.locale)})`
+}
+
+// Counts and points stay as they are without a locale.
+function textNumber(inputs, value) {
+  return inputs.locale ? formatNumber(value, inputs.locale) : value
 }
 
 function displayStatsTextMd(inputs, dataToFormat) {
@@ -250,17 +256,32 @@ function displayStatsTextMd(inputs, dataToFormat) {
   dataContent += appDC('Rank', dataToFormat.rank)
   dataContent += appDC('Agentblazer', agentblazerLine(inputs, dataToFormat))
   dataContent += appDC('Next rank', nextRankLine(inputs, dataToFormat))
-  dataContent += appDC('Badges', dataToFormat.nbBadges)
-  dataContent += appDC('Points', dataToFormat.points)
-  dataContent += appDC('Number of trails completed', dataToFormat.trails)
-  dataContent += appDC('Number of Certification', dataToFormat.nbCertifs)
+  dataContent += appDC('Badges', textNumber(inputs, dataToFormat.nbBadges))
+  dataContent += appDC('Points', textNumber(inputs, dataToFormat.points))
+  dataContent += appDC(
+    'Number of trails completed',
+    textNumber(inputs, dataToFormat.trails)
+  )
+  dataContent += appDC(
+    'Number of Certification',
+    textNumber(inputs, dataToFormat.nbCertifs)
+  )
   dataContent += appDC('Last Certification earned', dataToFormat.lastCertif)
-  dataContent += appDC('Number of Superbadges', dataToFormat.nbSuperBadges)
+  dataContent += appDC(
+    'Number of Superbadges',
+    textNumber(inputs, dataToFormat.nbSuperBadges)
+  )
   dataContent += appDC('Last Superbadge earned', dataToFormat.lastSuperBadge)
-  dataContent += appDC('Number of Event Badges', dataToFormat.nbEventBadges)
+  dataContent += appDC(
+    'Number of Event Badges',
+    textNumber(inputs, dataToFormat.nbEventBadges)
+  )
   dataContent += appDC('Last Event Badge earned', dataToFormat.lastEventBadge)
   dataContent += appDC('Main skill', dataToFormat.skillPointsDetails[0]?.name)
-  dataContent += appDC('Number of Stamps Earned', dataToFormat.nbEarnedStamps)
+  dataContent += appDC(
+    'Number of Stamps Earned',
+    textNumber(inputs, dataToFormat.nbEarnedStamps)
+  )
   dataContent += appDC('Last Stamp earned', dataToFormat.lastEarnedStamp)
 
   core.debug(`Stats to be displayed:\n${dataContent}`)
@@ -275,17 +296,29 @@ function displayStatsTextHtml(inputs, dataToFormat) {
   dataContent += appDChtml('Rank', dataToFormat.rank)
   dataContent += appDChtml('Agentblazer', agentblazerLine(inputs, dataToFormat))
   dataContent += appDChtml('Next rank', nextRankLine(inputs, dataToFormat))
-  dataContent += appDChtml('Badges', dataToFormat.nbBadges)
-  dataContent += appDChtml('Points', dataToFormat.points)
-  dataContent += appDChtml('Number of trails completed', dataToFormat.trails)
-  dataContent += appDChtml('Number of Certification', dataToFormat.nbCertifs)
+  dataContent += appDChtml('Badges', textNumber(inputs, dataToFormat.nbBadges))
+  dataContent += appDChtml('Points', textNumber(inputs, dataToFormat.points))
+  dataContent += appDChtml(
+    'Number of trails completed',
+    textNumber(inputs, dataToFormat.trails)
+  )
+  dataContent += appDChtml(
+    'Number of Certification',
+    textNumber(inputs, dataToFormat.nbCertifs)
+  )
   dataContent += appDChtml('Last Certification earned', dataToFormat.lastCertif)
-  dataContent += appDChtml('Number of Superbadges', dataToFormat.nbSuperBadges)
+  dataContent += appDChtml(
+    'Number of Superbadges',
+    textNumber(inputs, dataToFormat.nbSuperBadges)
+  )
   dataContent += appDChtml(
     'Last Superbadge earned',
     dataToFormat.lastSuperBadge
   )
-  dataContent += appDChtml('Number of Event Badges', dataToFormat.nbEventBadges)
+  dataContent += appDChtml(
+    'Number of Event Badges',
+    textNumber(inputs, dataToFormat.nbEventBadges)
+  )
   dataContent += appDChtml(
     'Last Event Badge earned',
     dataToFormat.lastEventBadge
@@ -296,7 +329,7 @@ function displayStatsTextHtml(inputs, dataToFormat) {
   )
   dataContent += appDChtml(
     'Number of Stamps Earned',
-    dataToFormat.nbEarnedStamps
+    textNumber(inputs, dataToFormat.nbEarnedStamps)
   )
   dataContent += appDChtml('Last Stamp earned', dataToFormat.lastEarnedStamp)
   dataContent += '</ul>'

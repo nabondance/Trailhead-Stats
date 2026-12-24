@@ -249,6 +249,20 @@ const SCENARIOS = [
     }
   },
   {
+    id: 'locale-de',
+    title: 'German numbers and dates',
+    profile: 'certifications',
+    theme: 'light',
+    inputs: { locale: 'de', 'show-certification-maintenance': 'visible' }
+  },
+  {
+    id: 'locale-compact',
+    title: 'Compact layout, US numbers',
+    profile: 'busy',
+    theme: 'light',
+    inputs: { locale: 'en-US', 'card-layout': 'compact' }
+  },
+  {
     id: 'glow-light',
     title: 'Icon glow, light',
     profile: 'climbing',

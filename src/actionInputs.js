@@ -5,6 +5,7 @@ import {
   validateSecretStringField,
   validateIntegerField,
   validateOptionalPositiveIntegerField,
+  validateOptionalLocaleField,
   validateStringInListField,
   validateHexadecimalField,
   validateBranchNameField,
@@ -63,6 +64,7 @@ class ActionInputs {
     this.displayFile = core.getInput('display-file', { required: false })
     this.displayType = core.getInput('display-type', { required: false })
     this.fileFormat = core.getInput('file-format', { required: false })
+    this.locale = core.getInput('locale', { required: false })
     this.cardPath = core.getInput('card-path', { required: false })
     this.showSkillNumber = core.getInput('show-skill-number', {
       required: false
@@ -166,6 +168,7 @@ class ActionInputs {
       this.validateDisplayFile()
       this.validateDisplayType()
       this.validateFileFormat()
+      this.validateLocale()
       this.validateCardPath()
       this.validateShowSkillNumber()
       this.validateShowSkillTheme()
@@ -255,6 +258,10 @@ class ActionInputs {
         }'. Allowed types are: ${allowedFormats.join(', ')}`
       )
     }
+  }
+
+  validateLocale() {
+    this.locale = validateOptionalLocaleField(this.locale, 'locale')
   }
 
   validateCardPath() {
