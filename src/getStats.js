@@ -90,6 +90,13 @@ function configureProxy(env = process.env) {
 
 let proxyConfigured = false
 
+// Before the first request, whichever it is.
+function ensureProxy() {
+  if (proxyConfigured) return
+  proxyConfigured = true
+  configureProxy()
+}
+
 // The GraphQL errors that must fail the request. The Agentblazer levels are the
 // only optional data: an error on them alone gives no level instead of failing
 // the run of every user, most of whom do not show it.
@@ -110,10 +117,7 @@ function requiredErrors(body) {
 // `signal` is optional: when it aborts, the request stops and rejects with its
 // reason, which is not retried.
 async function postGraphql(endpoint, query, variables, signal) {
-  if (!proxyConfigured) {
-    proxyConfigured = true
-    configureProxy()
-  }
+  ensureProxy()
   // One controller per request, aborted by the timeout or by `signal`. Linked
   // by hand: AbortSignal.any can lose its link to `signal` once garbage
   // collected, and then the request would not be cancelled.
@@ -557,6 +561,7 @@ async function fetchTrailblazerEarnedStampsInfo(trailheadUsername, signal) {
 export {
   retryConfig,
   configureProxy,
+  ensureProxy,
   fetchTrailblazerRankInfo,
   fetchTrailblazerBadgesInfo,
   fetchTrailblazerBadgeLists,

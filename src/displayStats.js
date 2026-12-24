@@ -95,7 +95,9 @@ function prepareData(
   thEventBadges,
   thCertifs,
   thSkills,
-  thEarnedStamps
+  thEarnedStamps,
+  // What does not come from the Trailhead profile, and may be missing.
+  { sfdxHardis = null } = {}
 ) {
   // Prepare dataToFormat
   const trailheadStats = thRank?.data?.profile?.trailheadStats
@@ -201,6 +203,7 @@ function prepareData(
     trails: trailheadStats?.completedTrailCount,
     agentblazer: currentAgentblazer(trailheadStats.learnerStatusLevels),
     nextRank: nextRankProgress(trailheadStats),
+    sfdxHardis,
     badgeDetails,
     nbBadges: trailheadStats?.earnedBadgesCount,
     lastBadge: badgeDetails[0]?.title,
@@ -238,6 +241,11 @@ function agentblazerLine(inputs, { agentblazer }) {
   return agentblazerLabel(agentblazer)
 }
 
+function sfdxHardisLine(inputs, { sfdxHardis }) {
+  if (inputs.showSfdxHardis !== 'visible' || !sfdxHardis) return undefined
+  return sfdxHardis.name
+}
+
 function nextRankLine(inputs, { nextRank }) {
   if (inputs.showNextRank !== 'visible' || !nextRank) return undefined
   return `${nextRank.title} (${nextRankRemaining(nextRank, inputs.locale)})`
@@ -254,6 +262,7 @@ function displayStatsTextMd(inputs, dataToFormat) {
   // Add info to the dataContent
   dataContent += appDC('Rank', dataToFormat.rank)
   dataContent += appDC('Agentblazer', agentblazerLine(inputs, dataToFormat))
+  dataContent += appDC('Training badge', sfdxHardisLine(inputs, dataToFormat))
   dataContent += appDC('Next rank', nextRankLine(inputs, dataToFormat))
   dataContent += appDC('Badges', textNumber(inputs, dataToFormat.nbBadges))
   dataContent += appDC('Points', textNumber(inputs, dataToFormat.points))
@@ -294,6 +303,10 @@ function displayStatsTextHtml(inputs, dataToFormat) {
   // Add info to the dataContent
   dataContent += appDChtml('Rank', dataToFormat.rank)
   dataContent += appDChtml('Agentblazer', agentblazerLine(inputs, dataToFormat))
+  dataContent += appDChtml(
+    'Training badge',
+    sfdxHardisLine(inputs, dataToFormat)
+  )
   dataContent += appDChtml('Next rank', nextRankLine(inputs, dataToFormat))
   dataContent += appDChtml('Badges', textNumber(inputs, dataToFormat.nbBadges))
   dataContent += appDChtml('Points', textNumber(inputs, dataToFormat.points))

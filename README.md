@@ -299,6 +299,7 @@ Theses inputs allows you to select what is displayed and how.
 | Input Name                       | Description                                           | Options                                       | Default   |
 | -------------------------------- | ----------------------------------------------------- | --------------------------------------------- | --------- |
 | `show-agentblazer`               | Display or hide the Agentblazer level.                | `hidden`, `visible`                           | `hidden`  |
+| `show-sfdx-hardis`               | Display or hide the sfdx-hardis training badge.       | `hidden`, `visible`                           | `hidden`  |
 | `show-next-rank`                 | Display or hide the next rank progress.               | `hidden`, `visible`                           | `hidden`  |
 | `show-skill`                     | Display or hide the skill bar.                        | `hidden`, `visible`                           | `visible` |
 | `show-skill-number`              | The max number of skills to display in the card.      | any number                                    | `5`       |
@@ -327,11 +328,16 @@ Theses inputs allows you to select what is displayed and how.
 | `show-event-badge`               | How to display the event badges.                      | `hidden`, `icon`, `table`, `detail`, `number` | `icon`    |
 | `show-stamp`                     | How to display the stamps.                            | `hidden`, `icon`, `table`, `detail`, `number` | `table`   |
 
-`show-agentblazer` and `show-next-rank` also add their line to the `text`
-display:
+`show-agentblazer`, `show-sfdx-hardis` and `show-next-rank` also add their line
+to the `text` display:
 
 - `show-agentblazer` shows the highest Agentblazer level earned in the current
   edition, with its medal on the card. Nothing is shown if none is earned yet.
+- `show-sfdx-hardis` shows the highest level earned in the
+  [sfdx-hardis training](https://sfdx-hardis-training.cloudity.com) of Cloudity,
+  with its badge on the card. It is a training, so it does not count as a
+  certification. It is read from the training site: without a badge, or if the
+  site does not answer, nothing is shown and the rest is updated as usual.
 - `show-next-rank` shows the points and badges still needed for the next rank,
   with a progress bar on the card. A rank needs both, so the bar follows the one
   that is the furthest behind. Nothing is shown at the top rank.
