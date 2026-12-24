@@ -17,8 +17,6 @@ const AWARD_PAGE_SIZE = 50
 const AWARD_PAGES_AT_ONCE = 6
 // 5,000 badges. Above it, the announced total is not trusted.
 const MAX_AWARD_PAGES = 100
-// The first read of a list, and two more when it moves meanwhile.
-const MAX_LIST_READS = 3
 
 // Every fetch fails closed: an error or an incomplete response is retried, then
 // thrown, so a broken card is never rendered or committed. Mutable so tests can
@@ -261,6 +259,9 @@ async function readPages(fetchPage, firstPage) {
   } while (pageInfo.hasNextPage)
   return { first, edges, pageInfo }
 }
+
+// The first read of a list, and two more when it moves meanwhile.
+const MAX_LIST_READS = 3
 
 // Every page of a list, read again from a new page 1 when the list moved.
 // `firstPage` is the first page, when it is already fetched.
