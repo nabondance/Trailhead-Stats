@@ -6,6 +6,7 @@ import { validateBranchNameField } from '../src/validators.js'
 import {
   PRESETS,
   USERNAME,
+  agentPrompt,
   groupOf,
   groupOfHeading,
   groupOptions,
@@ -30,6 +31,12 @@ import {
 } from './pictures.js'
 import { isUseful, summarize } from './wording.js'
 
+// What each tab gives to copy.
+const TABS = {
+  workflow: workflowYaml,
+  step: stepYaml,
+  prompt: agentPrompt
+}
 const MARKERS = '<!--TH_Stats:start-->\n<!--TH_Stats:end-->'
 // The page colors of GitHub, behind the card.
 const PAGE_COLORS = {
@@ -428,21 +435,22 @@ function start({ version, options, baseInputs, profiles, text }) {
 
   // Workflow
 
-  function yaml() {
-    const render = tab === 'workflow' ? workflowYaml : stepYaml
-    return render(options, values, version)
+  function tabText() {
+    return TABS[tab](options, values, version)
   }
 
   function showYaml() {
     $('yaml').firstElementChild.replaceChildren(
-      ...yaml().trimEnd().split('\n').flatMap(highlight)
+      ...(tab === 'prompt'
+        ? [tabText().trimEnd()]
+        : tabText().trimEnd().split('\n').flatMap(highlight))
     )
     $('display-file').textContent = values['display-file']
     $('markers').hidden = values['display-type'] === 'output'
   }
 
   function buildPublish() {
-    const tabs = [$('tab-workflow'), $('tab-step')]
+    const tabs = Object.keys(TABS).map(name => $(`tab-${name}`))
     const select = selected => {
       tab = selected.id.replace('tab-', '')
       for (const item of tabs) {
@@ -456,14 +464,20 @@ function start({ version, options, baseInputs, profiles, text }) {
       item.addEventListener('click', () => select(item))
       item.addEventListener('keydown', event => {
         if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
-        const other = tabs[1 - index]
+        const step = event.key === 'ArrowRight' ? 1 : -1
+        const other = tabs.at((index + step) % tabs.length)
         select(other)
         other.focus()
       })
     }
     const markers = $('markers').querySelector('pre code')
     markers.textContent = MARKERS
-    $('copy-yaml').addEventListener('click', () => copy(yaml(), $('yaml')))
+    $('copy-yaml').addEventListener('click', () => copy(tabText(), $('yaml')))
+    // The tab shows what was copied.
+    $('copy-prompt').addEventListener('click', () => {
+      select($('tab-prompt'))
+      copy(tabText(), $('yaml'))
+    })
     $('copy-markers').addEventListener('click', () => copy(MARKERS, markers))
     $('copy-link').addEventListener('click', () => {
       copy(new URL(pageUrl(), location.href).href)

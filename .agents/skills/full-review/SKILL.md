@@ -24,13 +24,15 @@ Read-only. The report goes to chat; nothing is written to the repo or GitHub.
 
 2. **Security side, only if the diff touches** `src/updateFile.js`,
    `src/actionInputs.js`, `src/validators.js`, `src/card/`,
-   `src/cardGenerator.js`, `src/cardCss.js`, `src/displayStats.js`,
-   `src/getStats.js`, `action.yml` or `.github/workflows/`: spawn the
-   `security-reviewer` agent in the same message. Its prompt gives the diff path
-   and the tree path, and says to review only the changes in that diff, to read
-   and cite files under the tree only (never the current checkout, which is
-   another branch), and to return at most 5 findings in the
-   `file:line — trigger → what goes wrong → fix` form. Otherwise skip it.
+   `src/cardGenerator.js`, `src/cardSvg.js`, `src/cardCss.js`,
+   `src/displayStats.js`, `src/getStats.js`, `src/optionalFetch.js`,
+   `src/mvpStatus.js`, `src/sfdxHardis.js`, `site/`, `action.yml` or
+   `.github/workflows/`: spawn the `security-reviewer` agent in the same
+   message. Its prompt gives the diff path and the tree path, and says to review
+   only the changes in that diff, to read and cite files under the tree only
+   (never the current checkout, which is another branch), and to return at most
+   5 findings in the `file:line — trigger → what goes wrong → fix` form.
+   Otherwise skip it.
 
 3. **Context side, in this session, while they run.** Read the diff file and the
    changed files in the tree. Do not read any agent output yet: the context
@@ -38,7 +40,8 @@ Read-only. The report goes to chat; nothing is written to the repo or GitHub.
 
    - Defects: wrong result, crash, data loss, a broken caller.
    - Project rules from `AGENTS.md`: frozen `dist/`, v3 scope, the Known
-     Pitfalls, and `action.yml`, `actionInputs.js` and README kept in sync.
+     Pitfalls, and `action.yml`, `actionInputs.js`, README, `docs/card.md` and
+     `docs/ai-setup.md` kept in sync.
    - User impact: a change to inputs, defaults, the `stats` output or rendered
      output must be intended, and any golden snapshot change explained.
    - Repo fit: an existing helper the change duplicates; a doc or `AGENTS.md`

@@ -16,11 +16,15 @@ token that can push to their repository. Read-only.
 
 - `src/updateFile.js`: shell commands, token handling, file paths
 - `src/actionInputs.js`, `src/validators.js`: untrusted workflow inputs
-- `src/card/`, `src/cardGenerator.js`, `src/cardCss.js`: API data and inputs
-  placed in HTML that Chromium renders with `--no-sandbox`
+- `src/card/`, `src/cardGenerator.js`, `src/cardCss.js`, `src/cardSvg.js`: API
+  data and inputs placed in HTML that Chromium renders with `--no-sandbox`, and
+  in an SVG file committed to the user's repository
 - `src/displayStats.js`: API data and inputs written as HTML or Markdown into
   the user's file
-- `src/getStats.js`: external API responses
+- `src/getStats.js`, `src/optionalFetch.js`, `src/mvpStatus.js`,
+  `src/sfdxHardis.js`: responses of external services
+- `site/`: the configurator, where the values of a shared link end up in the
+  page, in the card and in the workflow the user commits
 - `action.yml`, `.github/workflows/`: permissions, runtime, expressions
 
 ## Checklist

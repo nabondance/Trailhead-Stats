@@ -741,10 +741,18 @@ summary:hover > :first-child {
 }
 
 .publish h2 {
-  margin-bottom: 1.75rem;
+  margin-bottom: 0.75rem;
   font-size: 1.625rem;
   font-weight: 800;
   letter-spacing: -0.02em;
+}
+
+.assistant {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem 1rem;
+  align-items: center;
+  margin-bottom: 2rem;
 }
 
 .publish-columns {
@@ -829,6 +837,12 @@ summary:hover > :first-child {
 
 #yaml {
   padding: 1rem 1.125rem;
+}
+
+/* A prompt is a text to read, not code. */
+#yaml[aria-labelledby='tab-prompt'] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .yaml-key {
