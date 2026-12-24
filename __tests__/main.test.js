@@ -65,8 +65,11 @@ function expectNothingWritten() {
 // Cards are written into a throwaway workspace. The generateCard stub writes
 // a file where the real one would, so the copy step runs for real.
 const writeCard = async (_data, inputs, theme) => {
-  const file = path.join(inputs.cardPath, `TScard-${theme}.png`)
-  fs.writeFileSync(file, `${theme} png`)
+  const file = path.join(
+    inputs.cardPath,
+    `TScard-${theme}.${inputs.cardFormat}`
+  )
+  fs.writeFileSync(file, `${theme} card`)
   return file
 }
 
@@ -229,15 +232,19 @@ describe('run', () => {
     }
   )
 
-  it('commits only the two card images for a card', async () => {
-    setInputs({ 'display-type': 'card', 'card-path': 'images' })
+  it.each(['png', 'svg'])('commits only the two %s cards', async format => {
+    setInputs({
+      'display-type': 'card',
+      'card-path': 'images',
+      'card-format': format
+    })
 
     await main.run()
 
     expect(core.setFailed).not.toHaveBeenCalled()
     expect(updateFile.pushUpdatedFile).toHaveBeenCalledWith(
       'README.md',
-      ['images/TScard-light.png', 'images/TScard-dark.png'],
+      [`images/TScard-light.${format}`, `images/TScard-dark.${format}`],
       'gh-token',
       'Update Trailhead Stats in {file}'
     )

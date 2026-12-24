@@ -2,7 +2,9 @@ import * as core from '@actions/core'
 import puppeteer from 'puppeteer-core'
 import path from 'path'
 import crypto from 'crypto'
+import { writeFile } from 'fs/promises'
 import { resolveBrowserPath } from './browserPath.js'
+import { cardSvg, collectImages, svgHtml } from './cardSvg.js'
 import { generateHtmlContent } from './card/html.js'
 import { ART_STYLE_ID, artDrawer } from './card/backgrounds/index.js'
 
@@ -19,8 +21,8 @@ const IMAGE_HOSTS = [
 const IMAGE_HOST_SUFFIXES = ['.salesforce.com', '.force.com']
 
 // Where a card is written, and what gets committed.
-function cardFilePath(cardPath, styleTheme) {
-  return path.join(cardPath, `TScard-${styleTheme}.png`)
+function cardFilePath(cardPath, styleTheme, cardFormat = 'png') {
+  return path.join(cardPath, `TScard-${styleTheme}.${cardFormat}`)
 }
 
 function isAllowedImageUrl(imageUrl) {
@@ -71,8 +73,8 @@ async function restrictRequests(page) {
   })
 }
 
-function cardFiles(cardPath) {
-  return CARD_THEMES.map(theme => cardFilePath(cardPath, theme))
+function cardFiles(cardPath, cardFormat) {
+  return CARD_THEMES.map(theme => cardFilePath(cardPath, theme, cardFormat))
 }
 
 // Pixels per CSS pixel.
@@ -124,7 +126,11 @@ async function addArt(page, card, drawArt) {
 }
 
 async function generateCard(dataToFormat, inputs, styleTheme) {
-  const cardFullPath = cardFilePath(inputs.cardPath, styleTheme)
+  const cardFullPath = cardFilePath(
+    inputs.cardPath,
+    styleTheme,
+    inputs.cardFormat
+  )
   const htmlContent = generateHtmlContent(dataToFormat, inputs, styleTheme)
 
   // Debugs
@@ -135,24 +141,27 @@ async function generateCard(dataToFormat, inputs, styleTheme) {
   core.debug(htmlContent)
   core.debug('SHA-256 Hash:', hashHtml(htmlContent))
 
-  // Create the card as a PNG image
-  await createCardAsPng(
+  // Create the card as an image
+  await createCard(
     htmlContent,
     cardFullPath,
     artDrawer(dataToFormat, inputs, styleTheme),
-    inputs.cardResolution
+    inputs
   )
 
-  // Return the full path of the generated PNG file
+  // Return the full path of the generated file
   return cardFullPath
 }
 
-async function createCardAsPng(
+async function createCard(
   htmlContent,
   outputPath,
   drawArt,
-  cardResolution
+  { cardFormat, cardResolution }
 ) {
+  const isSvg = cardFormat === 'svg'
+  const cardHtml = isSvg ? svgHtml(htmlContent) : htmlContent
+
   // Debug
   core.debug('HTML content:', htmlContent)
   core.debug('Output path:', outputPath)
@@ -181,6 +190,7 @@ async function createCardAsPng(
     // The card needs no script, so none can run from its content
     await page.setJavaScriptEnabled(false)
     await restrictRequests(page)
+    const cardImages = isSvg ? collectImages(page) : undefined
 
     // Load the card and wait until every image request has settled, so the
     // screenshot never misses an icon. Big profiles fetch hundreds of icons
@@ -188,11 +198,11 @@ async function createCardAsPng(
     // shared runner, so allow longer and retry a timeout once on the same page.
     const contentOptions = { waitUntil: 'networkidle0', timeout: 90000 }
     try {
-      await page.setContent(htmlContent, contentOptions)
+      await page.setContent(cardHtml, contentOptions)
     } catch (error) {
       if (error?.name !== 'TimeoutError') throw error
       core.warning(`Card render timed out, retrying once: ${error.message}`)
-      await page.setContent(htmlContent, contentOptions)
+      await page.setContent(cardHtml, contentOptions)
     }
 
     // Set viewport size if needed
@@ -202,8 +212,16 @@ async function createCardAsPng(
     const cardSelector = '.card'
     const card = await page.$(cardSelector)
     if (!card) throw new Error(`${cardSelector} not found in the card HTML`)
-    await applyResolution(page, card, cardResolution)
+    // An SVG has no pixels, so no resolution.
+    if (!isSvg) await applyResolution(page, card, cardResolution)
     await addArt(page, card, drawArt)
+    if (isSvg) {
+      await writeFile(
+        outputPath,
+        await cardSvg(browser, card, await cardImages())
+      )
+      return
+    }
     // Scrolling into view waits on a page script, and scripts are disabled.
     // The page background is transparent and omitted, so the card's rounded
     // corners stay transparent in the PNG.

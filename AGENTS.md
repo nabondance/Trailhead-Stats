@@ -55,7 +55,8 @@ release PR.
 | `src/displayStats.js`  | Normalizes data, renders text and card                      |
 | `src/statsOutput.js`   | Shape of the public JSON `stats` output                     |
 | `src/card/`            | Card HTML, one module per section (`html.js`, `cardCss.js`) |
-| `src/cardGenerator.js` | Card PNG through Puppeteer                                  |
+| `src/cardGenerator.js` | Card PNG or SVG through Puppeteer                           |
+| `src/cardSvg.js`       | SVG file of a card, with its icons embedded                 |
 | `src/updateFile.js`    | Replaces the tagged block, commits and pushes               |
 | `site/`                | Configurator page, runs `src/card/` in the browser          |
 | `scripts/site/`        | Builds the page from `action.yml` and example profiles      |
@@ -74,6 +75,9 @@ release PR.
   are a line in the log, not a warning for every user.
 - `src/card/` and what it imports must also run in a browser: no Node module and
   no package. `card-browser-safe.test.js` checks it.
+- Safari misplaces an element with a position, filter, opacity, clip-path or
+  transform in a scaled SVG card, as on a phone. `src/cardSvg.js` takes them out
+  of the card, and the card previews fail if one is left.
 - Changing `action.yml` inputs means updating `actionInputs.js`, the README
   tables and `docs/ai-setup.md` too. `action-contract` checks them.
 - `__tests__/__snapshots__/golden.test.js.snap` is the v2 output baseline.

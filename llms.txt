@@ -1,7 +1,7 @@
 # Trailhead Stats
 
 > GitHub Action (`nabondance/trailhead-stats@v3`) that shows the stats of a
-> public Salesforce Trailhead profile, as text or as a light and dark PNG card,
+> public Salesforce Trailhead profile, as text or as a light and dark card (PNG or SVG),
 > in a file of a GitHub repository such as a profile README.
 
 To set the action up for a user, follow the setup guide. Ask the user for their

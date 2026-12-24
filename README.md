@@ -127,7 +127,8 @@ daily. It is also available as a file to copy:
 | `dark-style`         | Preference | The kind of dark theme. Options: `dimmed`, `dark`, `high-contrast`                                                      | `dimmed`                            |
 | `card-background`    | Preference | The background of both cards. Options: `theme`, `transparent`, `topographic`, `mountains`, `night-sky`. See Card theme. | `theme`                             |
 | `card-glow`          | Preference | A soft light behind the icons of both cards. Options: `hidden`, `visible`. See Card theme.                              | `hidden`                            |
-| `card-resolution`    | Preference | Pixel density of both cards. Options: `standard`, `high`, `xhigh`. See Card resolution.                                 | `high`                              |
+| `card-format`        | Preference | The file format of both cards. Options: `png`, `svg`. See SVG card.                                                     | `png`                               |
+| `card-resolution`    | Preference | Pixel density of both PNG cards. Options: `standard`, `high`, `xhigh`. See Card resolution.                             | `high`                              |
 | `card-layout`        | Preference | The layout of both cards. Options: `full`, `compact`. See Compact layout.                                               | `full`                              |
 | `card-style`         | Preference | The style of both cards. Options: `modern`, `classic`. See Card style.                                                  | `modern`                            |
 | `show-counter`       | Preference | The style of the counters in the header of both cards. Options: `hidden`, `pill`, `stat`, `label`. See Counters.        | `hidden`                            |
@@ -429,17 +430,17 @@ with:
 
 These inputs still change the compact card:
 
-| Input Name                                                             | Effect on the compact card                        |
-| ---------------------------------------------------------------------- | ------------------------------------------------- |
-| `dark-style`, `card-background`, `card-glow`, `card-resolution`        | Same as on the full card.                         |
-| `locale`                                                               | Same as on the full card.                         |
-| `card-style`                                                           | Changes the type only.                            |
-| `show-counter`, `show-counter-list`                                    | Counters replace the badges, points and trails.   |
-| `show-skill`                                                           | `hidden` removes the skills.                      |
-| `show-skill-theme`, `show-skill-custom-color-*`                        | Same as on the full card.                         |
-| `show-certification`                                                   | `hidden` removes the certifications.              |
-| `certification-expired`, `certification-retired`, `certification-sort` | Same as on the full card.                         |
-| `show-certification-limit`                                             | Max number of icons. Empty draws up to two lines. |
+| Input Name                                                                     | Effect on the compact card                        |
+| ------------------------------------------------------------------------------ | ------------------------------------------------- |
+| `dark-style`, `card-background`, `card-glow`, `card-format`, `card-resolution` | Same as on the full card.                         |
+| `locale`                                                                       | Same as on the full card.                         |
+| `card-style`                                                                   | Changes the type only.                            |
+| `show-counter`, `show-counter-list`                                            | Counters replace the badges, points and trails.   |
+| `show-skill`                                                                   | `hidden` removes the skills.                      |
+| `show-skill-theme`, `show-skill-custom-color-*`                                | Same as on the full card.                         |
+| `show-certification`                                                           | `hidden` removes the certifications.              |
+| `certification-expired`, `certification-retired`, `certification-sort`         | Same as on the full card.                         |
+| `show-certification-limit`                                                     | Max number of icons. Empty draws up to two lines. |
 
 - Every other `show-*` input is ignored, `show-skill-number` included. Any value
   of `show-certification` other than `hidden` gives the icons.
@@ -477,6 +478,37 @@ with:
   stops at 6000 px of card height and `xhigh` at 4000 px.
 - Above `standard`, the images are written as HTML tags with a width of 840 px,
   with `file-format: md` too.
+
+### SVG card
+
+Set `card-format: svg` to get both cards as SVG images. The texts are sharp at
+every size, and the file is less than half the weight of the default PNG:
+
+| Format                          | Weight of a long card | Weight of a compact card |
+| ------------------------------- | --------------------- | ------------------------ |
+| `svg`                           | 1.6 MB                | 110 KB                   |
+| `png`, `card-resolution: high`  | 3.4 MB                | 240 KB                   |
+| `png`, `card-resolution: xhigh` | 7.3 MB                | 390 KB                   |
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  display-type: 'card'
+  card-format: 'svg'
+```
+
+- The cards are named `TScard-light.svg` and `TScard-dark.svg`. The action
+  updates the links in your file, but it keeps the PNG cards that are already in
+  your repository: you can delete them.
+- `card-resolution` has no effect. The icons are embedded with twice as many
+  pixels as they are wide, enough for most screens.
+- The icons make the weight: a card with hundreds of them can reach 10 MB. The
+  `show-*-limit` inputs make it lighter.
+- With `card-style: classic`, the font is the one of the visitor, Arial or a
+  similar one, so a text can be a little wider or narrower. `card-style: modern`
+  embeds its font.
+- GitHub shows the card in a README and on the page of the file. The raw file,
+  opened alone in a browser, has no icons, because GitHub blocks them there.
 
 ### Counters
 

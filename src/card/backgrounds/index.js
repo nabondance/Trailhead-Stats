@@ -24,8 +24,9 @@ const HALO = [1, 2, 3, 5]
 // artDrawer gives.
 const ART_STYLE_ID = 'card-art'
 
-// Chromium captures nothing below, so a taller card needs no more art.
-const MAX_HEIGHT = 16384
+// Chromium captures nothing below, so a taller PNG needs no more art. An SVG is
+// not captured.
+const MAX_PNG_HEIGHT = 16384
 
 // Only emitted with a generative background, so the other cards keep the same
 // CSS.
@@ -48,8 +49,9 @@ function backgroundStyles(inputs) {
 function artDrawer(data, inputs, styleTheme) {
   const draw = STYLES.get(inputs.cardBackground)
   if (!draw) return undefined
+  const maxHeight = inputs.cardFormat === 'svg' ? Infinity : MAX_PNG_HEIGHT
   return height => {
-    const artHeight = Math.min(Math.ceil(height), MAX_HEIGHT)
+    const artHeight = Math.min(Math.ceil(height), maxHeight)
     const images = draw(backgroundArt(data, inputs, styleTheme, artHeight))
     return `.card { background-image: ${images.join(', ')}; background-repeat: no-repeat; }`
   }

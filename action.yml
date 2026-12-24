@@ -47,8 +47,12 @@ inputs:
     description: 'Light behind the icons of both cards: hidden|visible'
     required: false
     default: 'hidden'
+  card-format:
+    description: 'File format of both cards: png|svg'
+    required: false
+    default: 'png'
   card-resolution:
-    description: 'Pixel density of both cards: standard|high|xhigh'
+    description: 'Pixel density of both PNG cards: standard|high|xhigh'
     required: false
     default: 'high'
   card-layout:

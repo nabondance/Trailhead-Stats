@@ -338,6 +338,37 @@ const SCENARIOS = [
     theme: 'dark',
     inputs: { 'card-layout': 'compact', 'card-resolution': 'high' }
   },
+  {
+    id: 'svg-classic',
+    title: 'SVG card, classic style, every section as icons, light',
+    profile: 'full',
+    theme: 'light',
+    inputs: {
+      'card-format': 'svg',
+      'card-style': 'classic',
+      ...allSections('icon')
+    }
+  },
+  {
+    id: 'svg-modern',
+    title: 'SVG card, modern style on a generative background, dark',
+    profile: 'generative',
+    theme: 'dark',
+    inputs: { 'card-format': 'svg', 'card-background': 'mountains' }
+  },
+  {
+    id: 'svg-effects',
+    title: 'SVG card, glow, expired and retired dimmed, dark',
+    profile: 'full',
+    theme: 'dark',
+    inputs: {
+      'card-format': 'svg',
+      'card-glow': 'visible',
+      'show-certification': 'table',
+      'certification-expired': 'dimmed',
+      'certification-retired': 'dimmed'
+    }
+  },
   ...['light', 'dark'].map(theme => ({
     id: `classic-${theme}`,
     title: `Classic style, every section as details, ${theme}`,

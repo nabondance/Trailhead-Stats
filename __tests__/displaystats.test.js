@@ -18,8 +18,9 @@ vi.mock('../src/cardGenerator.js', async importOriginal => ({
 // Cards are written into a throwaway workspace. The generateCard stub writes
 // a file where the real one would, so the copy step runs for real.
 const writeCard = async (_data, inputs, theme) => {
-  const file = path.join(inputs.cardPath, `TScard-${theme}.png`)
-  fs.writeFileSync(file, `${theme} png`)
+  const format = inputs.cardFormat ?? 'png'
+  const file = path.join(inputs.cardPath, `TScard-${theme}.${format}`)
+  fs.writeFileSync(file, `${theme} ${format}`)
   return file
 }
 
@@ -331,6 +332,28 @@ describe('displayStats Function', () => {
       // A blank line then comes before the end tag, and closes the HTML.
       expect(result.endsWith('>\n')).toBe(cardResolution !== 'standard')
     }
+  })
+
+  it.each(['md', 'html'])('links the SVG cards in %s', async fileFormat => {
+    const result = await render(
+      {
+        ...mockInputs,
+        displayType: 'card',
+        fileFormat,
+        cardFormat: 'svg',
+        cardResolution: 'xhigh'
+      },
+      mockTrailheadRankData,
+      mockTrailheadBadgesData,
+      mockTrailheadSuperBadgesData,
+      mockTrailheadEventBadgesData,
+      mockTrailheadCertifsData,
+      mockTrailheadSkillsData,
+      mockTrailheadEarnedStampsData
+    )
+    expect(result).toContain('TScard-light.svg')
+    expect(result).toContain('TScard-dark.svg')
+    expect(result).not.toMatch(/\.png|width=/)
   })
 
   it('should throw when nothing is rendered', async () => {

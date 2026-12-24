@@ -110,7 +110,9 @@ async function run() {
         // Commit the display file and, for a card, only the two card images.
         pushUpdatedFile(
           inputs.displayFile,
-          inputs.displayType === 'card' ? cardFiles(inputs.cardPath) : [],
+          inputs.displayType === 'card'
+            ? cardFiles(inputs.cardPath, inputs.cardFormat)
+            : [],
           inputs.token,
           inputs.commitMessage
         )

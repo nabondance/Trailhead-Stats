@@ -54,7 +54,16 @@ const WORDING = [
   { match: /^card-style$/, label: 'Style' },
   { match: /^card-glow$/, label: 'Glow behind the icons' },
   {
+    match: /^card-format$/,
+    label: 'Image format',
+    // Both look the same.
+    picture: undefined,
+    help: 'SVG is sharp on every screen, and lighter than a sharp PNG.',
+    values: { png: 'PNG', svg: 'SVG' }
+  },
+  {
     match: /^card-resolution$/,
+    needs: { 'card-format': 'png' },
     label: 'Sharpness',
     // The small pictures would all look the same.
     picture: undefined,

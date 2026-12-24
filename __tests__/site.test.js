@@ -218,6 +218,19 @@ describe('options', () => {
     for (const { lead } of groups) if (lead) expect(option(lead)).toBeDefined()
   })
 
+  it('offers the sharpness of a PNG only', () => {
+    const look = groupOptions(options).find(({ id }) => id === 'card')
+    const offers = format =>
+      isUseful(
+        option('card-resolution'),
+        look,
+        withValues({ 'card-format': format })
+      )
+    expect(offers('png')).toBe(true)
+    expect(offers('svg')).toBe(false)
+    expect(valueLabel(option('card-format'), 'svg')).toBe('SVG')
+  })
+
   it('draws the choices about the look, except the sharpness', () => {
     const look = groupOptions(options).find(({ id }) => id === 'card')
     const drawn = look.options.filter(
