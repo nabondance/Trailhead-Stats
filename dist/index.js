@@ -72293,7 +72293,128 @@ function resolveBrowserPath(env = process.env, exists = isExecutableFile) {
 
 
 
+;// ./src/card/palette.js
+// Colors derived from the Trailhead rank. Rank titles come from the API, so
+// they are only ever a key here: a color is always one of these constants, or
+// computed from one.
+const RANK_COLORS = new Map([
+  // Basic ranks, from gold to deep rose.
+  ['Scout', '#F7C948'],
+  ['Hiker', '#F5A623'],
+  ['Explorer', '#F26B50'],
+  ['Adventurer', '#E84D30'],
+  ['Mountaineer', '#D93B4A'],
+  ['Expeditioner', '#C42E5C'],
+  // Rangers, from azure to magenta.
+  ['Ranger', '#2196E8'],
+  ['Double Star Ranger', '#3D6BDB'],
+  ['Triple Star Ranger', '#5347C4'],
+  ['Four Star Ranger', '#7142B8'],
+  ['Five Star Ranger', '#9234A8'],
+  ['All Star Ranger', '#B5278F']
+])
+const FALLBACK_COLOR = '#22C3B5'
+const RANKS = [...RANK_COLORS.keys()]
+
+// WCAG AA for normal text, with some margin for the rounding of the colors.
+const TEXT_CONTRAST = 4.6
+
+function rankColor(rank) {
+  return RANK_COLORS.get(rank) ?? FALLBACK_COLOR
+}
+
+function hexToRgb(hex) {
+  const value = parseInt(hex.slice(1), 16)
+  return [value >> 16, (value >> 8) & 255, value & 255]
+}
+
+function hexToHsl(hex) {
+  const [r, g, b] = hexToRgb(hex).map(channel => channel / 255)
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const range = max - min
+  const l = (max + min) / 2
+  if (range === 0) return [0, 0, l * 100]
+  const s = range / (1 - Math.abs(2 * l - 1))
+  let h
+  if (max === r) h = ((g - b) / range + 6) % 6
+  else if (max === g) h = (b - r) / range + 2
+  else h = (r - g) / range + 4
+  return [h * 60, s * 100, l * 100]
+}
+
+function hslToHex(h, s, l) {
+  const hue = ((h % 360) + 360) % 360
+  const light = l / 100
+  const spread = (s / 100) * Math.min(light, 1 - light)
+  const channel = n => {
+    const k = (n + hue / 30) % 12
+    const value = light - spread * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+    return Math.round(value * 255)
+      .toString(16)
+      .padStart(2, '0')
+  }
+  return `#${channel(0)}${channel(8)}${channel(4)}`
+}
+
+// WCAG relative luminance, from 0 (black) to 1 (white).
+function luminance(hex) {
+  const [r, g, b] = hexToRgb(hex).map(value => {
+    const channel = value / 255
+    return channel <= 0.04045
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+function contrast(hexA, hexB) {
+  const a = luminance(hexA)
+  const b = luminance(hexB)
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+}
+
+// The same hue and saturation, as light as `target` allows.
+function withLuminance(hex, target) {
+  const [h, s] = hexToHsl(hex)
+  let low = 0
+  let high = 100
+  for (let step = 0; step < 12; step++) {
+    const middle = (low + high) / 2
+    if (luminance(hslToHex(h, s, middle)) > target) high = middle
+    else low = middle
+  }
+  return hslToHex(h, s, low)
+}
+
+const withWhiteContrast = (hex, ratio) =>
+  withLuminance(hex, 1.05 / ratio - 0.05)
+
+// The skill bars carry white text. On the light card they start at the color of
+// the rank, darkened only when white is not readable on it. On the dark card
+// the darkest bar must still stand out, so the three steps are fixed.
+function rankSkillColors(rank, styleTheme) {
+  const color = rankColor(rank)
+  if (styleTheme === 'dark') {
+    return {
+      high: withWhiteContrast(color, TEXT_CONTRAST),
+      medium: withWhiteContrast(color, 6.8),
+      low: withWhiteContrast(color, 9.8)
+    }
+  }
+  const ratio = Math.max(contrast(color, '#FFFFFF'), TEXT_CONTRAST)
+  return {
+    high: ratio > TEXT_CONTRAST ? color : withWhiteContrast(color, ratio),
+    medium: withWhiteContrast(color, ratio * 1.55),
+    low: withWhiteContrast(color, ratio * 2.3)
+  }
+}
+
+
+
 ;// ./src/cardCss.js
+
+
 function generateCss(styleTheme, darkStyle, cardBackground = 'theme') {
   let colorBackground
   let colorText
@@ -72480,7 +72601,8 @@ function generateCss(styleTheme, darkStyle, cardBackground = 'theme') {
   return style
 }
 
-function getSkillColorMap(styleTheme, inputs) {
+// `rank` is only read by the `rank` theme.
+function getSkillColorMap(styleTheme, inputs, rank) {
   let skillColorsMap = new Map()
   // Take custom colors if they are defined
   if (
@@ -72493,12 +72615,16 @@ function getSkillColorMap(styleTheme, inputs) {
     skillColorsMap.set('low', inputs.showSkillCustomColorLow)
   } else {
     // Get the theme colors
-    skillColorsMap = getSkillThemeColors(styleTheme, inputs.showSkillTheme)
+    skillColorsMap = getSkillThemeColors(
+      styleTheme,
+      inputs.showSkillTheme,
+      rank
+    )
   }
   return skillColorsMap
 }
 
-function getSkillThemeColors(styleTheme, skillTheme) {
+function getSkillThemeColors(styleTheme, skillTheme, rank) {
   const skillColorsMap = new Map()
   switch (skillTheme) {
     case 'olympic':
@@ -72526,6 +72652,8 @@ function getSkillThemeColors(styleTheme, skillTheme) {
       skillColorsMap.set('medium', '#006d32')
       skillColorsMap.set('low', '#0e4429')
       break
+    case 'rank':
+      return new Map(Object.entries(rankSkillColors(rank, styleTheme)))
     default:
       switch (styleTheme) {
         case 'light':
@@ -72548,6 +72676,1031 @@ function getSkillBackgroundColor(points, thresholds, skillColorsMap) {
   if (points <= thresholds.threshold1) return `${skillColorsMap.get('low')}` // Low level color
   if (points <= thresholds.threshold2) return `${skillColorsMap.get('medium')}` // Medium level color
   return `${skillColorsMap.get('high')}` // High level color
+}
+
+
+
+;// ./src/card/backgrounds/random.js
+// Seeded randomness: the same seed always gives the same art. Ported from the
+// procedural banners of Trailhead-Banner.
+
+// cyrb128: four 32-bit hashes of a string.
+function hash(text) {
+  let h1 = 1779033703
+  let h2 = 3144134277
+  let h3 = 1013904242
+  let h4 = 2773480762
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i)
+    h1 = h2 ^ Math.imul(h1 ^ code, 597399067)
+    h2 = h3 ^ Math.imul(h2 ^ code, 2869860233)
+    h3 = h4 ^ Math.imul(h3 ^ code, 951274213)
+    h4 = h1 ^ Math.imul(h4 ^ code, 2716044179)
+  }
+  h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067)
+  h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233)
+  h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213)
+  h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179)
+  h1 ^= h2 ^ h3 ^ h4
+  h2 ^= h1
+  h3 ^= h1
+  h4 ^= h1
+  return [h1 >>> 0, h2 >>> 0, h3 >>> 0, h4 >>> 0]
+}
+
+// sfc32: a function that returns the next number, from 0 to 1 excluded.
+function seeded(seed) {
+  let [a, b, c, d] = hash(seed)
+  const next = () => {
+    const t = (((a + b) | 0) + d) | 0
+    d = (d + 1) | 0
+    a = b ^ (b >>> 9)
+    b = (c + (c << 3)) | 0
+    c = (c << 21) | (c >>> 11)
+    c = (c + t) | 0
+    return (t >>> 0) / 4294967296
+  }
+  for (let i = 0; i < 12; i++) next()
+  return next
+}
+
+const fade = t => t * t * t * (t * (t * 6 - 15) + 10)
+const lerp = (a, b, t) => a + (b - a) * t
+const wrap = (value, size) => ((value % size) + size) % size
+
+// Gradient noise over `columns` by `rows` cells, about -0.7 to 0.7. It repeats
+// beyond them, without a seam.
+function periodicNoise(random, columns, rows) {
+  const gradients = Array.from({ length: columns * rows }, () => {
+    const angle = random() * Math.PI * 2
+    return [Math.cos(angle), Math.sin(angle)]
+  })
+  const corner = (column, row, dx, dy) => {
+    const [gx, gy] =
+      gradients[wrap(row, rows) * columns + wrap(column, columns)]
+    return gx * dx + gy * dy
+  }
+  return (x, y) => {
+    const column = Math.floor(x)
+    const row = Math.floor(y)
+    const dx = x - column
+    const dy = y - row
+    const top = lerp(
+      corner(column, row, dx, dy),
+      corner(column + 1, row, dx - 1, dy),
+      fade(dx)
+    )
+    const bottom = lerp(
+      corner(column, row + 1, dx, dy - 1),
+      corner(column + 1, row + 1, dx - 1, dy - 1),
+      fade(dx)
+    )
+    return lerp(top, bottom, fade(dy))
+  }
+}
+
+
+
+;// ./src/card/backgrounds/art.js
+// What a style draws from. Trailhead values only get in as numbers, or as keys
+// to the constants below: no text of the API can reach the SVG.
+
+
+
+// The backgrounds of generateCss: the art is drawn over them.
+const BASE_COLORS = {
+  light: '#FFFFFF',
+  dimmed: '#202830',
+  dark: '#0E1117',
+  'high-contrast': '#02040A'
+}
+
+// The strongest tone of the art. Text at 4.5:1 allows down to 0.25 behind the
+// dark text of the light card, and up to 0.18 behind white text.
+const TONE_LUMINANCE = { light: 0.3, dark: 0.165 }
+
+// Visible on every card. Only used for thin lines and dots, which the halo of the
+// text covers.
+const FAMILY_LUMINANCE = 0.28
+
+const PRODUCT_COLORS = new Map([
+  ['Platform', '#1B96FF'],
+  ['Agentforce', '#3EE0C0'],
+  ['Data 360', '#FFC20E'],
+  ['Sales', '#45C65A'],
+  ['Service', '#7F6BFF'],
+  ['Marketing', '#FF6A3D'],
+  ['Commerce', '#9CEB5A'],
+  ['Experience', '#FF5D8F'],
+  ['Industries', '#8C9EFF'],
+  ['CRM Analytics', '#00D2FF'],
+  ['MuleSoft', '#F25C54'],
+  ['Slack', '#E36BFF'],
+  ['Tableau', '#F2A93B']
+])
+const OTHER_COLORS = [
+  '#FF5D2D',
+  '#45C65A',
+  '#B07CFF',
+  '#F38303',
+  '#FF538A',
+  '#0D9DDA',
+  '#E8E36B',
+  '#7AE582'
+]
+
+const clamp = (value, low, high) => Math.max(low, Math.min(high, value))
+const count = value => (value > 0 && Number.isFinite(value) ? value : 0)
+
+function familyColor(product) {
+  return (
+    PRODUCT_COLORS.get(product) ??
+    OTHER_COLORS[hash(String(product))[0] % OTHER_COLORS.length]
+  )
+}
+
+// One entry per product, the most held first, without the expired and retired
+// certifications.
+function certificationFamilies(certifications) {
+  const families = new Map()
+  for (const { product, status, expired } of certifications ?? []) {
+    if (expired || status === 'Expired' || status === 'Retired') continue
+    const name = product || 'Other'
+    families.set(name, (families.get(name) ?? 0) + 1)
+  }
+  return [...families]
+    .map(([name, held]) => ({ color: familyColor(name), count: held }))
+    .sort((a, b) => b.count - a.count)
+}
+
+function mix(from, to, share) {
+  const target = hexToRgb(to)
+  return `#${hexToRgb(from)
+    .map((value, index) =>
+      Math.round(value + (target[index] - value) * share)
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('')}`
+}
+
+// The families down the card, one every `minGap` to `maxGap` pixels: each has
+// its part of the height, `step` pixels from `y`. Their colors come back on a long
+// card, so that no part of it is left without any.
+function alongCard({ families, height }, minGap, maxGap) {
+  if (families.length === 0) return []
+  const most = Math.max(1, Math.floor(height / minGap))
+  const count = clamp(families.length, Math.ceil(height / maxGap), most)
+  const step = height / count
+  return Array.from({ length: count }, (_, index) => ({
+    ...families[index % families.length],
+    y: index * step,
+    step
+  }))
+}
+
+// `height` is the one of the card, in pixels.
+function backgroundArt(data, inputs, styleTheme, height) {
+  const isDark = styleTheme === 'dark'
+  const base = isDark ? BASE_COLORS[inputs.darkStyle] : BASE_COLORS.light
+  const target = TONE_LUMINANCE[isDark ? 'dark' : 'light']
+  const color = rankColor(data.rank)
+  const [hue, saturation] = hexToHsl(color)
+  // Yellow turns olive when it gets darker, so those ranks lean to orange.
+  const isYellow = hue > 30 && hue < 70
+  const shifted = shift => hue + (isYellow ? shift * 0.6 - 14 : shift)
+  const rankIndex = RANKS.indexOf(data.rank)
+  return {
+    isDark,
+    base,
+    height,
+    // 0 for a Scout to 1 for an All Star Ranger.
+    tier: rankIndex === -1 ? 0.5 : rankIndex / (RANKS.length - 1),
+    badges: count(data.nbBadges),
+    superbadges: count(data.nbSuperBadges),
+    trails: count(data.trails),
+    families: certificationFamilies(data.certificationsDetails).map(family => ({
+      ...family,
+      color: withLuminance(family.color, FAMILY_LUMINANCE)
+    })),
+    // The rank color, `shift` degrees away, blended into the card.
+    // `luminance` replaces the readable one, for small details that the halo of
+    // the text covers.
+    tone: (strength, shift = 0, luminance = target) =>
+      mix(
+        base,
+        withLuminance(hslToHex(shifted(shift), saturation, 50), luminance),
+        strength
+      ),
+    // One stream per feature, so a new badge does not move the mountains.
+    random: feature =>
+      seeded(
+        `${String(inputs.trailheadUsername).toLowerCase()}|${inputs.cardBackground}|${feature}`
+      )
+  }
+}
+
+
+
+;// ./src/card/backgrounds/svg.js
+
+
+// The width of every card. The height is only known once the card is laid out.
+const CARD_WIDTH = 840
+
+// An SVG as a CSS image. The markup only holds single quotes.
+function svgImage(content, height) {
+  const width = CARD_WIDTH
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}' viewBox='0 0 ${width} ${height}'>${content}</svg>`
+  const encoded = svg.replace(/[%#<>]/g, encodeURIComponent)
+  return `url("data:image/svg+xml,${encoded}")`
+}
+
+// A soft spot of color. CSS places it on the whole card, whatever its height.
+function wash(color, position, radius, opacity) {
+  const [r, g, b] = hexToRgb(color)
+  return `radial-gradient(circle ${radius}px at ${position}, rgba(${r},${g},${b},${opacity}), rgba(${r},${g},${b},0))`
+}
+
+// Path data with relative whole numbers, the shortest form. Rounding is done on
+// the absolute position, so the errors do not add up.
+function linePath(points) {
+  let [x, y] = points[0].map(Math.round)
+  let path = `M${x} ${y}l`
+  for (const point of points.slice(1)) {
+    const [nextX, nextY] = point.map(Math.round)
+    path += `${nextX - x} ${nextY - y} `
+    x = nextX
+    y = nextY
+  }
+  return path.trimEnd()
+}
+
+// A smooth line: each point bends the curve between the middles of its two
+// segments. `t` mirrors the previous control point, which lands on the next
+// point, so a curve costs two numbers. Each end is computed from the mirrored
+// position, so the rounding errors do not add up.
+function smoothPath(points, closed) {
+  const middle = (a, b) => [
+    Math.round((a[0] + b[0]) / 2),
+    Math.round((a[1] + b[1]) / 2)
+  ]
+  const start = closed
+    ? middle(points[points.length - 1], points[0])
+    : points[0].map(Math.round)
+  const bends = closed ? points : points.slice(1, -1)
+  if (bends.length === 0) return linePath(points)
+  const end = closed ? start : points[points.length - 1].map(Math.round)
+  let control = bends[0].map(Math.round)
+  let position = start
+  let path = `M${start.join(' ')}q${control[0] - start[0]} ${control[1] - start[1]} `
+  bends.forEach((_, index) => {
+    const next =
+      index === bends.length - 1 ? end : middle(control, bends[index + 1])
+    path += `${index === 1 ? 't' : ''}${next[0] - position[0]} ${next[1] - position[1]} `
+    control = [2 * next[0] - control[0], 2 * next[1] - control[1]]
+    position = next
+  })
+  return path.trimEnd() + (closed ? 'z' : '')
+}
+
+
+
+;// ./src/card/backgrounds/contours.js
+// Contour lines of a height map, joined into as few lines as possible.
+
+// Heights on a grid at least one cell larger than the card on each side, so the
+// lines run past its edges.
+function heightGrid(height, cell, { width, height: cardHeight }) {
+  const columns = Math.ceil(width / cell) + 2
+  const rows = Math.ceil(cardHeight / cell) + 2
+  const values = new Float64Array((columns + 1) * (rows + 1))
+  for (let row = 0; row <= rows; row++) {
+    for (let column = 0; column <= columns; column++) {
+      values[row * (columns + 1) + column] = height(
+        (column - 1) * cell,
+        (row - 1) * cell
+      )
+    }
+  }
+  return {
+    cell,
+    columns,
+    rows,
+    at: (column, row) => values[row * (columns + 1) + column]
+  }
+}
+
+// Marching squares: every crossing of a grid edge, with the crossings it is
+// joined to through the cells on both sides.
+function crossings({ cell, columns, rows, at }, level) {
+  const nodes = new Map()
+  const node = (key, column, row, dx, dy) => {
+    if (!nodes.has(key)) {
+      const point = [(column - 1 + dx) * cell, (row - 1 + dy) * cell]
+      nodes.set(key, { point, links: [], used: false })
+    }
+    return nodes.get(key)
+  }
+  const key = (column, row, vertical) =>
+    (row * (columns + 1) + column) * 2 + vertical
+  // Crossing of the edge from (column, row) to the right, or down.
+  const across = (column, row) => {
+    const from = at(column, row)
+    const to = at(column + 1, row)
+    if (from < level === to < level) return []
+    const share = (level - from) / (to - from)
+    return [node(key(column, row, 0), column, row, share, 0)]
+  }
+  const down = (column, row) => {
+    const from = at(column, row)
+    const to = at(column, row + 1)
+    if (from < level === to < level) return []
+    const share = (level - from) / (to - from)
+    return [node(key(column, row, 1), column, row, 0, share)]
+  }
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
+      const found = [
+        ...across(column, row),
+        ...down(column + 1, row),
+        ...across(column, row + 1),
+        ...down(column, row)
+      ]
+      for (let i = 0; i < found.length; i += 2) {
+        found[i].links.push(found[i + 1])
+        found[i + 1].links.push(found[i])
+      }
+    }
+  }
+  return [...nodes.values()]
+}
+
+// The lines at one level: `{ points, closed }`.
+function contourLines(grid, level) {
+  const nodes = crossings(grid, level)
+  const lines = []
+  const follow = start => {
+    const points = []
+    let current = start
+    while (current) {
+      current.used = true
+      points.push(current.point)
+      current = current.links.find(next => !next.used)
+    }
+    return points
+  }
+  // Open lines first, from one of their ends.
+  for (const node of nodes) {
+    if (!node.used && node.links.length === 1) {
+      lines.push({ points: follow(node), closed: false })
+    }
+  }
+  for (const node of nodes) {
+    if (!node.used) lines.push({ points: follow(node), closed: true })
+  }
+  return lines
+}
+
+// Drops the points closer than `gap` to the previous one, to keep paths short.
+function thinned(points, gap) {
+  const kept = [points[0]]
+  for (const point of points.slice(1, -1)) {
+    const [x, y] = kept[kept.length - 1]
+    if (Math.hypot(point[0] - x, point[1] - y) >= gap) kept.push(point)
+  }
+  return [...kept, points[points.length - 1]]
+}
+
+
+
+;// ./src/card/backgrounds/topographic.js
+// A topographic map. Badges add contour lines, superbadges are summits, trails
+// are dashed paths between summits, and each certification family lights up the
+// lines around one spot in its color.
+
+
+
+
+
+const CELL = 14
+// Contour paths are drawn at twice the size: whole numbers are then half
+// pixels, precise enough for thin lines.
+const SCALE = 2
+
+function terrain(random, height) {
+  const octaves = [
+    { cells: 4, weight: 1 },
+    { cells: 8, weight: 0.24 },
+    { cells: 18, weight: 0.04 }
+  ].map(({ cells, weight }) => {
+    const size = CARD_WIDTH / cells
+    return {
+      weight,
+      size,
+      offset: random(),
+      noise: periodicNoise(random, cells + 2, Math.ceil(height / size) + 2)
+    }
+  })
+  return (x, y) =>
+    octaves.reduce(
+      (sum, { weight, size, offset, noise }) =>
+        sum + weight * noise(x / size + offset, y / size + offset),
+      0
+    )
+}
+
+// The highest points first, at least `gap` apart and away from the edges.
+function summits(grid, gap = 90) {
+  const margin = Math.ceil(30 / grid.cell) + 1
+  const found = []
+  for (let row = margin; row <= grid.rows - margin; row++) {
+    for (let column = margin; column <= grid.columns - margin; column++) {
+      const value = grid.at(column, row)
+      const isTop = [-1, 0, 1].every(dy =>
+        [-1, 0, 1].every(dx => grid.at(column + dx, row + dy) <= value)
+      )
+      if (isTop && value > 0.1) {
+        found.push({
+          x: (column - 1) * grid.cell,
+          y: (row - 1) * grid.cell,
+          value
+        })
+      }
+    }
+  }
+  found.sort((a, b) => b.value - a.value)
+  return found.filter((summit, index) =>
+    found
+      .slice(0, index)
+      .every(other => Math.hypot(other.x - summit.x, other.y - summit.y) > gap)
+  )
+}
+
+// Dashed paths from summit to summit, each to the nearest one not visited yet,
+// from the top of the card.
+function trailPaths(peaks, count, random) {
+  const rest = [...peaks].sort((a, b) => a.y - b.y)
+  const paths = []
+  let from = rest.shift()
+  while (from && rest.length > 0 && paths.length < count) {
+    const distance = to => Math.hypot(to.x - from.x, to.y - from.y)
+    rest.sort((a, b) => distance(a) - distance(b))
+    const to = rest.shift()
+    const [dx, dy] = [to.x - from.x, to.y - from.y]
+    const bend = (random() < 0.5 ? -1 : 1) * (0.15 + random() * 0.2)
+    // An S curve: the two control points are on opposite sides.
+    const point = (share, side) =>
+      `${Math.round(from.x + dx * share - dy * bend * side)} ${Math.round(from.y + dy * share + dx * bend * side)}`
+    paths.push(
+      `M${from.x} ${from.y}C${point(0.35, 1)} ${point(0.65, -1)} ${to.x} ${to.y}`
+    )
+    from = to
+  }
+  return paths.join('')
+}
+
+// The spots of the certification families, on the right first: the text of the
+// card starts on the left.
+function familySpots(art) {
+  const random = art.random('families')
+  return alongCard(art, 110, 560).map(({ color, count, y, step }, index) => ({
+    color,
+    x: CARD_WIDTH * (index % 2 ? 0.1 + random() * 0.3 : 0.65 + random() * 0.25),
+    y: y + step * (0.3 + random() * 0.4),
+    radius: 130 + 45 * Math.sqrt(Math.min(count, 12))
+  }))
+}
+
+function topographic(art) {
+  const grid = heightGrid(terrain(art.random('terrain'), art.height), CELL, {
+    width: CARD_WIDTH,
+    height: art.height
+  })
+  const count = Math.round(clamp(6 + Math.sqrt(art.badges) / 2.2, 6, 20))
+  const levels = Array.from({ length: count }, (_, index) => {
+    const share = (index + 0.5) / count
+    const lines = contourLines(grid, -0.62 + 1.24 * share).map(
+      ({ points, closed }) => ({
+        points: thinned(points, CELL).map(([x, y]) => [x * SCALE, y * SCALE]),
+        closed
+      })
+    )
+    return { index, share, lines }
+  }).filter(level => level.lines.length > 0)
+
+  const defs = levels.map(
+    ({ index, lines }) =>
+      `<path id='l${index}' d='${lines.map(line => smoothPath(line.points, line.closed)).join('')}'/>`
+  )
+  const all = levels.map(({ index }) => `<use href='#l${index}'/>`).join('')
+  const contours = levels.map(({ index, share }) => {
+    const isMain = index % 4 === 1
+    return `<use href='#l${index}' stroke='${art.tone(isMain ? 0.6 : 0.3, share * 50 - 25)}' stroke-width='${isMain ? 3 : 1.8}'/>`
+  })
+
+  const lights = familySpots(art).map(({ color, x, y, radius }, index) => {
+    const at = [x, y, radius].map(value => Math.round(value * SCALE))
+    defs.push(
+      `<radialGradient id='f${index}' gradientUnits='userSpaceOnUse' cx='${at[0]}' cy='${at[1]}' r='${at[2]}'><stop stop-color='${color}'/><stop offset='.45' stop-color='${color}' stop-opacity='.75'/><stop offset='1' stop-color='${color}' stop-opacity='0'/></radialGradient>`
+    )
+    return `<g stroke='url(#f${index})' stroke-width='3.4'>${all}</g>`
+  })
+
+  const peaks = summits(grid)
+  const conquered = peaks.slice(0, art.superbadges)
+  const trails = trailPaths(
+    peaks,
+    Math.ceil(art.trails / 12),
+    art.random('trails')
+  )
+  const marks = conquered.map(({ x, y }) => `M${x} ${y - 8}l7 12h-14z`).join('')
+
+  return [
+    svgImage(
+      `<defs>${defs.join('')}</defs><g fill='none' transform='scale(${1 / SCALE})'>${contours.join('')}${lights.join('')}</g>` +
+        `<path d='${trails}' fill='none' stroke='${art.tone(0.85, 20)}' stroke-width='2' stroke-linecap='round' stroke-dasharray='6 7'/>` +
+        `<path d='${marks}' fill='${art.tone(1)}' stroke='${art.base}' stroke-width='2' paint-order='stroke' stroke-linejoin='round'/>`,
+      art.height
+    ),
+    wash(art.tone(1, 10), '100% 0', 620, art.isDark ? 0.3 : 0.16),
+    wash(art.tone(1, -20), '0 55%', 560, art.isDark ? 0.22 : 0.12),
+    wash(art.tone(1, 18), '100% 100%', 620, art.isDark ? 0.25 : 0.14)
+  ]
+}
+
+
+
+;// ./src/card/backgrounds/mountains.js
+// Mountain ridges in the mist, one behind the other down the card. Trails add
+// ridges, the rank makes them higher, badges are the trees, and each
+// certification family lights up a crest. Superbadges change nothing here.
+
+
+
+
+const STEP = 7
+
+// The crest of one ridge, as [x, y] around y = 0.
+function crestLine(random, height) {
+  const octaves = [3, 7, 17, 41].map((cells, index) => ({
+    weight: 0.42 ** index,
+    size: CARD_WIDTH / cells,
+    offset: random(),
+    noise: periodicNoise(random, cells, 1)
+  }))
+  const points = []
+  for (let x = -STEP; x <= CARD_WIDTH + STEP; x += STEP) {
+    const value = octaves.reduce(
+      (sum, { weight, size, offset, noise }) =>
+        sum + weight * (0.5 - 2 * Math.abs(noise(x / size + offset, offset))),
+      0
+    )
+    points.push([x, -value * height])
+  }
+  return points
+}
+
+// Firs on the crest, in groups, as points to insert in its line.
+function withTrees(crest, count, random) {
+  const trees = new Map()
+  for (let tries = 0; trees.size < count && tries < count * 2; tries++) {
+    const first = 1 + Math.floor(random() * (crest.length - 2))
+    const group = 3 + Math.floor(random() * 7)
+    for (let i = 0; i < group && trees.size < count; i++) {
+      const index = first + i
+      const isGap = random() < 0.25
+      if (index < crest.length - 1 && !isGap) {
+        trees.set(index, 6 + random() * 9)
+      }
+    }
+  }
+  return crest.flatMap(([x, y], index) => {
+    const size = trees.get(index)
+    return size
+      ? [
+          [x - 3, y + 1],
+          [x, y - size],
+          [x + 3, y + 1]
+        ]
+      : [[x, y]]
+  })
+}
+
+// The middle of each crest, from the first one below the title to the last one
+// just above the bottom of the card.
+function crestHeights(cardHeight, gap) {
+  const first = Math.min(190, cardHeight * 0.42)
+  const room = cardHeight - 40 - first
+  const steps = Math.max(1, Math.round(room / gap))
+  return Array.from({ length: steps + 1 }, (_, index) =>
+    Math.round(first + (room * index) / steps)
+  )
+}
+
+function mountains(art) {
+  const gap = 1680 / clamp(4 + art.trails / 20, 4, 8)
+  const crests = crestHeights(art.height, gap)
+  const count = crests.length
+  const height = 70 + art.tier * 70
+  const treesPerRidge = Math.round((Math.min(art.badges, 800) * gap) / 4200)
+  // Long enough to end behind the next ridge.
+  const depth = Math.round(crests[1] - crests[0] + height * 1.6)
+
+  const ridges = crests.map((y, index) => ({
+    y,
+    crest: crestLine(art.random(`ridge ${index}`), height)
+  }))
+  const outlines = ridges.map(({ crest }, index) =>
+    withTrees(crest, treesPerRidge, art.random(`trees ${index}`))
+  )
+
+  const strength = art.isDark ? 0.62 : 0.46
+  const defs = [-7, 7].map(
+    (shift, tint) =>
+      `<linearGradient id='m${tint}' gradientUnits='userSpaceOnUse' x2='0' y1='${-Math.round(height * 0.8)}' y2='${depth}'><stop stop-color='${art.tone(strength, shift)}'/><stop offset='.3' stop-color='${art.tone(strength * 0.45, shift)}'/><stop offset='.7' stop-color='${art.tone(strength * 0.1, shift)}'/><stop offset='1' stop-color='${art.base}'/></linearGradient>`
+  )
+  const shapes = outlines.map(
+    (outline, index) =>
+      `<path id='r${index}' fill='url(#m${index % 2})' d='${linePath(outline)}V${depth}H-${STEP}z'/>`
+  )
+
+  // The lit part of a crest fades out at both ends.
+  const families = alongCard(
+    art,
+    art.height / (count * 2),
+    art.height / (count / 2)
+  )
+  const lights = families.map((family, index) => {
+    const ridge =
+      families.length > count
+        ? index % count
+        : Math.floor((index * count) / families.length)
+    const { crest } = ridges[ridge]
+    const share = clamp(0.24 + 0.06 * Math.sqrt(family.count), 0.3, 0.46)
+    const random = art.random(`family ${index}`)
+    // On the right first, then on the left when the crests are all taken.
+    const start = (index < count ? 0.5 : 0) + random() * (0.5 - share)
+    const points = crest.slice(
+      Math.floor(start * crest.length),
+      Math.ceil((start + share) * crest.length)
+    )
+    defs.push(
+      `<linearGradient id='f${index}'><stop stop-color='${family.color}' stop-opacity='0'/><stop offset='.5' stop-color='${family.color}'/><stop offset='1' stop-color='${family.color}' stop-opacity='0'/></linearGradient>`
+    )
+    return {
+      ridge,
+      svg: `<g fill='none' stroke='url(#f${index})' stroke-width='2.5' stroke-linejoin='round'><path id='g${index}' d='${linePath(points)}'/><use href='#g${index}' stroke-width='9' opacity='.25'/></g>`
+    }
+  })
+
+  const place = index => {
+    const lit = lights.filter(light => light.ridge === index)
+    return `<g transform='translate(0 ${ridges[index].y})'><use href='#r${index}'/>${lit.map(light => light.svg).join('')}</g>`
+  }
+
+  return [
+    ...sun(art),
+    svgImage(
+      `<defs>${defs.join('')}${shapes.join('')}</defs>${ridges.map((_, index) => place(index)).join('')}`,
+      art.height
+    )
+  ]
+}
+
+// In the corner that the header leaves free, on every card width: a white sun
+// on the light card, a pale moon on the dark one.
+function sun(art) {
+  const random = art.random('sun')
+  const position = `calc(100% - ${Math.round(70 + random() * 90)}px) ${Math.round(58 + random() * 20)}px`
+  const disc = art.isDark ? art.tone(0.85, 0, 0.7) : art.base
+  return [
+    `radial-gradient(circle 32px at ${position}, ${disc} 29px, transparent 31px)`,
+    wash(art.tone(1, 8), position, 260, art.isDark ? 0.6 : 0.5)
+  ]
+}
+
+
+
+;// ./src/card/backgrounds/nightSky.js
+// The night sky on the dark card, a printed star chart on the light one. Badges
+// are the stars along a milky way, superbadges the brightest ones, trails are
+// shooting stars, and each certification family is a constellation in its color.
+
+
+
+const CLOUD_HUES = [0, 14, -14]
+// The milky way and the lines of the chart wind once over this height.
+const WAVE = 1680
+
+// Dots of one size and one color, as zero-length lines with round caps.
+const dots = (points, size, color, opacity = 1) =>
+  points.length === 0
+    ? ''
+    : `<path d='${points.map(([x, y]) => `M${Math.round(x)} ${Math.round(y)}h0`).join('')}' stroke='${color}' stroke-width='${size}' opacity='${opacity}'/>`
+
+const gauss = random =>
+  Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
+
+// The middle of the milky way, at each height.
+function milkyWay(random) {
+  const phase = random() * Math.PI * 2
+  const lean = random() < 0.5 ? -1 : 1
+  return y => {
+    const turn = (y / WAVE) * Math.PI * 2
+    return (
+      CARD_WIDTH *
+      (0.58 +
+        0.2 * lean * Math.sin(turn + phase) +
+        0.04 * Math.sin(3 * turn + phase))
+    )
+  }
+}
+
+function starField(art, bandX) {
+  const random = art.random('stars')
+  const density = clamp(80 + art.badges * 0.7, 80, 780) / 1680
+  const count = Math.round(density * art.height)
+  return Array.from({ length: count }, () => {
+    const y = random() * art.height
+    const inBand = random() < 0.55
+    const x = inBand ? bandX(y) + gauss(random) * 85 : random() * CARD_WIDTH
+    return { x, y, size: random() ** 3 }
+  })
+}
+
+// A few points around a center, joined by their shortest tree.
+function constellation(center, count, height, random) {
+  const stars = [center]
+  for (let tries = 0; stars.length < count && tries < 200; tries++) {
+    const from = stars[Math.floor(random() ** 0.5 * stars.length)]
+    const angle = random() * Math.PI * 2
+    const reach = 45 + random() * 40
+    const star = [
+      clamp(from[0] + Math.cos(angle) * reach, 25, CARD_WIDTH - 25),
+      clamp(from[1] + Math.sin(angle) * reach, 25, height - 25)
+    ]
+    if (stars.every(([x, y]) => Math.hypot(x - star[0], y - star[1]) > 38)) {
+      stars.push(star)
+    }
+  }
+  const lines = []
+  const rest = stars.slice(1)
+  const joined = [stars[0]]
+  while (rest.length > 0) {
+    let best
+    for (const from of joined) {
+      for (const to of rest) {
+        const distance = Math.hypot(from[0] - to[0], from[1] - to[1])
+        if (!best || distance < best.distance) best = { from, to, distance }
+      }
+    }
+    lines.push([best.from, best.to])
+    joined.push(best.to)
+    rest.splice(rest.indexOf(best.to), 1)
+  }
+  return { stars, lines }
+}
+
+// A star with four thin rays.
+function sparkle(x, y, size) {
+  const ray = Math.round(size)
+  return `M${Math.round(x)} ${Math.round(y - size)}q1 ${ray - 1} ${ray} ${ray}q${1 - ray} 1 ${-ray} ${ray}q-1 ${1 - ray} ${-ray} ${-ray}q${ray - 1} -1 ${ray} ${-ray}z`
+}
+
+// The curved coordinate lines of a star chart.
+function chartGrid(random, height, color) {
+  const phase = random() * Math.PI * 2
+  const step = 70
+  const line = (length, wave, point) => {
+    const points = []
+    for (let at = -step; at <= length + step; at += step) {
+      const turn = (at / wave) * Math.PI * 2
+      points.push(point(at, 38 * Math.sin(turn + phase)))
+    }
+    return smoothPath(points, false)
+  }
+  const across = Array.from({ length: Math.ceil(height / 210) }, (_, index) =>
+    line(CARD_WIDTH, CARD_WIDTH, (x, shift) => [x, 105 + index * 210 + shift])
+  )
+  const down = Array.from({ length: 4 }, (_, index) =>
+    line(height, WAVE, (y, shift) => [105 + index * 210 + shift, y])
+  )
+  return `<path d='${across.join('')}${down.join('')}' stroke='${color}' stroke-width='1' stroke-dasharray='1 5'/>`
+}
+
+function nightSky(art) {
+  // The halo of the text covers the stars behind it, so they can be as bright as
+  // the text, or as dark as ink on the chart.
+  const ink = art.isDark ? '#FFFFFF' : art.tone(1, 0, 0.07)
+  const bandX = milkyWay(art.random('milky way'))
+  const defs = []
+
+  const dust = art.random('dust')
+  const cloudCount = Math.ceil(art.height / 76)
+  const clouds = Array.from({ length: cloudCount }, (_, index) => {
+    const y = ((index + dust() * 0.6) / cloudCount) * art.height
+    const x = bandX(y) + gauss(dust) * 35
+    const radius = Math.round(150 + dust() * 90)
+    return `<circle cx='${Math.round(x)}' cy='${Math.round(y)}' r='${radius}' fill='url(#n${index % CLOUD_HUES.length})'/>`
+  })
+  const cloudOpacity = art.isDark ? 0.27 : 0.15
+  CLOUD_HUES.forEach((shift, index) => {
+    const color = art.tone(1, shift)
+    defs.push(
+      `<radialGradient id='n${index}'><stop stop-color='${color}' stop-opacity='${cloudOpacity}'/><stop offset='.5' stop-color='${color}' stop-opacity='${cloudOpacity * 0.4}'/><stop offset='1' stop-color='${color}' stop-opacity='0'/></radialGradient>`
+    )
+  })
+
+  const stars = starField(art, bandX)
+  const sized = (from, to) =>
+    stars
+      .filter(({ size }) => size >= from && size < to)
+      .map(({ x, y }) => [x, y])
+  const field = [
+    chartGrid(
+      art.random('grid'),
+      art.height,
+      art.tone(art.isDark ? 0.35 : 0.9)
+    ),
+    dots(sized(0, 0.15), 1.3, ink, art.isDark ? 0.45 : 0.6),
+    dots(sized(0.15, 0.5), 2, ink, art.isDark ? 0.65 : 0.75),
+    dots(sized(0.5, 0.8), 2.8, ink, art.isDark ? 0.85 : 0.9),
+    dots(sized(0.8, 1), 9, ink, 0.14),
+    dots(sized(0.8, 1), 3.6, ink)
+  ]
+
+  const figures = alongCard(art, 130, 480).map((family, index) => {
+    const { color, count, y, step } = family
+    const random = art.random(`family ${index}`)
+    const share = index % 2 ? 0.12 + random() * 0.25 : 0.68 + random() * 0.2
+    const { stars, lines } = constellation(
+      [CARD_WIDTH * share, y + step * (0.35 + random() * 0.3)],
+      Math.round(clamp(3 + count, 4, 10)),
+      art.height,
+      random
+    )
+    const path = lines
+      .map(line => line.map(point => point.map(Math.round).join(' ')))
+      .map(([from, to]) => `M${from}L${to}`)
+      .join('')
+    return (
+      `<path d='${path}' stroke='${color}' stroke-width='2'/>` +
+      dots(stars, 15, color, 0.25) +
+      dots(stars, 7, color) +
+      dots(stars, 3, art.isDark ? ink : art.base)
+    )
+  })
+
+  const bright = art.random('superbadges')
+  const superbadges = Math.min(art.superbadges, 40, Math.ceil(art.height / 25))
+  const sparkles = Array.from({ length: superbadges }, (_, index) => {
+    const y = ((index + bright()) / superbadges) * (art.height - 60) + 30
+    const x = 30 + bright() * (CARD_WIDTH - 60)
+    return { x, y, size: 9 + bright() * 7 }
+  })
+  const glints =
+    sparkles.length === 0
+      ? ''
+      : dots(
+          sparkles.map(({ x, y }) => [x, y]),
+          22,
+          ink,
+          0.1
+        ) +
+        `<path stroke='none' fill='${ink}' d='${sparkles.map(({ x, y, size }) => sparkle(x, y, size)).join('')}'/>`
+
+  const falling = art.random('trails')
+  const meteorCount = Math.min(
+    Math.ceil(art.trails / 15),
+    Math.ceil(art.height / 210)
+  )
+  const meteors = Array.from({ length: meteorCount }, (_, index) => {
+    const x = Math.round(160 + falling() * (CARD_WIDTH - 200))
+    const y = Math.round(
+      40 + ((index + falling() * 0.6) / meteorCount) * (art.height - 40)
+    )
+    const length = Math.round(70 + falling() * 70)
+    return `<path d='M${x} ${y}l${-length} ${-Math.round(length * 0.42)}' stroke='url(#s)' stroke-width='2'/>`
+  })
+  defs.push(
+    `<linearGradient id='s'><stop stop-color='${ink}' stop-opacity='0'/><stop offset='1' stop-color='${ink}'/></linearGradient>`
+  )
+
+  return [
+    svgImage(
+      `<defs>${defs.join('')}</defs>${clouds.join('')}<g fill='none' stroke-linecap='round'>${field.join('')}${meteors.join('')}${figures.join('')}${glints}</g>`,
+      art.height
+    ),
+    wash(art.tone(1, 0), '100% 0', 700, art.isDark ? 0.22 : 0.1)
+  ]
+}
+
+
+
+;// ./src/card/backgrounds/index.js
+// The generative values of `card-background`. A style is a function that gets
+// the art of the profile and returns CSS background layers, the first on top.
+
+
+
+
+
+const STYLES = new Map([
+  ['topographic', topographic],
+  ['mountains', mountains],
+  ['night-sky', nightSky]
+])
+const GENERATIVE_BACKGROUNDS = [...STYLES.keys()]
+
+// Text sits on the art, so it gets a halo in the card color, like the labels of
+// a map. The skill bars and the detail blocks have their own background.
+const HALO = [1, 2, 3, 5]
+  .map(blur => `0 0 ${blur}px var(--color-background)`)
+  .join(', ')
+
+// The art is drawn at the size of the card, which is only known once the card is
+// laid out. So the HTML holds an empty style for it, and what shows the card
+// measures it, then fills this style with what
+// artDrawer gives.
+const ART_STYLE_ID = 'card-art'
+
+// Chromium captures nothing below, so a taller card needs no more art.
+const MAX_HEIGHT = 16384
+
+// Only emitted with a generative background, so the other cards keep the same
+// CSS.
+function backgroundStyles(inputs) {
+  if (!STYLES.has(inputs.cardBackground)) return ''
+  return `
+                <style>
+                  .card {
+                    text-shadow: ${HALO};
+                  }
+                  .skill-bar, .detail {
+                    text-shadow: none;
+                  }
+                </style>
+                <style id="${ART_STYLE_ID}"></style>`
+}
+
+// Returns what draws the art of the card: a function of its height in pixels, which
+// gives the CSS. Nothing without a generative background.
+function artDrawer(data, inputs, styleTheme) {
+  const draw = STYLES.get(inputs.cardBackground)
+  if (!draw) return undefined
+  return height => {
+    const artHeight = Math.min(Math.ceil(height), MAX_HEIGHT)
+    const images = draw(backgroundArt(data, inputs, styleTheme, artHeight))
+    return `.card { background-image: ${images.join(', ')}; background-repeat: no-repeat; }`
+  }
+}
+
+
+
+;// ./src/card/glow.js
+// The `card-glow` input: a soft light behind the icons, in the rank color.
+
+
+// A darker color barely shows as a light on the dark card.
+const MIN_DARK_LUMINANCE = 0.3
+const ALPHA = { light: 'b3', dark: 'e6' }
+
+// The `icon` and `table` lists glow as one group: overlapping icons share one
+// light, and hundreds of icons cost one filter. A logo with its own inline
+// filter keeps it, and so has no light of its own.
+const TARGETS = [
+  '.rank-logo',
+  '.compact-rank img',
+  '.agentblazer-medal',
+  '.detail-logo',
+  '.latest-icon',
+  '.icon-container',
+  '.table-container',
+  '.compact-icons'
+]
+
+function glowColor(rank, styleTheme) {
+  const color = rankColor(rank)
+  const tooDark = styleTheme === 'dark' && luminance(color) < MIN_DARK_LUMINANCE
+  const lit = tooDark ? withLuminance(color, MIN_DARK_LUMINANCE) : color
+  return `${lit}${ALPHA[styleTheme]}`
+}
+
+// Only emitted when visible, so the other cards keep the same CSS.
+function glowStyles(data, inputs, styleTheme) {
+  if (inputs.cardGlow !== 'visible') return ''
+  const color = glowColor(data.rank, styleTheme)
+  return `
+                <style>
+                  ${TARGETS.join(', ')} {
+                    filter: drop-shadow(0 0 4px ${color}) drop-shadow(0 0 14px ${color});
+                  }
+                  /* No light in the transparent corners of the PNG. */
+                  .card {
+                    clip-path: inset(0 round 12px);
+                  }
+                </style>`
 }
 
 
@@ -72577,187 +73730,252 @@ function escapeMarkdown(value) {
 
 
 
-;// ./src/card/header.js
+;// ./src/format.js
+// The only place that knows the default formats. Also runs in a browser.
 
+// `fr` groups the thousands with a space. A missing value throws, so the run fails
+// instead of drawing `undefined`.
+const formatNumber = (value, locale) => value.toLocaleString(locale || 'fr')
 
-function headerSection(data) {
-  return `<div class="card-header">
-                        <img src="${escapeHtml(data.rankIcon)}" alt="Rank Logo" class="rank-logo">
-                        <div>
-                            <h1>${escapeHtml(data.rank)}</h1>
-                            <p><b>${escapeHtml(data.nbBadges?.toLocaleString('fr'))}</b> Badge${data.nbBadges > 1 ? 's' : ''},
-                            <b>${escapeHtml(data.points?.toLocaleString('fr'))}</b> Points,
-                            <b>${escapeHtml(data.trails?.toLocaleString('fr'))}</b> Trail${data.trails > 1 ? 's' : ''}</p>
-                        </div>
-                    </div>`
+// A UTC time as a day, such as `March 3, 2027`.
+const formatDay = (time, locale) =>
+  new Date(time).toLocaleDateString(locale || 'en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC'
+  })
+
+// The UTC time of a Trailhead day, or null without a valid one. Trailhead does
+// not pad its dates (2027-3-3), and Date.parse reads those as local time, which
+// would shift the day with the time zone of the runner.
+function dayTime(value) {
+  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/.exec(value ?? '')
+  if (!match) return null
+  const [year, month, day] = match.slice(1).map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
+  // Date.UTC turns February 31 into March 3.
+  const valid = date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  return valid ? date.getTime() : null
 }
 
-
-
-;// ./src/rankStatus.js
-// The Agentblazer level and the progress to the next rank, from the
-// `trailheadStats` of the rank query. Used by the card, which must also run in
-// a browser: relative imports only.
-
-// The highest level earned in the current edition, or null. The API also flags
-// the level in progress as active, so an active level is not always earned.
-function currentAgentblazer(levels) {
-  if (!Array.isArray(levels)) return null
-  const [best] = levels
-    .filter(
-      level =>
-        level?.statusName === 'Agentblazer' &&
-        level.active === true &&
-        (level.completedAt || level.progress >= 100) &&
-        Number.isFinite(level.level)
-    )
-    .sort((a, b) => b.level - a.level)
-  if (!best) return null
-  return {
-    title: best.title,
-    level: best.level,
-    edition: best.edition,
-    // The round medal. The `imageUrl` of the API is a wide banner.
-    imageUrl: best.medalImageUrl
-  }
+// A missing or unparseable date sorts as the oldest.
+function timeOf(date) {
+  const time = Date.parse(date)
+  return Number.isNaN(time) ? 0 : time
 }
 
-// For example `Legend 2026`.
-function agentblazerLabel({ title, level, edition }) {
-  return [title || `Level ${level}`, edition].filter(Boolean).join(' ')
-}
-
-// What is left before the next rank, or null at the top rank and when the API
-// does not give both requirements. A rank needs its points and its badges, so
-// the progress (0 to 1) since the current rank is the lesser of the two.
-function nextRankProgress(stats) {
-  const { rank, nextRank, earnedPointsSum, earnedBadgesCount } = stats
-  if (!nextRank?.title) return null
-  const { requiredPointsSum, requiredBadgesCount } = nextRank
-  const values = [
-    earnedPointsSum,
-    earnedBadgesCount,
-    requiredPointsSum,
-    requiredBadgesCount
-  ]
-  if (!values.every(Number.isFinite)) return null
-  return {
-    title: nextRank.title,
-    points: Math.max(requiredPointsSum - earnedPointsSum, 0),
-    badges: Math.max(requiredBadgesCount - earnedBadgesCount, 0),
-    progress: Math.min(
-      share(earnedPointsSum, rank?.requiredPointsSum, requiredPointsSum),
-      share(earnedBadgesCount, rank?.requiredBadgesCount, requiredBadgesCount)
-    )
-  }
-}
-
-function share(earned, from, to) {
-  if (earned >= to) return 1
-  const start = Number.isFinite(from) && from < to ? from : 0
-  return Math.max((earned - start) / (to - start), 0)
-}
-
-// For example `12 000 points and 15 badges to go`.
-function nextRankRemaining({ points, badges }) {
-  const parts = [
-    [points, 'point'],
-    [badges, 'badge']
-  ]
-    .filter(([count]) => count > 0)
-    .map(
-      ([count, name]) =>
-        `${count.toLocaleString('fr')} ${name}${count > 1 ? 's' : ''}`
-    )
-  // Trailhead can take a moment to grant a rank once it is reached.
-  return parts.length > 0 ? `${parts.join(' and ')} to go` : 'Requirements met'
-}
+// A sorted copy, by the date in `key`.
+const newestFirst = (items, key) =>
+  [...items].sort((a, b) => timeOf(b[key]) - timeOf(a[key]))
 
 
 
-;// ./src/card/agentblazer.js
+;// ./src/card/fonts/figtree.js
+// Figtree (variable weight) as woff2 files in base64, so that the card needs no
+// font request. SIL Open Font License 1.1, see OFL.txt.
+const FIGTREE_LATIN =
+  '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'
+
+// The letters of the other Latin languages, such as Polish or Czech.
+const FIGTREE_LATIN_EXT =
+  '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'
+
+;// ./src/card/modern.js
+// The CSS of `card-style: modern`: an embedded font and a new type scale.
 
 
+const isModern = inputs => inputs.cardStyle === 'modern'
 
-// Only emitted with the block, so the default card keeps the same CSS.
+// The range given with this subset by Google Fonts.
+const LATIN_EXT_RANGE =
+  'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF'
+
+const fontFace = (base64, range) => `
+                  @font-face {
+                    font-family: 'Card Figtree';
+                    src: url(data:font/woff2;base64,${base64}) format('woff2');
+                    font-weight: 300 900;${
+                      range
+                        ? `
+                    unicode-range: ${range};`
+                        : ''
+                    }
+                  }`
+
 const css = `
-                    <style>
-                      .agentblazer {
-                        display: flex;
-                        align-items: center;
-                        font-size: 24px;
-                        font-weight: bold;
-                        margin: 10px 0;
-                        overflow-wrap: anywhere;
-                      }
-                      .agentblazer-medal {
-                        max-width: 80px;
-                        max-height: 80px;
-                        margin-right: 10px;
-                      }
-                    </style>`
+                <style>${fontFace(FIGTREE_LATIN)}${fontFace(FIGTREE_LATIN_EXT, LATIN_EXT_RANGE)}
+                  body {
+                    font-family: 'Card Figtree', Arial, sans-serif;
+                  }
+                  .modern {
+                    --color-muted: color-mix(in srgb, var(--color-text) 68%, transparent);
+                  }
+                  .modern .card-header {
+                    font-size: 24px;
+                    padding-bottom: 20px;
+                    margin-bottom: 20px;
+                    border-bottom-color: color-mix(in srgb, var(--color-line) 25%, transparent);
+                  }
+                  .modern .rank-logo {
+                    max-width: 170px;
+                    max-height: 170px;
+                    margin-right: 24px;
+                  }
+                  .modern .card-header h1 {
+                    margin: 0 0 10px;
+                    font-size: 46px;
+                    font-weight: 800;
+                    line-height: 1.1;
+                    letter-spacing: -0.02em;
+                  }
+                  .modern .card-header p {
+                    margin: 0;
+                    color: var(--color-muted);
+                    font-weight: 500;
+                  }
+                  .modern .card-header p b {
+                    color: var(--color-text);
+                    font-weight: 700;
+                  }
+                  .modern .agentblazer {
+                    font-size: 24px;
+                    font-weight: 700;
+                    letter-spacing: -0.01em;
+                  }
+                  .modern .next-rank {
+                    margin-bottom: 20px;
+                  }
+                  .modern .next-rank-text {
+                    color: var(--color-muted);
+                    font-size: 18px;
+                    font-weight: 500;
+                    align-items: baseline;
+                  }
+                  .modern .next-rank-text b {
+                    color: var(--color-text);
+                    font-size: 22px;
+                    font-weight: 700;
+                  }
+                  .modern .next-rank-bar {
+                    height: 14px;
+                    padding: 0;
+                    border: 0;
+                    border-radius: 7px;
+                    background-color: color-mix(in srgb, var(--color-text) 16%, transparent);
+                  }
+                  .modern .next-rank-fill {
+                    border-radius: 7px;
+                  }
+                  .modern .card-content {
+                    line-height: 1.35;
+                  }
+                  .modern .card-content h2 {
+                    margin: 28px 0 12px;
+                    font-size: 26px;
+                    font-weight: 700;
+                    line-height: 1.2;
+                    letter-spacing: -0.01em;
+                  }
+                  .modern .skill-bar {
+                    font-weight: 600;
+                  }
+                  .modern .card-content .skill-bar {
+                    margin-bottom: 6px;
+                  }
+                  .modern .skill-name {
+                    padding-left: 12px;
+                  }
+                  .modern .skill-points {
+                    padding-right: 12px;
+                    font-variant-numeric: tabular-nums;
+                  }
+                  .modern .detail {
+                    color: var(--color-text);
+                    font-weight: 500;
+                    padding: 10px 14px;
+                  }
+                  .modern .detail b {
+                    font-weight: 700;
+                  }
+                  .modern .detail-logo {
+                    max-width: 76px;
+                    max-height: 76px;
+                    margin-right: 16px;
+                  }
+                  .modern .detail-text {
+                    min-width: 0;
+                    overflow-wrap: anywhere;
+                  }
+                  .modern .detail-text b {
+                    display: block;
+                    line-height: 1.25;
+                  }
+                  .modern .detail-status {
+                    color: var(--color-muted);
+                    font-size: 18px;
+                  }
+                  .modern .latest {
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap: 14px 24px;
+                  }
+                  .modern .latest-row {
+                    display: flex;
+                    align-items: center;
+                    min-width: 0;
+                  }
+                  .modern .latest-row > div {
+                    min-width: 0;
+                  }
+                  .modern .latest-icon {
+                    flex: none;
+                    width: 64px;
+                    height: 64px;
+                    object-fit: contain;
+                    margin-right: 14px;
+                  }
+                  .modern .latest-kind {
+                    display: block;
+                    color: var(--color-muted);
+                    font-size: 16px;
+                    font-weight: 500;
+                  }
+                  .modern .latest-title {
+                    display: block;
+                    font-size: 20px;
+                    font-weight: 700;
+                    line-height: 1.25;
+                    overflow-wrap: anywhere;
+                  }
+                  .modern.compact h1 {
+                    font-weight: 800;
+                    letter-spacing: -0.02em;
+                  }
+                  .modern .compact-figure {
+                    color: var(--color-muted);
+                    font-size: 18px;
+                    font-weight: 500;
+                  }
+                  .modern .compact-figure b {
+                    color: var(--color-text);
+                    font-size: 38px;
+                    font-weight: 800;
+                    letter-spacing: -0.02em;
+                    line-height: 1.1;
+                  }
+                  .modern .compact-rank {
+                    border-right-color: color-mix(in srgb, var(--color-line) 25%, transparent);
+                  }
+                </style>`
 
-function agentblazerSection(data, inputs) {
-  if (inputs.showAgentblazer !== 'visible' || !data.agentblazer) return ''
-  const { imageUrl } = data.agentblazer
-  // With an empty alt and no fixed size, a medal that fails to load takes no
-  // room instead of showing a broken image.
-  const medal = imageUrl
-    ? `<img src="${escapeHtml(imageUrl)}" alt="" class="agentblazer-medal">`
-    : ''
-  return `${css}
-                    <div class="agentblazer">${medal}<span>Agentblazer ${escapeHtml(agentblazerLabel(data.agentblazer))}</span></div>`
-}
+// Nothing without `modern`, so the classic card keeps the same HTML.
+const modernStyles = inputs => (isModern(inputs) ? css : '')
 
-
-
-;// ./src/card/nextRank.js
-
-
-
-// Only emitted with the block, so the default card keeps the same CSS. The
-// outline keeps an empty bar visible on every background.
-const nextRank_css = color => `
-                    <style>
-                      .next-rank {
-                        margin: 10px 0 15px;
-                        overflow-wrap: anywhere;
-                      }
-                      .next-rank-text {
-                        display: flex;
-                        flex-wrap: wrap;
-                        justify-content: space-between;
-                        column-gap: 20px;
-                        margin-bottom: 8px;
-                      }
-                      .next-rank-bar {
-                        box-sizing: border-box;
-                        height: 20px;
-                        padding: 3px;
-                        border: 1px solid var(--color-line);
-                        border-radius: 10px;
-                      }
-                      .next-rank-fill {
-                        height: 100%;
-                        border-radius: 6px;
-                        background-color: ${color};
-                      }
-                    </style>`
-
-function nextRankSection(data, inputs, styleTheme) {
-  if (inputs.showNextRank !== 'visible' || !data.nextRank) return ''
-  const { title, progress } = data.nextRank
-  // Rounded down: only a reached rank fills the bar.
-  const width = Math.floor(progress * 1000) / 10
-  return `${nextRank_css(styleTheme === 'dark' ? '#54AEFF' : '#0969DA')}
-                    <div class="next-rank">
-                        <div class="next-rank-text">
-                            <span>Next rank: <b>${escapeHtml(title)}</b></span>
-                            <span>${escapeHtml(nextRankRemaining(data.nextRank))}</span>
-                        </div>
-                        <div class="next-rank-bar"><div class="next-rank-fill" style="width: ${width}%;"></div></div>
-                    </div>`
-}
+// The narrow no-break space of French numbers is too thin in Figtree: 311 525
+// would read as one block.
+const modernText = (html, inputs) =>
+  isModern(inputs) ? html.replaceAll('\u202f', '\u00a0') : html
 
 
 
@@ -72866,6 +74084,8 @@ function moreTile(text, shape, className) {
 
 
 
+
+
 // Optional CSS a section sets on the logo of one item.
 function logoStyle(detail) {
   return detail.logoStyle ? ` style="${escapeHtml(detail.logoStyle)}"` : ''
@@ -72883,11 +74103,15 @@ function limitItems(details, limit, isDrawable = detail => detail.iconUrl) {
   return { shown: drawable.slice(0, limit), hidden: details.length - limit }
 }
 
-const moreText = hidden => `+${hidden.toLocaleString('fr')}`
+const moreText = (hidden, locale) => `+${formatNumber(hidden, locale)}`
+
+// The modern card drops the colon.
+const heading = (text, inputs) =>
+  `<h2>${text}${isModern(inputs) ? '' : ':'}</h2>`
 
 // The logos of the `icon` and `table` displays. The "+X" tile is placed like one
 // more logo, so it overlaps the last one with `icon`.
-function makeLogoDisplay(display, details, name, limit, shape) {
+function makeLogoDisplay(display, details, name, limit, shape, inputs) {
   if (!(details?.length > 0)) return ''
   const { shown, hidden } = limitItems(details, limit)
   const logos = shown.map(
@@ -72899,10 +74123,10 @@ function makeLogoDisplay(display, details, name, limit, shape) {
   if (hidden > 0) {
     logos.push(`
           <div class="${display}">
-            ${moreTile(moreText(hidden), shape, `${display}-logo`)}
+            ${moreTile(moreText(hidden, inputs.locale), shape, `${display}-logo`)}
           </div>`)
   }
-  return `<h2>${details.length.toLocaleString('fr')} ${name}:</h2><div class="${display}-container">${logos.join('')}</div>`
+  return `${heading(`${formatNumber(details.length, inputs.locale)} ${name}`, inputs)}<div class="${display}-container">${logos.join('')}</div>`
 }
 
 // The title and the rest are two columns of the row. A section sets longStatus
@@ -72911,26 +74135,45 @@ function detailText(detail) {
   return `<b>${escapeHtml(detail?.title)}</b>${detail?.status ? `&nbsp;-&nbsp;` + escapeHtml(detail.status) : ''}${detail?.kind ? `&nbsp;-&nbsp;` + escapeHtml(detail.kind) : ''}`
 }
 
-function makeDetailDisplay(details, name, limit) {
+// With `modern`, the title has its own line and the rest goes under it.
+function stackedText(detail) {
+  const rest = [detail?.status, detail?.kind]
+    .filter(Boolean)
+    .map(value => escapeHtml(value))
+    .join(' · ')
+  return `<div class="detail-text"><b>${escapeHtml(detail?.title)}</b>${rest ? `<span class="detail-status">${rest}</span>` : ''}</div>`
+}
+
+function rowText(detail, inputs) {
+  if (isModern(inputs)) return stackedText(detail)
+  return detail.longStatus
+    ? `<span>${detailText(detail)}</span>`
+    : detailText(detail)
+}
+
+function makeDetailDisplay(details, name, limit, inputs) {
   let detailHtml = ''
   const detailsLength = details?.length
   if (detailsLength > 0) {
     // A row has a text, so it is drawn even when its icon is empty.
     const { shown, hidden } = limitItems(details, limit, hasIconField)
-    detailHtml = `<h2>${detailsLength?.toLocaleString('fr')} ${name}:</h2>`
+    detailHtml = heading(
+      `${formatNumber(detailsLength, inputs.locale)} ${name}`,
+      inputs
+    )
     detailHtml += shown
       .map(
         detail => `
       <div class="detail">
         <img src="${escapeHtml(detail.iconUrl)}" alt="${escapeHtml(detail.title)}" class="detail-logo"${logoStyle(detail)}>
-        ${detail.longStatus ? `<span>${detailText(detail)}</span>` : detailText(detail)}
+        ${rowText(detail, inputs)}
       </div>`
       )
       .join('')
     if (hidden > 0) {
       detailHtml += `
       <div class="detail" style="justify-content: center; padding: 15px 5px">
-        <b>${moreText(hidden)}</b>
+        <b>${moreText(hidden, inputs.locale)}</b>
       </div>`
     }
   }
@@ -72938,18 +74181,25 @@ function makeDetailDisplay(details, name, limit) {
   return detailHtml
 }
 
-function makeNumberDisplay(details, name) {
+function makeNumberDisplay(details, name, inputs) {
   let numberHtml = ''
   const detailsLength = details?.length
   if (detailsLength > 0) {
-    numberHtml = `<h2>${detailsLength?.toLocaleString('fr')} ${name}</h2>`
+    numberHtml = `<h2>${formatNumber(detailsLength, inputs.locale)} ${name}</h2>`
   }
 
   return numberHtml
 }
 
 // `shape` is the one of the icons, for the "+X" tile: see moreTile.js.
-function selectHtmlDisplay(displayType, details, name, limit, shape) {
+function selectHtmlDisplay(
+  displayType,
+  details,
+  name,
+  limit,
+  shape,
+  inputs = {}
+) {
   // Pluralize name if there are multiple
   if (details?.length > 1) {
     name = name + 's'
@@ -72958,11 +74208,11 @@ function selectHtmlDisplay(displayType, details, name, limit, shape) {
   switch (displayType) {
     case 'icon':
     case 'table':
-      return makeLogoDisplay(displayType, details, name, limit, shape)
+      return makeLogoDisplay(displayType, details, name, limit, shape, inputs)
     case 'detail':
-      return makeDetailDisplay(details, name, limit)
+      return makeDetailDisplay(details, name, limit, inputs)
     case 'number':
-      return makeNumberDisplay(details, name)
+      return makeNumberDisplay(details, name, inputs)
     default:
       return ''
   }
@@ -72971,6 +74221,7 @@ function selectHtmlDisplay(displayType, details, name, limit, shape) {
 
 
 ;// ./src/card/certifications.js
+
 
 
 const DIMMED_STYLES = {
@@ -72994,7 +74245,7 @@ function certificationList(data, inputs, displayType) {
     const group = certificationGroup(cert)
     const dueStatus =
       inputs.showCertificationMaintenance === 'visible' &&
-      maintenanceStatus(cert)
+      maintenanceStatus(cert, inputs.locale)
     return {
       ...cert,
       ...(dueStatus && { status: dueStatus, longStatus: true }),
@@ -73010,7 +74261,8 @@ function certificationsSection(data, inputs) {
     certificationList(data, inputs, inputs.showCertification),
     'Certification',
     inputs.showCertificationLimit,
-    'certification'
+    'certification',
+    inputs
   )
 }
 
@@ -73035,13 +74287,21 @@ function isShown(cert, inputs) {
   return true
 }
 
-// The title of the latest certification that the card does not hide. Nothing when
-// it hides them all.
-function lastCertification(data, inputs) {
+// The latest certification that the card does not hide. Nothing when it hides
+// them all.
+function latestCertification(data, inputs) {
   const all = data.certificationsDetails ?? []
   const shown = all.filter(cert => isShown(cert, inputs))
-  if (shown.length === all.length) return data.lastCertif
-  return sortCertifications(shown, 'newest')[0]?.title
+  return shown.length === all.length
+    ? newestFirst(all, 'dateCompleted')[0]
+    : sortCertifications(shown, 'newest')[0]
+}
+
+// Its title, from the data when the card hides none.
+function lastCertification(data, inputs) {
+  const all = data.certificationsDetails ?? []
+  if (all.every(cert => isShown(cert, inputs))) return data.lastCertif
+  return latestCertification(data, inputs)?.title
 }
 
 function sortCertifications(certifications, order) {
@@ -73060,31 +74320,520 @@ function sortCertifications(certifications, order) {
 
 // Active and retired certifications have a maintenance date too, so only the
 // status tells that it is due. Null when there is no due date to show.
-function maintenanceStatus(cert) {
+function maintenanceStatus(cert, locale) {
   if (cert.status !== 'Maintenance Due') return null
   const time = dayTime(cert.maintenanceDueDate)
   if (time === null) return null
-  const date = new Date(time).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC'
-  })
+  const date = formatDay(time, locale)
   // Non-breaking spaces keep the date on one line.
-  return `Maintenance due by ${date.replaceAll(' ', '\u00a0')}`
+  return `Maintenance due by ${date.replace(/\s/g, '\u00a0')}`
 }
 
-// The UTC time of a Trailhead day, or null without a valid one. Trailhead does
-// not pad its dates (2027-3-3), and Date.parse reads those as local time, which
-// would shift the day with the time zone of the runner.
-function dayTime(value) {
-  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/.exec(value ?? '')
-  if (!match) return null
-  const [year, month, day] = match.slice(1).map(Number)
-  const date = new Date(Date.UTC(year, month - 1, day))
-  // Date.UTC turns February 31 into March 3.
-  const valid = date.getUTCMonth() === month - 1 && date.getUTCDate() === day
-  return valid ? date.getTime() : null
+
+
+;// ./src/card/stamps.js
+
+
+const FDE_API_NAME = /^agentforce-fde-level-(\d+)-(\d{4})$/
+const IR_API_NAME = /^(.+)-ir-(\d{4})$/
+
+function stampsSection(data, inputs) {
+  if (inputs.showStampGroup !== 'category') {
+    return selectHtmlDisplay(
+      inputs.showStamp,
+      data.earnedStampsDetails,
+      'Stamp',
+      inputs.showStampLimit,
+      'stamp',
+      inputs
+    )
+  }
+
+  const { fde, ir, event, other } = groupStamps(data.earnedStampsDetails ?? [])
+  const list = (stamps, name) =>
+    selectHtmlDisplay(
+      inputs.showStamp,
+      stamps,
+      name,
+      inputs.showStampLimit,
+      'stamp',
+      inputs
+    )
+  return [
+    list(fde, 'Agentforce FDE Stamp'),
+    list(ir, 'Implementation Ready Stamp'),
+    list(event, 'Event Stamp'),
+    list(other, 'Other Stamp')
+  ].join('')
+}
+
+// The highest Agentforce FDE level, undefined without one.
+function fdeLevel(stamps) {
+  const [top] = groupStamps(stamps).fde
+  return top && Number(FDE_API_NAME.exec(top.apiName)[1])
+}
+
+// Keeps the highest FDE level and the latest year of each Implementation Ready
+// product. A stamp that matches no category goes to `other`, never away.
+function groupStamps(stamps) {
+  const fde = []
+  const ir = []
+  const event = []
+  const other = []
+  for (const stamp of stamps) {
+    const fdeMatch = FDE_API_NAME.exec(stamp.apiName)
+    const irMatch = IR_API_NAME.exec(stamp.apiName)
+    if (fdeMatch) {
+      const [, level, year] = fdeMatch
+      fde.push({ stamp, level: Number(level), year: Number(year) })
+    } else if (irMatch) {
+      const [, product, year] = irMatch
+      ir.push({ stamp, product, year: Number(year) })
+    } else if (/^EVENT/.test(stamp.stampKind)) {
+      event.push(stamp)
+    } else {
+      other.push(stamp)
+    }
+  }
+
+  const topLevel = keepHighest(fde, 'level')
+  const latestIr = ir.filter(
+    ({ product, year }) =>
+      !ir.some(item => item.product === product && item.year > year)
+  )
+  return {
+    fde: keepHighest(topLevel, 'year').map(({ stamp }) => stamp),
+    ir: latestIr.map(({ stamp }) => stamp),
+    event,
+    other
+  }
+}
+
+function keepHighest(items, key) {
+  const highest = Math.max(...items.map(item => item[key]))
+  return items.filter(item => item[key] === highest)
+}
+
+
+
+;// ./src/card/counters.js
+// The counters of the card header: `show-counter` is their style, and
+// `show-counter-list` their names, in order.
+
+
+
+
+
+const plural = (value, name) => `${name}${value > 1 ? 's' : ''}`
+
+// Every color is dark enough for white text.
+const COUNTERS = new Map([
+  [
+    'badges',
+    {
+      color: '#1F6FB2',
+      value: data => data.nbBadges,
+      label: value => plural(value, 'Badge')
+    }
+  ],
+  [
+    'superbadges',
+    {
+      color: '#B45309',
+      value: data => data.nbSuperBadges,
+      label: value => plural(value, 'Superbadge')
+    }
+  ],
+  [
+    'certifications',
+    {
+      color: '#8A00C4',
+      value: (data, inputs) => certificationList(data, inputs, 'table').length,
+      label: value => plural(value, 'Certification')
+    }
+  ],
+  [
+    'trails',
+    {
+      color: '#06693F',
+      value: data => data.trails,
+      label: value => plural(value, 'Trail')
+    }
+  ],
+  [
+    'points',
+    { color: '#18477D', value: data => data.points, label: () => 'Points' }
+  ],
+  [
+    'stamps',
+    {
+      color: '#0B7A70',
+      value: data => data.nbEarnedStamps,
+      label: value => plural(value, 'Stamp')
+    }
+  ],
+  [
+    'fde-level',
+    {
+      color: '#0B5CAB',
+      value: data => fdeLevel(data.earnedStampsDetails ?? []),
+      label: () => 'FDE Level',
+      labelFirst: true
+    }
+  ],
+  [
+    'implementation-ready',
+    {
+      color: '#5B3E96',
+      value: data => groupStamps(data.earnedStampsDetails ?? []).ir.length,
+      label: () => 'Implementation Ready'
+    }
+  ]
+])
+
+// Only the CSS of the chosen style is emitted, so the default card keeps its own.
+const layoutCss = `
+                  .counters {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 10px;
+                    margin: 20px 0;
+                    font-size: 22px;
+                    line-height: 1.2;
+                  }
+                  .counter {
+                    white-space: nowrap;
+                  }
+                  .compact .counters {
+                    gap: 8px;
+                    margin: 0;
+                    font-size: 18px;
+                  }
+                  .compact-only .counters {
+                    justify-content: center;
+                  }`
+
+// The light border sets the pills apart from the dark cards.
+const pillCss = `
+                  .counter {
+                    padding: 6px 14px;
+                    border: 1px solid color-mix(in srgb, white 25%, transparent);
+                    border-radius: 999px;
+                    color: white;
+                    font-weight: 500;
+                    text-shadow: none;
+                  }`
+
+// The clip hides the separator of the first counter of each line.
+const statCss = `
+                  .counters.counters-stat {
+                    gap: 14px 0;
+                    margin-left: -20px;
+                    clip-path: inset(0 0 0 2px);
+                  }
+                  .counter {
+                    display: flex;
+                    flex-direction: column;
+                    padding: 0 19px;
+                    border-left: 1px solid color-mix(in srgb, var(--color-text) 25%, transparent);
+                    font-size: 30px;
+                    line-height: 1.1;
+                  }
+                  .counter small {
+                    color: color-mix(in srgb, var(--color-text) 75%, transparent);
+                    font-size: 16px;
+                    line-height: 1.3;
+                  }
+                  .compact .counters.counters-stat {
+                    gap: 12px 0;
+                  }
+                  .compact .counter {
+                    font-size: 26px;
+                  }
+                  .compact-only .counters.counters-stat {
+                    margin-left: 0;
+                  }
+                  .compact-only .counter {
+                    border-color: transparent;
+                  }`
+
+const labelCss = `
+                  .counters.counters-label {
+                    gap: 8px;
+                    font-size: 18px;
+                  }
+                  .counter {
+                    display: flex;
+                    overflow: hidden;
+                    border-radius: 5px;
+                    background-color: #555;
+                    color: white;
+                    line-height: 1;
+                    text-shadow: none;
+                  }
+                  .counter > * {
+                    padding: 8px 11px;
+                    background-image: linear-gradient(rgb(255 255 255 / 10%), rgb(0 0 0 / 10%));
+                    font-size: inherit;
+                  }
+                  .counter small {
+                    font-weight: 600;
+                  }
+                  .compact .counters.counters-label {
+                    font-size: 16px;
+                  }`
+
+// How each value of `show-counter` draws one counter.
+const counters_STYLES = {
+  pill: {
+    css: pillCss,
+    draw: ({ number, label, color, labelFirst }) =>
+      `<span class="counter" style="background-color: ${color}">${labelFirst ? `${label} <b>${number}</b>` : `<b>${number}</b> ${label}`}</span>`
+  },
+  stat: {
+    css: statCss,
+    draw: ({ number, label }) =>
+      `<span class="counter"><b>${number}</b><small>${label}</small></span>`
+  },
+  label: {
+    css: labelCss,
+    draw: ({ number, label, color }) =>
+      `<span class="counter"><small>${label}</small><b style="background-color: ${color}">${number}</b></span>`
+  }
+}
+
+// Same as in action.yml, for an empty list.
+const DEFAULT_COUNTERS = ['badges', 'superbadges', 'certifications']
+
+// The renderer skips an unknown name: only the action refuses it.
+function parseCounters(value) {
+  const names = String(value ?? '')
+    .split(',')
+    .map(name => name.trim().toLowerCase())
+    .filter(Boolean)
+  return names.length > 0 ? [...new Set(names)] : DEFAULT_COUNTERS
+}
+
+const hasCounters = inputs => Object.hasOwn(counters_STYLES, inputs.showCounter ?? '')
+
+// Nothing, not even a wrapper, when every counter is missing or 0.
+function countersBlock(data, inputs) {
+  const { css, draw } = counters_STYLES[inputs.showCounter]
+  const items = parseCounters(inputs.showCounterList).flatMap(name => {
+    const counter = COUNTERS.get(name)
+    const value = counter?.value(data, inputs)
+    if (!value) return []
+    return draw({
+      ...counter,
+      label: counter.label(value),
+      number: escapeHtml(formatNumber(value, inputs.locale))
+    })
+  })
+  if (items.length === 0) return ''
+  return `
+                <style>${layoutCss}${css}
+                </style><div class="counters counters-${inputs.showCounter}">${items.join('')}</div>`
+}
+
+
+
+;// ./src/card/header.js
+
+
+
+
+function headerSection(data, inputs) {
+  return `<div class="card-header">
+                        <img src="${escapeHtml(data.rankIcon)}" alt="Rank Logo" class="rank-logo">
+                        <div>
+                            <h1>${escapeHtml(data.rank)}</h1>
+                            ${
+                              hasCounters(inputs)
+                                ? countersBlock(data, inputs)
+                                : figuresLine(data, inputs)
+                            }
+                        </div>
+                    </div>`
+}
+
+function figuresLine(data, { locale }) {
+  const count = value =>
+    escapeHtml(
+      value === undefined || value === null
+        ? undefined
+        : formatNumber(value, locale)
+    )
+  return `<p><b>${count(data.nbBadges)}</b> Badge${data.nbBadges > 1 ? 's' : ''},
+                            <b>${count(data.points)}</b> Points,
+                            <b>${count(data.trails)}</b> Trail${data.trails > 1 ? 's' : ''}</p>`
+}
+
+
+
+;// ./src/rankStatus.js
+// The Agentblazer level and the progress to the next rank, from the
+// `trailheadStats` of the rank query. Used by the card, which must also run in
+// a browser: relative imports only.
+
+
+// The highest level earned in the current edition, or null. The API also flags
+// the level in progress as active, so an active level is not always earned.
+function currentAgentblazer(levels) {
+  if (!Array.isArray(levels)) return null
+  const [best] = levels
+    .filter(
+      level =>
+        level?.statusName === 'Agentblazer' &&
+        level.active === true &&
+        (level.completedAt || level.progress >= 100) &&
+        Number.isFinite(level.level)
+    )
+    .sort((a, b) => b.level - a.level)
+  if (!best) return null
+  return {
+    title: best.title,
+    level: best.level,
+    edition: best.edition,
+    // The round medal. The `imageUrl` of the API is a wide banner.
+    imageUrl: best.medalImageUrl
+  }
+}
+
+// For example `Legend 2026`.
+function agentblazerLabel({ title, level, edition }) {
+  return [title || `Level ${level}`, edition].filter(Boolean).join(' ')
+}
+
+// What is left before the next rank, or null at the top rank and when the API
+// does not give both requirements. A rank needs its points and its badges, so
+// the progress (0 to 1) since the current rank is the lesser of the two.
+function nextRankProgress(stats) {
+  const { rank, nextRank, earnedPointsSum, earnedBadgesCount } = stats
+  if (!nextRank?.title) return null
+  const { requiredPointsSum, requiredBadgesCount } = nextRank
+  const values = [
+    earnedPointsSum,
+    earnedBadgesCount,
+    requiredPointsSum,
+    requiredBadgesCount
+  ]
+  if (!values.every(Number.isFinite)) return null
+  return {
+    title: nextRank.title,
+    points: Math.max(requiredPointsSum - earnedPointsSum, 0),
+    badges: Math.max(requiredBadgesCount - earnedBadgesCount, 0),
+    progress: Math.min(
+      share(earnedPointsSum, rank?.requiredPointsSum, requiredPointsSum),
+      share(earnedBadgesCount, rank?.requiredBadgesCount, requiredBadgesCount)
+    )
+  }
+}
+
+function share(earned, from, to) {
+  if (earned >= to) return 1
+  const start = Number.isFinite(from) && from < to ? from : 0
+  return Math.max((earned - start) / (to - start), 0)
+}
+
+// For example `12 000 points and 15 badges to go`.
+function nextRankRemaining({ points, badges }, locale) {
+  const parts = [
+    [points, 'point'],
+    [badges, 'badge']
+  ]
+    .filter(([count]) => count > 0)
+    .map(
+      ([count, name]) =>
+        `${formatNumber(count, locale)} ${name}${count > 1 ? 's' : ''}`
+    )
+  // Trailhead can take a moment to grant a rank once it is reached.
+  return parts.length > 0 ? `${parts.join(' and ')} to go` : 'Requirements met'
+}
+
+
+
+;// ./src/card/agentblazer.js
+
+
+
+// Only emitted with the block, so the default card keeps the same CSS.
+const agentblazer_css = `
+                    <style>
+                      .agentblazer {
+                        display: flex;
+                        align-items: center;
+                        font-size: 24px;
+                        font-weight: bold;
+                        margin: 10px 0;
+                        overflow-wrap: anywhere;
+                      }
+                      .agentblazer-medal {
+                        max-width: 80px;
+                        max-height: 80px;
+                        margin-right: 10px;
+                      }
+                    </style>`
+
+function agentblazerSection(data, inputs) {
+  if (inputs.showAgentblazer !== 'visible' || !data.agentblazer) return ''
+  const { imageUrl } = data.agentblazer
+  // With an empty alt and no fixed size, a medal that fails to load takes no
+  // room instead of showing a broken image.
+  const medal = imageUrl
+    ? `<img src="${escapeHtml(imageUrl)}" alt="" class="agentblazer-medal">`
+    : ''
+  return `${agentblazer_css}
+                    <div class="agentblazer">${medal}<span>Agentblazer ${escapeHtml(agentblazerLabel(data.agentblazer))}</span></div>`
+}
+
+
+
+;// ./src/card/nextRank.js
+
+
+
+// Only emitted with the block, so the default card keeps the same CSS. The
+// outline keeps an empty bar visible on every background.
+const nextRank_css = color => `
+                    <style>
+                      .next-rank {
+                        margin: 10px 0 15px;
+                        overflow-wrap: anywhere;
+                      }
+                      .next-rank-text {
+                        display: flex;
+                        flex-wrap: wrap;
+                        justify-content: space-between;
+                        column-gap: 20px;
+                        margin-bottom: 8px;
+                      }
+                      .next-rank-bar {
+                        box-sizing: border-box;
+                        height: 20px;
+                        padding: 3px;
+                        border: 1px solid var(--color-line);
+                        border-radius: 10px;
+                      }
+                      .next-rank-fill {
+                        height: 100%;
+                        border-radius: 6px;
+                        background-color: ${color};
+                      }
+                    </style>`
+
+function nextRankSection(data, inputs, styleTheme) {
+  if (inputs.showNextRank !== 'visible' || !data.nextRank) return ''
+  const { title, progress } = data.nextRank
+  // Rounded down: only a reached rank fills the bar.
+  const width = Math.floor(progress * 1000) / 10
+  return `${nextRank_css(styleTheme === 'dark' ? '#54AEFF' : '#0969DA')}
+                    <div class="next-rank">
+                        <div class="next-rank-text">
+                            <span>Next rank: <b>${escapeHtml(title)}</b></span>
+                            <span>${escapeHtml(nextRankRemaining(data.nextRank, inputs.locale))}</span>
+                        </div>
+                        <div class="next-rank-bar"><div class="next-rank-fill" style="width: ${width}%;"></div></div>
+                    </div>`
 }
 
 
@@ -73093,7 +74842,70 @@ function dayTime(value) {
 
 
 
+
+
+
+// The `modern` rows: the same achievements as the classic lines, with their icon
+// and, for certifications and stamps, their date.
+function latestRows(data, inputs) {
+  const achievements = [
+    {
+      show: inputs.showCertificationLatest,
+      kind: 'Certification',
+      item: latestCertification(data, inputs),
+      dateKey: 'dateCompleted'
+    },
+    {
+      show: inputs.showBadgeLatest,
+      kind: 'Badge',
+      item: data.badgeDetails?.[0]
+    },
+    {
+      show: inputs.showSuperBadgeLatest,
+      kind: 'Superbadge',
+      item: data.superBadgeDetails?.[0]
+    },
+    {
+      show: inputs.showEventBadgeLatest,
+      kind: 'Event badge',
+      item: data.eventBadgeDetails?.[0]
+    },
+    {
+      show: inputs.showStampLatest,
+      kind: 'Stamp',
+      item: newestFirst(data.earnedStampsDetails ?? [], 'eventDate')[0],
+      dateKey: 'eventDate'
+    }
+  ]
+  const rows = achievements
+    .filter(
+      ({ show, item }) =>
+        show === 'visible' && item?.title !== null && item?.title !== undefined
+    )
+    .map(({ kind, item, dateKey }) => latestRow(kind, item, dateKey, inputs))
+  if (rows.length === 0) return ''
+  return `${heading('Latest achievements', inputs)}
+                        <div class="latest">${rows.join('')}
+                        </div>`
+}
+
+function latestRow(kind, item, dateKey, { locale }) {
+  const time = dateKey ? dayTime(item[dateKey]) : null
+  const date = time === null ? '' : ` · ${formatDay(time, locale)}`
+  // The kind already says it is a superbadge.
+  const title = String(item.title)
+    .trim()
+    .replace(/^Superbadge: /, '')
+  // An empty box keeps the text in line with the other rows.
+  const icon = item.iconUrl
+    ? `<img src="${escapeHtml(item.iconUrl)}" alt="" class="latest-icon">`
+    : '<span class="latest-icon"></span>'
+  return `
+                          <div class="latest-row">${icon}<div><span class="latest-kind">${kind}${escapeHtml(date)}</span><span class="latest-title">${escapeHtml(title)}</span></div></div>`
+}
+
 function latestSection(data, inputs) {
+  if (isModern(inputs)) return latestRows(data, inputs)
   let headingHtml = ''
   if (
     inputs.showBadgeLatest == 'visible' ||
@@ -73141,6 +74953,8 @@ function makeLatestHtml(propertyLabel, propertyValue, propertyShow) {
 
 
 
+
+
 function skillsSection(data, inputs, styleTheme) {
   const numberTopSkills = inputs.showSkillNumber
   let skillsBarChartHtml = ``
@@ -73148,9 +74962,19 @@ function skillsSection(data, inputs, styleTheme) {
     const skills = topSkills(data.skillPointsDetails, numberTopSkills)
 
     // Generate the HTML for the skills bar chart
-    skillsBarChartHtml = `<h2>Top ${numberTopSkills?.toLocaleString('fr')} Skill${numberTopSkills > 1 ? 's' : ''}:</h2>`
+    skillsBarChartHtml = heading(
+      `Top ${formatNumber(numberTopSkills, inputs.locale)} Skill${numberTopSkills > 1 ? 's' : ''}`,
+      inputs
+    )
     skillsBarChartHtml += '<div class="skills-bar-chart">'
-    skillsBarChartHtml += skillBars(skills, inputs, styleTheme, 200, 800)
+    skillsBarChartHtml += skillBars(
+      skills,
+      inputs,
+      styleTheme,
+      data.rank,
+      200,
+      800
+    )
     skillsBarChartHtml += '</div>'
   }
 
@@ -73163,7 +74987,7 @@ function topSkills(skills, number) {
 }
 
 // One bar per skill, between minWidth and maxWidth pixels.
-function skillBars(skills, inputs, styleTheme, minWidth, maxWidth) {
+function skillBars(skills, inputs, styleTheme, rank, minWidth, maxWidth) {
   // Find the maximum and minimum skill points
   const maxSkillPoints = Math.max(...skills.map(skill => skill.points))
   const minSkillPoints = Math.min(...skills.map(skill => skill.points))
@@ -73177,7 +75001,7 @@ function skillBars(skills, inputs, styleTheme, minWidth, maxWidth) {
   const logRange = logMax - logMin
 
   // Get the skill color map
-  const skillColorsMap = getSkillColorMap(styleTheme, inputs)
+  const skillColorsMap = getSkillColorMap(styleTheme, inputs, rank)
 
   return skills
     .map(skill => {
@@ -73200,7 +75024,7 @@ function skillBars(skills, inputs, styleTheme, minWidth, maxWidth) {
       <div class="skill-container">
         <div class="skill-bar" style="width: ${normalizedWidth}px; background-color: ${skillColor};">
           <span class="skill-name">${escapeHtml(skill.name)}</span>
-          <span class="skill-points">${escapeHtml(skill.points.toLocaleString('fr'))}</span>
+          <span class="skill-points">${escapeHtml(formatNumber(skill.points, inputs.locale))}</span>
         </div>
       </div>`
     })
@@ -73239,7 +75063,8 @@ function badgesSection(data, inputs) {
     data.badgeDetails,
     'Badge',
     inputs.showBadgeLimit,
-    'badge'
+    'badge',
+    inputs
   )
 }
 
@@ -73254,7 +75079,8 @@ function superBadgesSection(data, inputs) {
     data.superBadgeDetails,
     'Superbadge',
     inputs.showSuperBadgeLimit,
-    'superbadge'
+    'superbadge',
+    inputs
   )
 }
 
@@ -73269,91 +75095,18 @@ function eventBadgesSection(data, inputs) {
     data.eventBadgeDetails,
     'Event Badge',
     inputs.showEventBadgeLimit,
-    'badge'
+    'badge',
+    inputs
   )
-}
-
-
-
-;// ./src/card/stamps.js
-
-
-const FDE_API_NAME = /^agentforce-fde-level-(\d+)-(\d{4})$/
-const IR_API_NAME = /^(.+)-ir-(\d{4})$/
-
-function stampsSection(data, inputs) {
-  if (inputs.showStampGroup !== 'category') {
-    return selectHtmlDisplay(
-      inputs.showStamp,
-      data.earnedStampsDetails,
-      'Stamp',
-      inputs.showStampLimit,
-      'stamp'
-    )
-  }
-
-  const { fde, ir, event, other } = groupStamps(data.earnedStampsDetails ?? [])
-  const list = (stamps, name) =>
-    selectHtmlDisplay(
-      inputs.showStamp,
-      stamps,
-      name,
-      inputs.showStampLimit,
-      'stamp'
-    )
-  return [
-    list(fde, 'Agentforce FDE Stamp'),
-    list(ir, 'Implementation Ready Stamp'),
-    list(event, 'Event Stamp'),
-    list(other, 'Other Stamp')
-  ].join('')
-}
-
-// Keeps the highest FDE level and the latest year of each Implementation Ready
-// product. A stamp that matches no category goes to `other`, never away.
-function groupStamps(stamps) {
-  const fde = []
-  const ir = []
-  const event = []
-  const other = []
-  for (const stamp of stamps) {
-    const fdeMatch = FDE_API_NAME.exec(stamp.apiName)
-    const irMatch = IR_API_NAME.exec(stamp.apiName)
-    if (fdeMatch) {
-      const [, level, year] = fdeMatch
-      fde.push({ stamp, level: Number(level), year: Number(year) })
-    } else if (irMatch) {
-      const [, product, year] = irMatch
-      ir.push({ stamp, product, year: Number(year) })
-    } else if (/^EVENT/.test(stamp.stampKind)) {
-      event.push(stamp)
-    } else {
-      other.push(stamp)
-    }
-  }
-
-  const topLevel = keepHighest(fde, 'level')
-  const latestIr = ir.filter(
-    ({ product, year }) =>
-      !ir.some(item => item.product === product && item.year > year)
-  )
-  return {
-    fde: keepHighest(topLevel, 'year').map(({ stamp }) => stamp),
-    ir: latestIr.map(({ stamp }) => stamp),
-    event,
-    other
-  }
-}
-
-function keepHighest(items, key) {
-  const highest = Math.max(...items.map(item => item[key]))
-  return items.filter(item => item[key] === highest)
 }
 
 
 
 ;// ./src/card/compact.js
 // The `card-layout: compact` card: a landscape summary with a fixed content.
+
+
+
 
 
 
@@ -73467,19 +75220,22 @@ const compact_css = `
                   }
                 </style>`
 
-const formatNumber = value => escapeHtml(value.toLocaleString('fr'))
-
 function figure(value, label) {
   return `<div class="compact-figure"><b>${value}</b>${label}</div>`
 }
 
-function countFigure(count, name, plural = count > 1) {
+function countFigure(count, name, locale, plural = count > 1) {
   if (count === undefined || count === null) return ''
-  return figure(formatNumber(count), `${name}${plural ? 's' : ''}`)
+  return figure(
+    escapeHtml(formatNumber(count, locale)),
+    `${name}${plural ? 's' : ''}`
+  )
 }
 
-function statsLine(data) {
-  return `<div class="compact-line">${countFigure(data.nbBadges, 'Badge')}${countFigure(data.points, 'Point', true)}${countFigure(data.trails, 'Trail')}</div>`
+function statsLine(data, inputs) {
+  if (hasCounters(inputs)) return countersBlock(data, inputs)
+  const { locale } = inputs
+  return `<div class="compact-line">${countFigure(data.nbBadges, 'Badge', locale)}${countFigure(data.points, 'Point', locale, true)}${countFigure(data.trails, 'Trail', locale)}</div>`
 }
 
 function skillsLine(data, inputs, styleTheme) {
@@ -73489,9 +75245,16 @@ function skillsLine(data, inputs, styleTheme) {
   )
   const skills = topSkills(complete, NUMBER_SKILLS)
   if (skills.length === 0) return ''
-  const bars = skillBars(skills, inputs, styleTheme, 260, CONTENT_WIDTH)
+  const bars = skillBars(
+    skills,
+    inputs,
+    styleTheme,
+    data.rank,
+    260,
+    CONTENT_WIDTH
+  )
   return `
-                        <div class="compact-line">${figure(`Top ${skills.length}`, `Skill${skills.length > 1 ? 's' : ''}`)}
+                        <div class="compact-line">${figure(`Top ${formatNumber(skills.length, inputs.locale)}`, `Skill${skills.length > 1 ? 's' : ''}`)}
                           <div class="skills-bar-chart">${bars}</div>
                         </div>`
 }
@@ -73516,10 +75279,12 @@ function certificationsLine(data, inputs) {
                             <img src="${escapeHtml(cert.iconUrl)}" alt="" class="compact-icon"${cert.logoStyle ? ` style="${escapeHtml(cert.logoStyle)}"` : ''}>`
   )
   if (hidden > 0) {
-    icons.push(moreTile(moreText(hidden), 'certification', 'compact-icon'))
+    icons.push(
+      moreTile(moreText(hidden, inputs.locale), 'certification', 'compact-icon')
+    )
   }
   return `
-                        <div class="compact-line">${countFigure(certifications.length, 'Certification')}
+                        <div class="compact-line">${countFigure(certifications.length, 'Certification', inputs.locale)}
                           <div class="compact-icons" style="--icon-size: ${size}px">${icons.join('')}</div>
                         </div>`
 }
@@ -73531,10 +75296,10 @@ function compactCard(data, inputs, styleTheme) {
     ? `<img src="${escapeHtml(data.rankIcon)}" alt="">`
     : ''
   return `${compact_css}
-                <div class="card compact${details ? '' : ' compact-only'}">
+                <div class="card compact${isModern(inputs) ? ' modern' : ''}${details ? '' : ' compact-only'}">
                     <div class="compact-rank">${rankIcon}<h1>${escapeHtml(data.rank ?? '')}</h1></div>
                     <div class="compact-content">
-                        ${statsLine(data)}${details}
+                        ${statsLine(data, inputs)}${details}
                     </div>
                 </div>`
 }
@@ -73557,21 +75322,24 @@ function compactCard(data, inputs, styleTheme) {
 
 
 
+
+
+
 function generateHtmlContent(data, inputs, styleTheme) {
-  return `
+  const html = `
         <html>
             <head>
                 <meta charset="UTF-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
                 <title>Trailhead Stats Card</title>
-                ${generateCss(styleTheme, inputs.darkStyle, inputs.cardBackground)}
+                ${generateCss(styleTheme, inputs.darkStyle, inputs.cardBackground)}${backgroundStyles(inputs)}${modernStyles(inputs)}${glowStyles(data, inputs, styleTheme)}
             </head>
             <body>
                 ${
                   inputs.cardLayout === 'compact'
                     ? compactCard(data, inputs, styleTheme)
-                    : `<div class="card">
-                    ${headerSection(data)}${agentblazerSection(data, inputs)}${nextRankSection(data, inputs, styleTheme)}
+                    : `<div class="card${isModern(inputs) ? ' modern' : ''}">
+                    ${headerSection(data, inputs)}${nextRankSection(data, inputs, styleTheme)}${agentblazerSection(data, inputs)}
                     <div class="card-content">
                         ${latestSection(data, inputs)}
 
@@ -73587,11 +75355,13 @@ function generateHtmlContent(data, inputs, styleTheme) {
             </body>
         </html>
     `
+  return modernText(html, inputs)
 }
 
 
 
 ;// ./src/cardGenerator.js
+
 
 
 
@@ -73639,14 +75409,19 @@ function requestHost(requestUrl) {
   }
 }
 
-// The card only loads images from Trailhead. A redirect is a new request, so
-// it goes through the same check.
+// Images from Trailhead, and the font that the HTML embeds. Never a remote font.
+function isAllowedRequest(request) {
+  const type = request.resourceType()
+  if (type === 'image') return isAllowedImageUrl(request.url())
+  return type === 'font' && request.url().startsWith('data:font/woff2;base64,')
+}
+
+// A redirect is a new request, so it goes through the same check.
 async function restrictRequests(page) {
   const warned = new Set()
   await page.setRequestInterception(true)
   page.on('request', request => {
-    const allowed =
-      request.resourceType() === 'image' && isAllowedImageUrl(request.url())
+    const allowed = isAllowedRequest(request)
     if (!allowed) {
       const host = requestHost(request.url())
       if (!warned.has(host)) {
@@ -73663,6 +75438,54 @@ function cardFiles(cardPath) {
   return CARD_THEMES.map(theme => cardFilePath(cardPath, theme))
 }
 
+// Pixels per CSS pixel.
+const SCALES = { standard: 1, high: 2, xhigh: 3 }
+// The images are committed when they change, and a very tall one can weigh tens
+// of MB.
+const MAX_SCALED_HEIGHT = 12000
+
+// The highest scale, up to the one asked for, at which the image is not too tall.
+function cardScale(height, cardResolution) {
+  let scale = SCALES[cardResolution] ?? 1
+  while (scale > 1 && height * scale > MAX_SCALED_HEIGHT) scale--
+  return scale
+}
+
+// `standard` touches nothing, so the PNG stays as it was before this input.
+async function applyResolution(page, card, cardResolution = 'standard') {
+  if (cardResolution === 'standard') return
+  const height = Math.ceil((await card.boundingBox()).height)
+  const scale = cardScale(height, cardResolution)
+  if (scale < SCALES[cardResolution]) {
+    warning(
+      `card-resolution: ${cardResolution} is lowered to ${scale}x, because the card is ${height} px high. The show-*-limit inputs make it shorter`
+    )
+  }
+  if (scale === 1) return
+  await page.setViewport({
+    width: 1000,
+    height: height + 100,
+    deviceScaleFactor: scale
+  })
+}
+
+// Draws a generative background at the exact height of the card, once the card is
+// laid out. `drawArt` comes from artDrawer: without it, nothing changes.
+async function addArt(page, card, drawArt) {
+  if (!drawArt) return
+  const { height } = await card.boundingBox()
+  await page.$eval(
+    `#${ART_STYLE_ID}`,
+    (style, content) => {
+      style.textContent = content
+      // Reading the layout starts loading the image, so the wait below sees it.
+      style.ownerDocument.body.getBoundingClientRect()
+    },
+    drawArt(height)
+  )
+  await page.waitForNetworkIdle({ idleTime: 500, timeout: 90000 })
+}
+
 async function generateCard(dataToFormat, inputs, styleTheme) {
   const cardFullPath = cardFilePath(inputs.cardPath, styleTheme)
   const htmlContent = generateHtmlContent(dataToFormat, inputs, styleTheme)
@@ -73676,13 +75499,23 @@ async function generateCard(dataToFormat, inputs, styleTheme) {
   core_debug('SHA-256 Hash:', hashHtml(htmlContent))
 
   // Create the card as a PNG image
-  await createCardAsPng(htmlContent, cardFullPath)
+  await createCardAsPng(
+    htmlContent,
+    cardFullPath,
+    artDrawer(dataToFormat, inputs, styleTheme),
+    inputs.cardResolution
+  )
 
   // Return the full path of the generated PNG file
   return cardFullPath
 }
 
-async function createCardAsPng(htmlContent, outputPath) {
+async function createCardAsPng(
+  htmlContent,
+  outputPath,
+  drawArt,
+  cardResolution
+) {
   // Debug
   core_debug('HTML content:', htmlContent)
   core_debug('Output path:', outputPath)
@@ -73732,6 +75565,8 @@ async function createCardAsPng(htmlContent, outputPath) {
     const cardSelector = '.card'
     const card = await page.$(cardSelector)
     if (!card) throw new Error(`${cardSelector} not found in the card HTML`)
+    await applyResolution(page, card, cardResolution)
+    await addArt(page, card, drawArt)
     // Scrolling into view waits on a page script, and scripts are disabled.
     // The page background is transparent and omitted, so the card's rounded
     // corners stay transparent in the PNG.
@@ -73753,6 +75588,8 @@ function hashHtml(htmlContent) {
 
 
 ;// ./src/validators.js
+
+
 function validateRequiredField(field, fieldName) {
   if (field === undefined || field === null || field === '') {
     throw new Error(`${fieldName} is required.`)
@@ -73793,6 +75630,38 @@ function validateOptionalPositiveIntegerField(field, fieldName) {
     )
   }
   return Number(value)
+}
+
+// Returns the canonical BCP 47 tag, or '' when empty.
+function validateOptionalLocaleField(field, fieldName) {
+  const value = String(field ?? '').trim()
+  if (value === '') return ''
+  let locale
+  try {
+    ;[locale] = Intl.getCanonicalLocales(value)
+  } catch {
+    // Not a well-formed tag, such as en_US: reported below.
+  }
+  // A well-formed tag can still name no language, and Intl would then use the
+  // locale of the runner.
+  if (!locale || Intl.NumberFormat.supportedLocalesOf(locale).length === 0) {
+    throw new Error(
+      `${fieldName} must be a known locale such as en-US, de or pt-BR, or empty, got: ${JSON.stringify(value)}`
+    )
+  }
+  return locale
+}
+
+// Returns the names separated by commas, the default ones for an empty input.
+function validateCounterListField(field, fieldName) {
+  const names = parseCounters(field)
+  const unknown = names.find(name => !COUNTERS.has(name))
+  if (unknown !== undefined) {
+    throw new Error(
+      `${fieldName} must be a comma-separated list of [${[...COUNTERS.keys()].join(', ')}], got: ${JSON.stringify(unknown)}`
+    )
+  }
+  return names.join(',')
 }
 
 function validateStringInListField(field, fieldName, validValues) {
@@ -74526,6 +76395,7 @@ function pushUpdatedFile(
 
 
 
+
 // Cards that get committed must stay in the repository. Without a commit, a
 // folder outside it works, e.g. runner.temp for an artifact upload. A path
 // inside it can never escape through a symlink.
@@ -74658,10 +76528,13 @@ function prepareData(
     expired: cert.status.expired === true,
     maintenanceDueDate: cert.maintenanceDueDate,
     dateExpired: cert.dateExpired,
+    // Only used by the generative card backgrounds.
+    product: cert.product,
     iconUrl: cert.logoUrl
   }))
-  const sortedCertifications = [...certificationsDetails].sort(
-    (a, b) => timeOf(b.dateCompleted) - timeOf(a.dateCompleted)
+  const sortedCertifications = newestFirst(
+    certificationsDetails,
+    'dateCompleted'
   )
   const lastCertification =
     sortedCertifications.length > 0 ? sortedCertifications[0] : null
@@ -74686,9 +76559,7 @@ function prepareData(
     apiName: edge.node.apiName,
     stampKind: edge.node.kind
   }))
-  const sortedEarnedStamps = [...earnedStampsDetails].sort(
-    (a, b) => timeOf(b.eventDate) - timeOf(a.eventDate)
-  )
+  const sortedEarnedStamps = newestFirst(earnedStampsDetails, 'eventDate')
   const lastEarnedStamps =
     sortedEarnedStamps.length > 0 ? sortedEarnedStamps[0] : null
 
@@ -74739,7 +76610,12 @@ function agentblazerLine(inputs, { agentblazer }) {
 
 function nextRankLine(inputs, { nextRank }) {
   if (inputs.showNextRank !== 'visible' || !nextRank) return undefined
-  return `${nextRank.title} (${nextRankRemaining(nextRank)})`
+  return `${nextRank.title} (${nextRankRemaining(nextRank, inputs.locale)})`
+}
+
+// Counts and points stay as they are without a locale.
+function textNumber(inputs, value) {
+  return inputs.locale ? formatNumber(value, inputs.locale) : value
 }
 
 function displayStatsTextMd(inputs, dataToFormat) {
@@ -74749,17 +76625,32 @@ function displayStatsTextMd(inputs, dataToFormat) {
   dataContent += appDC('Rank', dataToFormat.rank)
   dataContent += appDC('Agentblazer', agentblazerLine(inputs, dataToFormat))
   dataContent += appDC('Next rank', nextRankLine(inputs, dataToFormat))
-  dataContent += appDC('Badges', dataToFormat.nbBadges)
-  dataContent += appDC('Points', dataToFormat.points)
-  dataContent += appDC('Number of trails completed', dataToFormat.trails)
-  dataContent += appDC('Number of Certification', dataToFormat.nbCertifs)
+  dataContent += appDC('Badges', textNumber(inputs, dataToFormat.nbBadges))
+  dataContent += appDC('Points', textNumber(inputs, dataToFormat.points))
+  dataContent += appDC(
+    'Number of trails completed',
+    textNumber(inputs, dataToFormat.trails)
+  )
+  dataContent += appDC(
+    'Number of Certification',
+    textNumber(inputs, dataToFormat.nbCertifs)
+  )
   dataContent += appDC('Last Certification earned', dataToFormat.lastCertif)
-  dataContent += appDC('Number of Superbadges', dataToFormat.nbSuperBadges)
+  dataContent += appDC(
+    'Number of Superbadges',
+    textNumber(inputs, dataToFormat.nbSuperBadges)
+  )
   dataContent += appDC('Last Superbadge earned', dataToFormat.lastSuperBadge)
-  dataContent += appDC('Number of Event Badges', dataToFormat.nbEventBadges)
+  dataContent += appDC(
+    'Number of Event Badges',
+    textNumber(inputs, dataToFormat.nbEventBadges)
+  )
   dataContent += appDC('Last Event Badge earned', dataToFormat.lastEventBadge)
   dataContent += appDC('Main skill', dataToFormat.skillPointsDetails[0]?.name)
-  dataContent += appDC('Number of Stamps Earned', dataToFormat.nbEarnedStamps)
+  dataContent += appDC(
+    'Number of Stamps Earned',
+    textNumber(inputs, dataToFormat.nbEarnedStamps)
+  )
   dataContent += appDC('Last Stamp earned', dataToFormat.lastEarnedStamp)
 
   core_debug(`Stats to be displayed:\n${dataContent}`)
@@ -74774,17 +76665,29 @@ function displayStatsTextHtml(inputs, dataToFormat) {
   dataContent += appDChtml('Rank', dataToFormat.rank)
   dataContent += appDChtml('Agentblazer', agentblazerLine(inputs, dataToFormat))
   dataContent += appDChtml('Next rank', nextRankLine(inputs, dataToFormat))
-  dataContent += appDChtml('Badges', dataToFormat.nbBadges)
-  dataContent += appDChtml('Points', dataToFormat.points)
-  dataContent += appDChtml('Number of trails completed', dataToFormat.trails)
-  dataContent += appDChtml('Number of Certification', dataToFormat.nbCertifs)
+  dataContent += appDChtml('Badges', textNumber(inputs, dataToFormat.nbBadges))
+  dataContent += appDChtml('Points', textNumber(inputs, dataToFormat.points))
+  dataContent += appDChtml(
+    'Number of trails completed',
+    textNumber(inputs, dataToFormat.trails)
+  )
+  dataContent += appDChtml(
+    'Number of Certification',
+    textNumber(inputs, dataToFormat.nbCertifs)
+  )
   dataContent += appDChtml('Last Certification earned', dataToFormat.lastCertif)
-  dataContent += appDChtml('Number of Superbadges', dataToFormat.nbSuperBadges)
+  dataContent += appDChtml(
+    'Number of Superbadges',
+    textNumber(inputs, dataToFormat.nbSuperBadges)
+  )
   dataContent += appDChtml(
     'Last Superbadge earned',
     dataToFormat.lastSuperBadge
   )
-  dataContent += appDChtml('Number of Event Badges', dataToFormat.nbEventBadges)
+  dataContent += appDChtml(
+    'Number of Event Badges',
+    textNumber(inputs, dataToFormat.nbEventBadges)
+  )
   dataContent += appDChtml(
     'Last Event Badge earned',
     dataToFormat.lastEventBadge
@@ -74795,7 +76698,7 @@ function displayStatsTextHtml(inputs, dataToFormat) {
   )
   dataContent += appDChtml(
     'Number of Stamps Earned',
-    dataToFormat.nbEarnedStamps
+    textNumber(inputs, dataToFormat.nbEarnedStamps)
   )
   dataContent += appDChtml('Last Stamp earned', dataToFormat.lastEarnedStamp)
   dataContent += '</ul>'
@@ -74834,13 +76737,22 @@ async function displayStatsCard(inputs, dataToFormat) {
     const fullPathLight = cardLinks.light
     const fullPathDark = cardLinks.dark
 
+    // Above `standard`, the PNG has more pixels than the card is wide. Markdown
+    // has no width, so its images are then HTML tags, which GitHub accepts.
+    const isStandard = (inputs.cardResolution ?? 'standard') === 'standard'
+    const width = isStandard ? '' : ' width="840"'
+
     // Construct the image display depending on the file format
     let dataContent = ''
     switch (inputs.fileFormat) {
       case 'md':
-        dataContent = `
+        dataContent = isStandard
+          ? `
 ![Trailhead-Stats-Light](${fullPathLight}#gh-light-mode-only)
 ![Trailhead-Stats-Dark](${fullPathDark}#gh-dark-mode-only)`
+          : `
+<img alt="Trailhead-Stats-Light" src="${fullPathLight}#gh-light-mode-only"${width}>
+<img alt="Trailhead-Stats-Dark" src="${fullPathDark}#gh-dark-mode-only"${width}>`
         break
       case 'html':
         dataContent = `
@@ -74848,7 +76760,7 @@ async function displayStatsCard(inputs, dataToFormat) {
 <picture>
     <source media="(prefers-color-scheme: light)" srcset="${fullPathLight}">
     <source media="(prefers-color-scheme: dark)" srcset="${fullPathDark}">
-    <img alt="Shows the Trailhead Stats card in either light or dark theme." src="${fullPathLight}">
+    <img alt="Shows the Trailhead Stats card in either light or dark theme." src="${fullPathLight}"${width}>
 </picture>
 </a>`
         break
@@ -74861,12 +76773,6 @@ async function displayStatsCard(inputs, dataToFormat) {
   } finally {
     (0,external_fs_.rmSync)(staging, { recursive: true, force: true })
   }
-}
-
-// A missing or unparseable date sorts as the oldest.
-function timeOf(date) {
-  const time = Date.parse(date)
-  return Number.isNaN(time) ? 0 : time
 }
 
 function appDC(propertyLabel, propertyValue) {
@@ -74972,18 +76878,23 @@ function toStatsOutput(username, data) {
 
 
 
+
 const COMMIT_MESSAGE_MAX_LENGTH = 256
 
 const validDarkStyle = ['dimmed', 'dark', 'high-contrast']
-const validCardBackground = ['theme', 'transparent']
+const validCardBackground = ['theme', 'transparent', ...GENERATIVE_BACKGROUNDS]
+const validCardResolution = ['standard', 'high', 'xhigh']
+const validCounter = ['hidden', 'pill', 'stat', 'label']
 const validCardLayout = ['full', 'compact']
+const validCardStyle = ['classic', 'modern']
 const validSkillTheme = [
   'default',
   'olympic',
   'halloween',
   'winter',
   'spring',
-  'summer'
+  'summer',
+  'rank'
 ]
 const validHiddenVisible = ['hidden', 'visible']
 const validDisplayChoice = ['hidden', 'icon', 'table', 'detail', 'number']
@@ -75022,6 +76933,7 @@ class ActionInputs {
     this.displayFile = getInput('display-file', { required: false })
     this.displayType = getInput('display-type', { required: false })
     this.fileFormat = getInput('file-format', { required: false })
+    this.locale = getInput('locale', { required: false })
     this.cardPath = getInput('card-path', { required: false })
     this.showSkillNumber = getInput('show-skill-number', {
       required: false
@@ -75054,7 +76966,14 @@ class ActionInputs {
     this.branch = getInput('branch', { required: false })
     this.darkStyle = getInput('dark-style', { required: false })
     this.cardBackground = getInput('card-background', { required: false })
+    this.cardGlow = getInput('card-glow', { required: false })
+    this.cardResolution = getInput('card-resolution', { required: false })
     this.cardLayout = getInput('card-layout', { required: false })
+    this.showCounter = getInput('show-counter', { required: false })
+    this.showCounterList = getInput('show-counter-list', {
+      required: false
+    })
+    this.cardStyle = getInput('card-style', { required: false })
     this.showAgentblazer = getInput('show-agentblazer', {
       required: false
     })
@@ -75124,6 +77043,7 @@ class ActionInputs {
       this.validateDisplayFile()
       this.validateDisplayType()
       this.validateFileFormat()
+      this.validateLocale()
       this.validateCardPath()
       this.validateShowSkillNumber()
       this.validateShowSkillTheme()
@@ -75135,7 +77055,12 @@ class ActionInputs {
       this.validateBranch()
       this.validateDarkStyle()
       this.validateCardBackground()
+      this.validateCardGlow()
+      this.validateCardResolution()
       this.validateCardLayout()
+      this.validateShowCounter()
+      this.validateShowCounterList()
+      this.validateCardStyle()
       this.validateShowAgentblazer()
       this.validateShowNextRank()
       this.validateShowSkill()
@@ -75212,6 +77137,10 @@ class ActionInputs {
         }'. Allowed types are: ${allowedFormats.join(', ')}`
       )
     }
+  }
+
+  validateLocale() {
+    this.locale = validateOptionalLocaleField(this.locale, 'locale')
   }
 
   validateCardPath() {
@@ -75291,9 +77220,40 @@ class ActionInputs {
     )
   }
 
+  validateCardGlow() {
+    validateStringField(this.cardGlow, 'card-glow')
+    validateStringInListField(this.cardGlow, 'card-glow', validHiddenVisible)
+  }
+
+  validateCardResolution() {
+    validateStringField(this.cardResolution, 'card-resolution')
+    validateStringInListField(
+      this.cardResolution,
+      'card-resolution',
+      validCardResolution
+    )
+  }
+
   validateCardLayout() {
     validateStringField(this.cardLayout, 'card-layout')
     validateStringInListField(this.cardLayout, 'card-layout', validCardLayout)
+  }
+
+  validateShowCounter() {
+    validateStringField(this.showCounter, 'show-counter')
+    validateStringInListField(this.showCounter, 'show-counter', validCounter)
+  }
+
+  validateShowCounterList() {
+    this.showCounterList = validateCounterListField(
+      this.showCounterList,
+      'show-counter-list'
+    )
+  }
+
+  validateCardStyle() {
+    validateStringField(this.cardStyle, 'card-style')
+    validateStringInListField(this.cardStyle, 'card-style', validCardStyle)
   }
 
   validateShowAgentblazer() {
