@@ -122,6 +122,8 @@ const OTHER_INPUTS = [
   'file-format',
   'display-file',
   'card-path',
+  // Around the card, in the file.
+  'card-link',
   'commit',
   'commit-message',
   'token',

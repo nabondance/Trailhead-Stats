@@ -133,6 +133,7 @@ shows them with pictures.
 | `show-counter-list` | The counters to show, in order. See [Counters](docs/card.md#counters).                                               | `badges,superbadges,certifications` |
 | `card-format`       | The format of the images: `png` or `svg`. See [SVG card](docs/card.md#svg-card).                                     | `png`                               |
 | `card-resolution`   | The pixel density of PNG images: `standard`, `high` or `xhigh`. See [Card resolution](docs/card.md#card-resolution). | `high`                              |
+| `card-link`         | The page a click on the card opens: `none` or `profile`. See [Card link](docs/card.md#card-link).                    | `profile`                           |
 
 ### Content of the card
 

@@ -36,6 +36,7 @@ describe('Input Validation Tests', () => {
     inputs.cardGlow = 'hidden'
     inputs.cardFormat = 'png'
     inputs.cardResolution = 'standard'
+    inputs.cardLink = 'profile'
     inputs.cardLayout = 'full'
     inputs.showCounter = 'hidden'
     inputs.showCounterList = 'badges'
@@ -688,6 +689,7 @@ describe('Input Validation Tests', () => {
       ['standard', 'high', 'xhigh'],
       'high'
     ],
+    ['card-link', 'cardLink', ['none', 'profile'], 'profile'],
     ['show-counter', 'showCounter', ['hidden', 'pill', 'stat', 'label']],
     ['card-style', 'cardStyle', ['modern', 'classic']],
     ['card-layout', 'cardLayout', ['full', 'compact']]

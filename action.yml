@@ -55,6 +55,10 @@ inputs:
     description: 'Pixel density of both PNG cards: standard|high|xhigh'
     required: false
     default: 'high'
+  card-link:
+    description: 'Page a click on the card opens: none|profile'
+    required: false
+    default: 'profile'
   card-layout:
     description: 'Layout of both cards: full|compact'
     required: false

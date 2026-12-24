@@ -785,6 +785,7 @@ describe('cardGenerator Tests', () => {
         'card-glow': 'hidden',
         'card-format': 'png',
         'card-resolution': 'standard',
+        'card-link': 'profile',
         'card-layout': 'full',
         'show-counter': 'hidden',
         'card-style': 'classic',

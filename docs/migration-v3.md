@@ -161,6 +161,9 @@ Rendering:
 - Since v3.4, the card images have twice as many pixels, so they are sharp on
   every screen, and about 2.5 times heavier. To keep the previous size, set
   [`card-resolution: standard`](card.md#card-resolution).
+- Since v3.4, a click on the card opens the Trailhead profile with
+  `file-format: md` too. To remove this link, set
+  [`card-link: none`](card.md#card-link).
 - The card has rounded, transparent corners.
 - The card header shows the number of completed trails.
 - The latest stamp now shows on the card, and the number of stamps in the text

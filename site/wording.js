@@ -71,6 +71,13 @@ const WORDING = [
     values: { xhigh: 'Extra high' }
   },
   {
+    match: /^card-link$/,
+    label: 'Link on the card',
+    // It does not change the card.
+    picture: undefined,
+    values: { none: 'None', profile: 'Your Trailhead profile' }
+  },
+  {
     match: /^show-counter$/,
     label: 'Show them as',
     values: {

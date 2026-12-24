@@ -68,6 +68,7 @@ input to get its default. [Card options](card.md) has pictures of the values.
 | `card-glow`                      | no       | `hidden`                            | `hidden`, `visible`                                                     | Light behind the icons.             |
 | `card-format`                    | no       | `png`                               | `png`, `svg`                                                            | File format of both cards.          |
 | `card-resolution`                | no       | `high`                              | `standard`, `high`, `xhigh`                                             | Pixel density of both PNG cards.    |
+| `card-link`                      | no       | `profile`                           | `none`, `profile`                                                       | Page a click on the card opens.     |
 | `card-layout`                    | no       | `full`                              | `full`, `compact`                                                       | Layout of both cards.               |
 | `card-style`                     | no       | `modern`                            | `modern`, `classic`                                                     | Style of both cards.                |
 | `show-counter`                   | no       | `hidden`                            | `hidden`, `pill`, `stat`, `label`                                       | Style of the header counters.       |
@@ -112,7 +113,7 @@ input to get its default. [Card options](card.md) has pictures of the values.
 `display-type`:
 
 - `text`: writes a list of stats in `display-file`. `card-path`, `dark-style`,
-  `card-background`, `card-glow`, `card-format`, `card-resolution`,
+  `card-background`, `card-glow`, `card-format`, `card-resolution`, `card-link`,
   `card-layout`, `card-style` and every `show-*` input have no effect, except
   `show-mvp`, `show-agentblazer`, `show-sfdx-hardis` and `show-next-rank`, which
   each add a line.
@@ -141,8 +142,9 @@ input to get its default. [Card options](card.md) has pictures of the values.
 `file-format` (set it to match the display file, it is not detected):
 
 - `text` with `md`: Markdown lines. With `html`: a `<ul>` list.
-- `card` with `md`: two images, shown by GitHub theme, without a link. With
-  `html`: a `<picture>` element that links to the Trailhead profile.
+- `card` with `md`: two images, shown by GitHub theme. With `html`: a
+  `<picture>` element. Both link to the Trailhead profile, except with
+  `card-link: none`.
 
 `locale` (with `text` or `card`):
 
@@ -194,12 +196,17 @@ Card elements:
   badges, points, trails, top 3 skills and certification icons. Only these
   inputs still change it: `locale`, `card-style`, `show-counter`,
   `show-counter-list`, `dark-style`, `card-background`, `card-glow`,
-  `card-format`, `card-resolution`, `show-skill` and `show-certification`
-  (`hidden` removes the block, any other value shows it), `show-skill-theme`,
-  the custom colors, `certification-expired`, `certification-retired`,
-  `certification-sort` and `show-certification-limit`. Every other `show-*`
-  input is ignored, `show-skill-number` included. Without a limit, it draws up
-  to 12 certifications, or the first 11 and a "+X" tile.
+  `card-format`, `card-resolution`, `card-link`, `show-skill` and
+  `show-certification` (`hidden` removes the block, any other value shows it),
+  `show-skill-theme`, the custom colors, `certification-expired`,
+  `certification-retired`, `certification-sort` and `show-certification-limit`.
+  Every other `show-*` input is ignored, `show-skill-number` included. Without a
+  limit, it draws up to 12 certifications, or the first 11 and a "+X" tile.
+- `card-link: profile`, the default, makes a click on the card open the
+  Trailhead profile. With `file-format: md`, each image has its own link, whose
+  address ends with `#gh-light-mode-only` or `#gh-dark-mode-only`: keep that
+  end, GitHub uses it to hide the card of the other theme. `none` removes the
+  link, with `html` too.
 - `card-format: svg` writes both cards as SVG images, sharp at every size and
   less than half the weight of the default PNG. `card-resolution` then has no
   effect. The old PNG cards stay in the repository: suggest deleting them.
@@ -307,7 +314,6 @@ jobs:
         with:
           trailhead-username: 'your_trailhead_username'
           display-type: 'card'
-          file-format: 'html' # Makes the card a link to the profile
 ```
 
 ### Stats on another branch
@@ -417,7 +423,7 @@ jobs:
 | If the user wants                          | Set                                                                                        |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------ |
 | A visual card                              | `display-type: card`                                                                       |
-| A clickable card                           | `display-type: card` and `file-format: html`                                               |
+| A card without a link to the profile       | `card-link: none`                                                                          |
 | Another file                               | `display-file`, with the markers in it                                                     |
 | An HTML page                               | `display-file` and `file-format: html`                                                     |
 | Fewer commits on the default branch        | `branch`, and see [Stats on another branch](#stats-on-another-branch) for a profile README |
@@ -425,7 +431,7 @@ jobs:
 | Only the data                              | `display-type: output`                                                                     |
 | To commit themselves or upload an artifact | `commit: false`                                                                            |
 | Their commit convention                    | `commit-message`                                                                           |
-| The card as it was before v3.4             | `card-style: classic` and `card-resolution: standard`                                      |
+| The card as it was before v3.4             | `card-style: classic`, `card-resolution: standard`, and with `md`, `card-link: none`       |
 | Lighter card images                        | `card-resolution: standard`                                                                |
 | A sharp card that stays light              | `card-format: svg`                                                                         |
 | To choose the look by eye                  | the [configurator](https://nabondance.github.io/Trailhead-Stats/)                          |

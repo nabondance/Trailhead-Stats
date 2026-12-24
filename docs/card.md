@@ -15,8 +15,8 @@ card while you choose, then writes the workflow for you.
   [dark style](#dark-style), [backgrounds](#backgrounds),
   [icon glow](#icon-glow), [skill colors](#skill-colors)
 - The image files: [resolution](#card-resolution), [SVG](#svg-card)
-- How it works: [what is automatic](#what-is-automatic),
-  [browser](#card-browser)
+- How it works: [card link](#card-link),
+  [what is automatic](#what-is-automatic), [browser](#card-browser)
 
 For complete setups to copy, see the [card examples](../card-examples.md).
 
@@ -169,6 +169,7 @@ These inputs still change the compact card:
 | Input Name                                                                     | Effect on the compact card                        |
 | ------------------------------------------------------------------------------ | ------------------------------------------------- |
 | `dark-style`, `card-background`, `card-glow`, `card-format`, `card-resolution` | Same as on the full card.                         |
+| `card-link`                                                                    | Same as on the full card.                         |
 | `locale`                                                                       | Same as on the full card.                         |
 | `card-style`                                                                   | Changes the type only.                            |
 | `show-counter`, `show-counter-list`                                            | Counters replace the badges, points and trails.   |
@@ -363,12 +364,30 @@ with:
 - GitHub shows the card in a README and on the page of the file. The raw file,
   opened alone in a browser, has no icons, because GitHub blocks them there.
 
+## Card link
+
+A click on the card opens your Trailhead profile, with `file-format: md` and
+`html`. Set `card-link: none` for a card without this link:
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  display-type: 'card'
+  card-link: 'none'
+```
+
+- Before v3.4, only `file-format: html` had the link. With `md`, the first run
+  adds it to your file.
+- With `none` and `file-format: md`, GitHub opens the image itself on a click.
+- With `md`, the address of the profile ends with `#gh-light-mode-only` or
+  `#gh-dark-mode-only`. GitHub needs it to show one card only, and the profile
+  page ignores it.
+
 ## What is automatic
 
 - The action always makes two cards, and GitHub shows the light or the dark one
   according to the theme of the visitor.
 - A section without data is not displayed.
-- With `file-format: html`, a click on the card opens your Trailhead profile.
 
 ## Card browser
 
