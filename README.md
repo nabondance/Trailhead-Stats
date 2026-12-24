@@ -111,24 +111,26 @@ daily. It is also available as a file to copy:
 
 ## Inputs
 
-| Input Name           | Kind       | Description                                                                                                             | Default                            |
-| -------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `trailhead-username` | Required   | The username on Trailhead.                                                                                              |                                    |
-| `display-file`       | Config     | The file to update for displaying the Trailhead stats.                                                                  | `README.md`                        |
-| `file-format`        | Config     | Format of the file. Options: `md`, `html`.                                                                              | `md`                               |
-| `locale`             | Preference | Format of numbers and dates, such as `en-US`, `de` or `pt-BR`. See Locale.                                              |                                    |
-| `card-path`          | Config     | Folder path to save the card                                                                                            | `images`                           |
-| `display-type`       | Preference | The type of display output. Options: `text`, `card`, `output`.                                                          | `text`                             |
-| `dark-style`         | Preference | The kind of dark theme. Options: `dimmed`, `dark`, `high-contrast`                                                      | `dimmed`                           |
-| `card-background`    | Preference | The background of both cards. Options: `theme`, `transparent`, `topographic`, `mountains`, `night-sky`. See Card theme. | `theme`                            |
-| `card-glow`          | Preference | A soft light behind the icons of both cards. Options: `hidden`, `visible`. See Card theme.                              | `hidden`                           |
-| `card-resolution`    | Preference | Pixel density of both cards. Options: `standard`, `high`, `xhigh`. See Card resolution.                                 | `standard`                         |
-| `card-layout`        | Preference | The layout of both cards. Options: `full`, `compact`. See Compact layout.                                               | `full`                             |
-| `show-*`             | Preference | On a card, customize the element. See Card Display customization.                                                       |                                    |
-| `commit`             | Config     | Commit and push the updated file. `false` updates it in the workspace only.                                             | `true`                             |
-| `token`              | Config     | Token used to push. Empty uses the `actions/checkout` credentials; set a PAT for a protected branch.                    |                                    |
-| `commit-message`     | Config     | Message of the commit. `{file}` is replaced with the display file path. See Commit message.                             | `Update Trailhead Stats in {file}` |
-| `branch`             | Config     | Existing branch to commit to, instead of the checked out one. See Writing to another branch.                            |                                    |
+| Input Name           | Kind       | Description                                                                                                             | Default                             |
+| -------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `trailhead-username` | Required   | The username on Trailhead.                                                                                              |                                     |
+| `display-file`       | Config     | The file to update for displaying the Trailhead stats.                                                                  | `README.md`                         |
+| `file-format`        | Config     | Format of the file. Options: `md`, `html`.                                                                              | `md`                                |
+| `locale`             | Preference | Format of numbers and dates, such as `en-US`, `de` or `pt-BR`. See Locale.                                              |                                     |
+| `card-path`          | Config     | Folder path to save the card                                                                                            | `images`                            |
+| `display-type`       | Preference | The type of display output. Options: `text`, `card`, `output`.                                                          | `text`                              |
+| `dark-style`         | Preference | The kind of dark theme. Options: `dimmed`, `dark`, `high-contrast`                                                      | `dimmed`                            |
+| `card-background`    | Preference | The background of both cards. Options: `theme`, `transparent`, `topographic`, `mountains`, `night-sky`. See Card theme. | `theme`                             |
+| `card-glow`          | Preference | A soft light behind the icons of both cards. Options: `hidden`, `visible`. See Card theme.                              | `hidden`                            |
+| `card-resolution`    | Preference | Pixel density of both cards. Options: `standard`, `high`, `xhigh`. See Card resolution.                                 | `standard`                          |
+| `card-layout`        | Preference | The layout of both cards. Options: `full`, `compact`. See Compact layout.                                               | `full`                              |
+| `show-counter`       | Preference | The style of the counters in the header of both cards. Options: `hidden`, `pill`, `stat`, `label`. See Counters.        | `hidden`                            |
+| `show-counter-list`  | Preference | The counters to show, in order. See Counters.                                                                           | `badges,superbadges,certifications` |
+| `show-*`             | Preference | On a card, customize the element. See Card Display customization.                                                       |                                     |
+| `commit`             | Config     | Commit and push the updated file. `false` updates it in the workspace only.                                             | `true`                              |
+| `token`              | Config     | Token used to push. Empty uses the `actions/checkout` credentials; set a PAT for a protected branch.                    |                                     |
+| `commit-message`     | Config     | Message of the commit. `{file}` is replaced with the display file path. See Commit message.                             | `Update Trailhead Stats in {file}`  |
+| `branch`             | Config     | Existing branch to commit to, instead of the checked out one. See Writing to another branch.                            |                                     |
 
 ### Locale
 
@@ -414,6 +416,7 @@ These inputs still change the compact card:
 | ---------------------------------------------------------------------- | ------------------------------------------------- |
 | `dark-style`, `card-background`, `card-glow`, `card-resolution`        | Same as on the full card.                         |
 | `locale`                                                               | Same as on the full card.                         |
+| `show-counter`, `show-counter-list`                                    | Counters replace the badges, points and trails.   |
 | `show-skill`                                                           | `hidden` removes the skills.                      |
 | `show-skill-theme`, `show-skill-custom-color-*`                        | Same as on the full card.                         |
 | `show-certification`                                                   | `hidden` removes the certifications.              |
@@ -455,6 +458,41 @@ with:
   stops at 6000 px of card height and `xhigh` at 4000 px.
 - Above `standard`, the images are written as HTML tags with a width of 840 px,
   with `file-format: md` too.
+
+### Counters
+
+Set `show-counter` to draw counters in the header of both cards. They replace
+the line of badges, points and trails. `hidden` keeps that line.
+
+| `show-counter` | Example                                                                        |
+| -------------- | ------------------------------------------------------------------------------ |
+| `pill`         | <img src="images/readme/counter-pill.png" alt="Colored pills" width="500"/>    |
+| `stat`         | <img src="images/readme/counter-stat.png" alt="Large numbers" width="500"/>    |
+| `label`        | <img src="images/readme/counter-label.png" alt="Two-part labels" width="500"/> |
+
+`show-counter-list` picks the counters, separated by commas, and their order:
+
+| Name                   | Counter                                                     |
+| ---------------------- | ----------------------------------------------------------- |
+| `badges`               | Badges                                                      |
+| `superbadges`          | Superbadges                                                 |
+| `certifications`       | Certifications, without the ones the card hides             |
+| `trails`               | Completed trails                                            |
+| `points`               | Points                                                      |
+| `stamps`               | Stamps                                                      |
+| `fde-level`            | Highest Agentforce FDE level                                |
+| `implementation-ready` | Number of Implementation Ready products, one stamp for each |
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  display-type: 'card'
+  show-counter: 'label'
+  show-counter-list: 'certifications, superbadges, badges, points'
+```
+
+A counter without a value, or at 0, is not drawn. An unknown name fails the
+step. The text display and the `stats` output ignore these inputs.
 
 ### Card theme
 

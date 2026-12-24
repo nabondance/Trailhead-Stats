@@ -712,6 +712,7 @@ describe('cardGenerator Tests', () => {
         'card-glow': 'hidden',
         'card-resolution': 'standard',
         'card-layout': 'full',
+        'show-counter': 'hidden',
         'show-agentblazer': 'hidden',
         'show-next-rank': 'hidden',
         'show-skill': 'visible',

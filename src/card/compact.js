@@ -2,6 +2,7 @@
 import { escapeHtml } from '../escape.js'
 import { formatNumber } from '../format.js'
 import { certificationList } from './certifications.js'
+import { countersBlock, hasCounters } from './counters.js'
 import { limitItems, moreText } from './display.js'
 import { moreTile } from './moreTile.js'
 import { skillBars, topSkills } from './skills.js'
@@ -125,7 +126,9 @@ function countFigure(count, name, locale, plural = count > 1) {
   )
 }
 
-function statsLine(data, { locale }) {
+function statsLine(data, inputs) {
+  if (hasCounters(inputs)) return countersBlock(data, inputs)
+  const { locale } = inputs
   return `<div class="compact-line">${countFigure(data.nbBadges, 'Badge', locale)}${countFigure(data.points, 'Point', locale, true)}${countFigure(data.trails, 'Trail', locale)}</div>`
 }
 

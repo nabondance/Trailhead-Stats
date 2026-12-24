@@ -36,6 +36,8 @@ describe('Input Validation Tests', () => {
     inputs.cardGlow = 'hidden'
     inputs.cardResolution = 'standard'
     inputs.cardLayout = 'full'
+    inputs.showCounter = 'hidden'
+    inputs.showCounterList = 'badges'
     inputs.locale = ''
     inputs.showAgentblazer = 'hidden'
     inputs.showNextRank = 'hidden'
@@ -214,6 +216,27 @@ describe('Input Validation Tests', () => {
         )
       }
     )
+  })
+
+  describe('show-counter-list', () => {
+    it.each([
+      ['', 'badges,superbadges,certifications'],
+      [undefined, 'badges,superbadges,certifications'],
+      [' , ', 'badges,superbadges,certifications'],
+      ['points', 'points'],
+      [' FDE-Level,badges,, Badges ,points', 'fde-level,badges,points']
+    ])('stores %j as %j', (value, stored) => {
+      inputs.showCounterList = value
+      inputs.validateInputs()
+      expect(inputs.showCounterList).toBe(stored)
+    })
+
+    it('rejects an unknown name and lists the allowed ones', () => {
+      inputs.showCounterList = 'badges,rank'
+      expect(() => inputs.validateInputs()).toThrow(
+        'show-counter-list must be a comma-separated list of [badges, superbadges, certifications, trails, points, stamps, fde-level, implementation-ready], got: "rank"'
+      )
+    })
   })
 
   describe('validateCardPath', () => {
@@ -651,6 +674,7 @@ describe('Input Validation Tests', () => {
     ],
     ['card-glow', 'cardGlow', ['hidden', 'visible']],
     ['card-resolution', 'cardResolution', ['standard', 'high', 'xhigh']],
+    ['show-counter', 'showCounter', ['hidden', 'pill', 'stat', 'label']],
     ['card-layout', 'cardLayout', ['full', 'compact']]
   ])('%s', (name, field, values) => {
     it.each(values)('accepts %s', value => {

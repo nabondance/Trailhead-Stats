@@ -7,6 +7,7 @@ import {
   validateOptionalPositiveIntegerField,
   validateOptionalLocaleField,
   validateStringInListField,
+  validateCounterListField,
   validateHexadecimalField,
   validateBranchNameField,
   validateSingleLineField
@@ -18,6 +19,7 @@ const COMMIT_MESSAGE_MAX_LENGTH = 256
 const validDarkStyle = ['dimmed', 'dark', 'high-contrast']
 const validCardBackground = ['theme', 'transparent', ...GENERATIVE_BACKGROUNDS]
 const validCardResolution = ['standard', 'high', 'xhigh']
+const validCounter = ['hidden', 'pill', 'stat', 'label']
 const validCardLayout = ['full', 'compact']
 const validSkillTheme = [
   'default',
@@ -101,6 +103,10 @@ class ActionInputs {
     this.cardGlow = core.getInput('card-glow', { required: false })
     this.cardResolution = core.getInput('card-resolution', { required: false })
     this.cardLayout = core.getInput('card-layout', { required: false })
+    this.showCounter = core.getInput('show-counter', { required: false })
+    this.showCounterList = core.getInput('show-counter-list', {
+      required: false
+    })
     this.showAgentblazer = core.getInput('show-agentblazer', {
       required: false
     })
@@ -185,6 +191,8 @@ class ActionInputs {
       this.validateCardGlow()
       this.validateCardResolution()
       this.validateCardLayout()
+      this.validateShowCounter()
+      this.validateShowCounterList()
       this.validateShowAgentblazer()
       this.validateShowNextRank()
       this.validateShowSkill()
@@ -361,6 +369,18 @@ class ActionInputs {
   validateCardLayout() {
     validateStringField(this.cardLayout, 'card-layout')
     validateStringInListField(this.cardLayout, 'card-layout', validCardLayout)
+  }
+
+  validateShowCounter() {
+    validateStringField(this.showCounter, 'show-counter')
+    validateStringInListField(this.showCounter, 'show-counter', validCounter)
+  }
+
+  validateShowCounterList() {
+    this.showCounterList = validateCounterListField(
+      this.showCounterList,
+      'show-counter-list'
+    )
   }
 
   validateShowAgentblazer() {
