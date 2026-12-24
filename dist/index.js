@@ -41024,7 +41024,6 @@ function getDetails() {
 /* unused harmony import specifier */ var core_prepareKeyValueMessage;
 /* unused harmony import specifier */ var core_toCommandValue;
 /* unused harmony import specifier */ var core_toCommandProperties;
-/* unused harmony import specifier */ var os;
 /* unused harmony import specifier */ var core_path;
 /* unused harmony import specifier */ var core_OidcClient;
 var core_awaiter = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
@@ -41257,7 +41256,7 @@ function notice(message, properties = {}) {
  * @param message info message
  */
 function info(message) {
-    process.stdout.write(message + os.EOL);
+    process.stdout.write(message + __WEBPACK_EXTERNAL_MODULE_os_EOL__);
 }
 /**
  * Begin an output group.
@@ -74224,6 +74223,7 @@ function selectHtmlDisplay(
 
 
 
+
 const DIMMED_STYLES = {
   expired: 'filter: grayscale(1)',
   retired: 'opacity: 0.5'
@@ -74231,6 +74231,27 @@ const DIMMED_STYLES = {
 // Icons overlap, so the previous logo would show through a retired one. The
 // shadows fill its shape with the card background: the same look, but opaque.
 const RETIRED_ICON_STYLE = `filter: opacity(0.5)${' drop-shadow(0 0 0 var(--color-background))'.repeat(3)}`
+
+// Certification logos fill an image of about 500 by 490, but some old ones have
+// empty margins on both sides, in an image of 355 by 203. Cropped to the first
+// shape, they all have the same size, and the usual ones look the same.
+function croppedLogo(boxSize) {
+  return `object-fit: cover; height: calc(${boxSize} * 0.98); margin-block: calc(${boxSize} * 0.01)`
+}
+const CROPPED_LOGOS = {
+  icon: croppedLogo('100px'),
+  table: croppedLogo('100px'),
+  compact: croppedLogo('var(--icon-size)'),
+  latest: croppedLogo('64px')
+}
+
+// The box of a `detail` logo follows its image, up to the maximum width of the
+// card style. Just under the height of a usual logo, the minimum only changes
+// the old ones.
+function logoCrop(displayType, inputs) {
+  if (displayType !== 'detail') return CROPPED_LOGOS[displayType]
+  return `object-fit: cover; min-height: ${isModern(inputs) ? 73.5 : 97}px`
+}
 
 // The certifications in display order, with the style of their logo.
 function certificationList(data, inputs, displayType) {
@@ -74249,8 +74270,13 @@ function certificationList(data, inputs, displayType) {
     return {
       ...cert,
       ...(dueStatus && { status: dueStatus, longStatus: true }),
-      logoStyle:
-        modes[group] === 'dimmed' ? dimmedStyle(group, displayType) : undefined
+      logoStyle: [
+        // Without a logo, there is no room to keep for it.
+        cert.iconUrl && logoCrop(displayType, inputs),
+        modes[group] === 'dimmed' && dimmedStyle(group, displayType)
+      ]
+        .filter(Boolean)
+        .join('; ')
     }
   })
 }
@@ -74637,7 +74663,38 @@ function countersBlock(data, inputs) {
 
 
 
+;// ./src/card/mvp.js
+// Only emitted with the label, so the default card keeps the same CSS. The
+// colors are those of the MVP ribbon of Trailhead-Banner. The light border sets
+// it apart from the dark cards.
+const mvp_css = `
+                    <style>
+                      .mvp {
+                        display: inline-block;
+                        padding: 0.2em 0.6em;
+                        border: 2px solid #40a2db;
+                        border-radius: 8px;
+                        background-color: #0d2b4e;
+                        color: white;
+                        font-size: 24px;
+                        font-weight: bold;
+                        line-height: 1.2;
+                        letter-spacing: 0.06em;
+                        text-shadow: none;
+                        vertical-align: middle;
+                      }
+                    </style>`
+
+// Next to the rank. Nothing for someone who is not an MVP.
+function mvpLabel(data, inputs) {
+  if (inputs.showMvp !== 'visible' || data.isMvp !== true) return ''
+  return ` <span class="mvp">MVP</span>${mvp_css}`
+}
+
+
+
 ;// ./src/card/header.js
+
 
 
 
@@ -74646,7 +74703,7 @@ function headerSection(data, inputs) {
   return `<div class="card-header">
                         <img src="${escapeHtml(data.rankIcon)}" alt="Rank Logo" class="rank-logo">
                         <div>
-                            <h1>${escapeHtml(data.rank)}</h1>
+                            <h1>${escapeHtml(data.rank)}${mvpLabel(data, inputs)}</h1>
                             ${
                               hasCounters(inputs)
                                 ? countersBlock(data, inputs)
@@ -74752,12 +74809,11 @@ function nextRankRemaining({ points, badges }, locale) {
 
 
 
-;// ./src/card/agentblazer.js
+;// ./src/card/medalRow.js
 
 
-
-// Only emitted with the block, so the default card keeps the same CSS.
-const agentblazer_css = `
+// Only emitted with the row, so the default card keeps the same CSS.
+const medalRow_css = `
                     <style>
                       .agentblazer {
                         display: flex;
@@ -74774,16 +74830,41 @@ const agentblazer_css = `
                       }
                     </style>`
 
-function agentblazerSection(data, inputs) {
-  if (inputs.showAgentblazer !== 'visible' || !data.agentblazer) return ''
-  const { imageUrl } = data.agentblazer
+// A medal and its name, under the header. The classes keep the name of the first
+// row that used them.
+function medalRow(imageUrl, text) {
   // With an empty alt and no fixed size, a medal that fails to load takes no
   // room instead of showing a broken image.
   const medal = imageUrl
     ? `<img src="${escapeHtml(imageUrl)}" alt="" class="agentblazer-medal">`
     : ''
-  return `${agentblazer_css}
-                    <div class="agentblazer">${medal}<span>Agentblazer ${escapeHtml(agentblazerLabel(data.agentblazer))}</span></div>`
+  return `${medalRow_css}
+                    <div class="agentblazer">${medal}<span>${escapeHtml(text)}</span></div>`
+}
+
+
+
+;// ./src/card/agentblazer.js
+
+
+
+function agentblazerSection(data, inputs) {
+  if (inputs.showAgentblazer !== 'visible' || !data.agentblazer) return ''
+  const { agentblazer } = data
+  return medalRow(
+    agentblazer.imageUrl,
+    `Agentblazer ${agentblazerLabel(agentblazer)}`
+  )
+}
+
+
+
+;// ./src/card/sfdxHardis.js
+
+
+function sfdxHardisSection(data, inputs) {
+  if (inputs.showSfdxHardis !== 'visible' || !data.sfdxHardis) return ''
+  return medalRow(data.sfdxHardis.imageUrl, data.sfdxHardis.name)
 }
 
 
@@ -74853,7 +74934,8 @@ function latestRows(data, inputs) {
       show: inputs.showCertificationLatest,
       kind: 'Certification',
       item: latestCertification(data, inputs),
-      dateKey: 'dateCompleted'
+      dateKey: 'dateCompleted',
+      logoStyle: CROPPED_LOGOS.latest
     },
     {
       show: inputs.showBadgeLatest,
@@ -74882,14 +74964,14 @@ function latestRows(data, inputs) {
       ({ show, item }) =>
         show === 'visible' && item?.title !== null && item?.title !== undefined
     )
-    .map(({ kind, item, dateKey }) => latestRow(kind, item, dateKey, inputs))
+    .map(achievement => latestRow(achievement, inputs))
   if (rows.length === 0) return ''
   return `${heading('Latest achievements', inputs)}
                         <div class="latest">${rows.join('')}
                         </div>`
 }
 
-function latestRow(kind, item, dateKey, { locale }) {
+function latestRow({ kind, item, dateKey, logoStyle }, { locale }) {
   const time = dateKey ? dayTime(item[dateKey]) : null
   const date = time === null ? '' : ` · ${formatDay(time, locale)}`
   // The kind already says it is a superbadge.
@@ -74898,7 +74980,7 @@ function latestRow(kind, item, dateKey, { locale }) {
     .replace(/^Superbadge: /, '')
   // An empty box keeps the text in line with the other rows.
   const icon = item.iconUrl
-    ? `<img src="${escapeHtml(item.iconUrl)}" alt="" class="latest-icon">`
+    ? `<img src="${escapeHtml(item.iconUrl)}" alt="" class="latest-icon"${logoStyle ? ` style="${logoStyle}"` : ''}>`
     : '<span class="latest-icon"></span>'
   return `
                           <div class="latest-row">${icon}<div><span class="latest-kind">${kind}${escapeHtml(date)}</span><span class="latest-title">${escapeHtml(title)}</span></div></div>`
@@ -75261,8 +75343,7 @@ function skillsLine(data, inputs, styleTheme) {
 
 function certificationsLine(data, inputs) {
   if (inputs.showCertification === 'hidden') return ''
-  // The icons do not overlap here, as in the table display.
-  const certifications = certificationList(data, inputs, 'table')
+  const certifications = certificationList(data, inputs, 'compact')
   if (certifications.length === 0) return ''
 
   const drawable = certifications.filter(cert => cert.iconUrl).length
@@ -75325,6 +75406,7 @@ function compactCard(data, inputs, styleTheme) {
 
 
 
+
 function generateHtmlContent(data, inputs, styleTheme) {
   const html = `
         <html>
@@ -75339,7 +75421,7 @@ function generateHtmlContent(data, inputs, styleTheme) {
                   inputs.cardLayout === 'compact'
                     ? compactCard(data, inputs, styleTheme)
                     : `<div class="card${isModern(inputs) ? ' modern' : ''}">
-                    ${headerSection(data, inputs)}${nextRankSection(data, inputs, styleTheme)}${agentblazerSection(data, inputs)}
+                    ${headerSection(data, inputs)}${nextRankSection(data, inputs, styleTheme)}${agentblazerSection(data, inputs)}${sfdxHardisSection(data, inputs)}
                     <div class="card-content">
                         ${latestSection(data, inputs)}
 
@@ -76465,7 +76547,9 @@ function prepareData(
   thEventBadges,
   thCertifs,
   thSkills,
-  thEarnedStamps
+  thEarnedStamps,
+  // What does not come from the Trailhead profile, and may be missing.
+  { isMvp = false, sfdxHardis = null } = {}
 ) {
   // Prepare dataToFormat
   const trailheadStats = thRank?.data?.profile?.trailheadStats
@@ -76567,10 +76651,12 @@ function prepareData(
   const dataToFormat = {
     rank: trailheadStats?.rank.title,
     rankIcon: trailheadStats?.rank.imageUrl,
+    isMvp,
     points: trailheadStats?.earnedPointsSum,
     trails: trailheadStats?.completedTrailCount,
     agentblazer: currentAgentblazer(trailheadStats.learnerStatusLevels),
     nextRank: nextRankProgress(trailheadStats),
+    sfdxHardis,
     badgeDetails,
     nbBadges: trailheadStats?.earnedBadgesCount,
     lastBadge: badgeDetails[0]?.title,
@@ -76608,6 +76694,15 @@ function agentblazerLine(inputs, { agentblazer }) {
   return agentblazerLabel(agentblazer)
 }
 
+function mvpLine(inputs, { isMvp }) {
+  return inputs.showMvp === 'visible' && isMvp === true ? 'Yes' : undefined
+}
+
+function sfdxHardisLine(inputs, { sfdxHardis }) {
+  if (inputs.showSfdxHardis !== 'visible' || !sfdxHardis) return undefined
+  return sfdxHardis.name
+}
+
 function nextRankLine(inputs, { nextRank }) {
   if (inputs.showNextRank !== 'visible' || !nextRank) return undefined
   return `${nextRank.title} (${nextRankRemaining(nextRank, inputs.locale)})`
@@ -76623,7 +76718,9 @@ function displayStatsTextMd(inputs, dataToFormat) {
 
   // Add info to the dataContent
   dataContent += appDC('Rank', dataToFormat.rank)
+  dataContent += appDC('Salesforce MVP', mvpLine(inputs, dataToFormat))
   dataContent += appDC('Agentblazer', agentblazerLine(inputs, dataToFormat))
+  dataContent += appDC('Training badge', sfdxHardisLine(inputs, dataToFormat))
   dataContent += appDC('Next rank', nextRankLine(inputs, dataToFormat))
   dataContent += appDC('Badges', textNumber(inputs, dataToFormat.nbBadges))
   dataContent += appDC('Points', textNumber(inputs, dataToFormat.points))
@@ -76663,7 +76760,12 @@ function displayStatsTextHtml(inputs, dataToFormat) {
 
   // Add info to the dataContent
   dataContent += appDChtml('Rank', dataToFormat.rank)
+  dataContent += appDChtml('Salesforce MVP', mvpLine(inputs, dataToFormat))
   dataContent += appDChtml('Agentblazer', agentblazerLine(inputs, dataToFormat))
+  dataContent += appDChtml(
+    'Training badge',
+    sfdxHardisLine(inputs, dataToFormat)
+  )
   dataContent += appDChtml('Next rank', nextRankLine(inputs, dataToFormat))
   dataContent += appDChtml('Badges', textNumber(inputs, dataToFormat.nbBadges))
   dataContent += appDChtml('Points', textNumber(inputs, dataToFormat.points))
@@ -76714,15 +76816,18 @@ async function displayStatsCard(inputs, dataToFormat) {
     ;(0,external_fs_.mkdirSync)(cardTarget(inputs, inputs.cardPath), { recursive: true })
 
     // Render both cards aside first, so a failed render leaves the existing
-    // cards untouched.
-    const staged = {}
-    for (const theme of CARD_THEMES) {
-      staged[theme] = await generateCard(
-        dataToFormat,
-        { ...inputs, cardPath: staging },
-        theme
+    // cards untouched. At once, because the time goes to Chromium and to the
+    // images it loads. Both have settled before the staging folder is removed.
+    const renders = await Promise.allSettled(
+      CARD_THEMES.map(theme =>
+        generateCard(dataToFormat, { ...inputs, cardPath: staging }, theme)
       )
-    }
+    )
+    const failed = renders.find(({ status }) => status === 'rejected')
+    if (failed) throw failed.reason
+    const staged = Object.fromEntries(
+      CARD_THEMES.map((theme, i) => [theme, renders[i].value])
+    )
 
     // Check every target before replacing any.
     const cardLinks = {}
@@ -76974,7 +77079,11 @@ class ActionInputs {
       required: false
     })
     this.cardStyle = getInput('card-style', { required: false })
+    this.showMvp = getInput('show-mvp', { required: false })
     this.showAgentblazer = getInput('show-agentblazer', {
+      required: false
+    })
+    this.showSfdxHardis = getInput('show-sfdx-hardis', {
       required: false
     })
     this.showNextRank = getInput('show-next-rank', { required: false })
@@ -77061,7 +77170,9 @@ class ActionInputs {
       this.validateShowCounter()
       this.validateShowCounterList()
       this.validateCardStyle()
+      this.validateShowMvp()
       this.validateShowAgentblazer()
+      this.validateShowSfdxHardis()
       this.validateShowNextRank()
       this.validateShowSkill()
       this.validateShowCertification()
@@ -77256,11 +77367,25 @@ class ActionInputs {
     validateStringInListField(this.cardStyle, 'card-style', validCardStyle)
   }
 
+  validateShowMvp() {
+    validateStringField(this.showMvp, 'show-mvp')
+    validateStringInListField(this.showMvp, 'show-mvp', validHiddenVisible)
+  }
+
   validateShowAgentblazer() {
     validateStringField(this.showAgentblazer, 'show-agentblazer')
     validateStringInListField(
       this.showAgentblazer,
       'show-agentblazer',
+      validHiddenVisible
+    )
+  }
+
+  validateShowSfdxHardis() {
+    validateStringField(this.showSfdxHardis, 'show-sfdx-hardis')
+    validateStringInListField(
+      this.showSfdxHardis,
+      'show-sfdx-hardis',
       validHiddenVisible
     )
   }
@@ -77713,6 +77838,14 @@ fragment EarnedStamp on StampEarned {
 }
 `
 
+const GET_MVP_STATUS = `
+  query GetMvpStatus($userSlug: ID!) {
+    profileData(userSlug: $userSlug) {
+      isMvp
+    }
+  }
+`
+
 
 
 ;// ./src/getStats.js
@@ -77726,6 +77859,12 @@ const PAGE_SIZE = 100
 // The API fills at most 50 awards per request: in a larger page, the others come
 // back with `award: null`, so without a title or an icon.
 const AWARD_PAGE_SIZE = 50
+const AWARD_PAGES_AT_ONCE = 6
+// 5,000 badges. Above it, the announced total is not trusted.
+const MAX_AWARD_PAGES = 100
+// Every `award.type` seen so far. The superbadges and the event badges are
+// sorted out of the full list by type.
+const AWARD_TYPES = ['MODULE', 'PROJECT', 'SUPERBADGE', 'EVENT']
 
 // Every fetch fails closed: an error or an incomplete response is retried, then
 // thrown, so a broken card is never rendered or committed. Mutable so tests can
@@ -77796,6 +77935,13 @@ function configureProxy(env = process.env) {
 
 let proxyConfigured = false
 
+// Before the first request, whichever it is.
+function ensureProxy() {
+  if (proxyConfigured) return
+  proxyConfigured = true
+  configureProxy()
+}
+
 // The GraphQL errors that must fail the request. The Agentblazer levels are the
 // only optional data: an error on them alone gives no level instead of failing
 // the run of every user, most of whom do not show it.
@@ -77816,10 +77962,7 @@ function requiredErrors(body) {
 // `signal` is optional: when it aborts, the request stops and rejects with its
 // reason, which is not retried.
 async function postGraphql(endpoint, query, variables, signal) {
-  if (!proxyConfigured) {
-    proxyConfigured = true
-    configureProxy()
-  }
+  ensureProxy()
   // One controller per request, aborted by the timeout or by `signal`. Linked
   // by hand: AbortSignal.any can lose its link to `signal` once garbage
   // collected, and then the request would not be cancelled.
@@ -77882,7 +78025,7 @@ async function postGraphql(endpoint, query, variables, signal) {
 // One request, retried with backoff. `validate` throws when the payload is
 // incomplete (for example `trailheadStats: null`) and returns what to keep.
 // Once `signal` aborts, it stops quietly: no further attempt, wait or warning,
-// and it rejects with the abort reason.
+// and it rejects with the abort reason. `retry: false` makes a single attempt.
 async function request(
   label,
   username,
@@ -77890,9 +78033,10 @@ async function request(
   query,
   variables,
   validate,
-  signal
+  signal,
+  retry = true
 ) {
-  const attempts = retryConfig.delaysMs.length + 1
+  const attempts = retry ? retryConfig.delaysMs.length + 1 : 1
   for (let attempt = 1; ; attempt++) {
     signal?.throwIfAborted()
     try {
@@ -77935,16 +78079,27 @@ function hasPage(connection) {
 }
 
 // Follows `pageInfo` until the last page. Any failed page fails the whole
-// fetch, so counts are never silently low.
-async function fetchAllPages(fetchPage) {
+// fetch, so counts are never silently low. Null when a page repeats an item of
+// an earlier one: the list moved during the read. The API then gives page 1
+// again, because the last item of page 1 is now on page 2.
+async function readPages(fetchPage, firstPage) {
   let edges = []
   let pageInfo = null
   let first = null
   const seen = new Set()
+  const seenIds = new Set()
   do {
-    const after = pageInfo ? pageInfo.endCursor : null
-    const page = await fetchPage(after)
+    const page =
+      first || !firstPage
+        ? await fetchPage(pageInfo ? pageInfo.endCursor : null)
+        : firstPage
     first = first || page
+    // Stamps have no id, and their cursors do not depend on a page number.
+    const ids = page.connection.edges
+      .map(edge => edge?.node?.id)
+      .filter(Boolean)
+    if (ids.some(id => seenIds.has(id))) return null
+    ids.forEach(id => seenIds.add(id))
     edges = edges.concat(page.connection.edges)
     pageInfo = page.connection.pageInfo
     if (pageInfo.hasNextPage) {
@@ -77954,6 +78109,101 @@ async function fetchAllPages(fetchPage) {
       seen.add(pageInfo.endCursor)
     }
   } while (pageInfo.hasNextPage)
+  return { first, edges, pageInfo }
+}
+
+// The first read of a list, and two more when it moves meanwhile.
+const MAX_LIST_READS = 3
+
+// Every page of a list, read again from a new page 1 when the list moved.
+// `firstPage` is the first page, when it is already fetched.
+async function fetchAllPages(fetchPage, firstPage) {
+  for (let read = 1; read <= MAX_LIST_READS; read++) {
+    const list = await readPages(fetchPage, read === 1 ? firstPage : undefined)
+    if (list) return list
+    core_debug(`The list moved during read ${read}/${MAX_LIST_READS}`)
+  }
+  throw new Error(
+    `The Trailhead list kept changing during ${MAX_LIST_READS} reads, run the action again`
+  )
+}
+
+// The cursors of the award pages 2 to `count`, built from the one that ends page
+// 1: base64 JSON with the last award id (`s`), the page size (`pp`) and the page
+// number (`pn`). The API returns page `pn` when `s` is not on it, and what
+// follows `s` when it is, so page 2 needs the original cursor. This format is
+// not documented: null when it is not the expected one.
+function awardPageCursors(endCursor, count) {
+  let cursor
+  try {
+    cursor = JSON.parse(Buffer.from(endCursor, 'base64').toString())
+  } catch {
+    return null
+  }
+  if (!cursor?.s || cursor.pp !== AWARD_PAGE_SIZE || cursor.pn !== 1) {
+    return null
+  }
+  const cursors = [endCursor]
+  for (let pn = 3; pn <= count; pn++) {
+    const json = JSON.stringify({ ...cursor, pn })
+    cursors.push(Buffer.from(json).toString('base64url'))
+  }
+  return cursors
+}
+
+// The pages of these cursors, in order, a few at a time. No retry: the first
+// failure cancels the requests in flight and is thrown once they have stopped.
+async function fetchPagesAtOnce(fetchPage, cursors, signal) {
+  signal?.throwIfAborted()
+  const batch = new AbortController()
+  const cancel = () => batch.abort(signal.reason)
+  signal?.addEventListener('abort', cancel, { once: true })
+  const pages = []
+  let next = 0
+  const worker = async () => {
+    while (next < cursors.length && !batch.signal.aborted) {
+      const index = next++
+      try {
+        pages[index] = await fetchPage(cursors[index], batch.signal, false)
+      } catch (error) {
+        batch.abort(error)
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: AWARD_PAGES_AT_ONCE }, worker))
+  signal?.removeEventListener('abort', cancel)
+  batch.signal.throwIfAborted()
+  return pages
+}
+
+// All the award pages at once, or null when they cannot be trusted. A wrong
+// cursor gives a wrong page and no error, so the result only counts when it is
+// provably complete: `total` different awards, and nothing after the last page.
+async function fetchAwardPagesAtOnce(fetchPage, first, total, signal) {
+  const count = Math.ceil(total / AWARD_PAGE_SIZE)
+  // Up to two pages, one by one is as fast.
+  if (!(count > 2 && count <= MAX_AWARD_PAGES)) return null
+  if (!first.connection.pageInfo.hasNextPage) return null
+  const cursors = awardPageCursors(first.connection.pageInfo.endCursor, count)
+  if (!cursors) return null
+
+  let pages
+  try {
+    pages = await fetchPagesAtOnce(fetchPage, cursors, signal)
+  } catch (error) {
+    signal?.throwIfAborted()
+    core_debug(`Award pages at once: ${error.message}`)
+    return null
+  }
+  const edges = [first, ...pages].flatMap(page => page.connection.edges)
+  const ids = new Set(edges.map(edge => edge?.node?.id).filter(Boolean))
+  const { pageInfo } = pages.at(-1).connection
+  if (edges.length !== total || ids.size !== total || pageInfo.hasNextPage) {
+    core_debug(
+      `Award pages at once: ${edges.length} awards, ${ids.size} different, ${total} expected`
+    )
+    return null
+  }
   return { first, edges, pageInfo }
 }
 
@@ -77978,7 +78228,7 @@ async function fetchTrailblazerRankInfo(trailheadUsername, signal) {
 }
 
 async function fetchAwards(trailheadUsername, label, filter, signal) {
-  const { first, edges, pageInfo } = await fetchAllPages(after =>
+  const fetchPage = (after, pageSignal = signal, retry = true) =>
     request(
       label,
       trailheadUsername,
@@ -77997,9 +78247,17 @@ async function fetchAwards(trailheadUsername, label, filter, signal) {
         if (!hasPage(profile.earnedAwards)) throw incomplete('earnedAwards')
         return { profile, connection: profile.earnedAwards }
       },
-      signal
+      pageSignal,
+      retry
     )
-  )
+  const firstPage = await fetchPage(null)
+  // The profile only gives the total of the unfiltered list.
+  const total = filter
+    ? undefined
+    : firstPage.profile.trailheadStats.earnedBadgesCount
+  const { first, edges, pageInfo } =
+    (await fetchAwardPagesAtOnce(fetchPage, firstPage, total, signal)) ??
+    (await fetchAllPages(fetchPage, firstPage))
   return {
     data: {
       profile: {
@@ -78021,6 +78279,47 @@ async function fetchTrailblazerSuperBadgesInfo(trailheadUsername, signal) {
 
 async function fetchTrailblazerEventBadgesInfo(trailheadUsername, signal) {
   return fetchAwards(trailheadUsername, 'event badges', 'EVENT', signal)
+}
+
+// The badges, the superbadges and the event badges, from the full list alone. The
+// API filters the last two itself when the types cannot be trusted: one that is
+// not known (it could be a new name for these), or a number of superbadges that
+// is not the one of the profile.
+async function fetchTrailblazerBadgeLists(trailheadUsername, signal) {
+  const badges = await fetchTrailblazerBadgesInfo(trailheadUsername, signal)
+  const { trailheadStats, earnedAwards } = badges.data.profile
+  const typeOf = edge => edge?.node?.award?.type
+  const ofType = type => ({
+    data: {
+      profile: {
+        ...badges.data.profile,
+        earnedAwards: {
+          ...earnedAwards,
+          edges: earnedAwards.edges.filter(edge => typeOf(edge) === type)
+        }
+      }
+    }
+  })
+  const superBadges = ofType('SUPERBADGE')
+  const unknown = earnedAwards.edges.find(
+    edge => !AWARD_TYPES.includes(typeOf(edge))
+  )
+  const count = superBadges.data.profile.earnedAwards.edges.length
+  if (!unknown && count === trailheadStats.superbadgeCount) {
+    return [badges, superBadges, ofType('EVENT')]
+  }
+  core_debug(
+    unknown
+      ? `Badge lists: unknown award type ${typeOf(unknown)}`
+      : `Badge lists: ${count} superbadges, ${trailheadStats.superbadgeCount} expected`
+  )
+  return [
+    badges,
+    ...(await Promise.all([
+      fetchTrailblazerSuperBadgesInfo(trailheadUsername, signal),
+      fetchTrailblazerEventBadgesInfo(trailheadUsername, signal)
+    ]))
+  ]
 }
 
 async function fetchTrailblazerCertifsInfo(trailheadUsername, signal) {
@@ -78106,7 +78405,240 @@ async function fetchTrailblazerEarnedStampsInfo(trailheadUsername, signal) {
 
 
 
+;// ./src/optionalFetch.js
+
+
+
+// Everything `load` does must fit in it. Mutable so tests do not wait.
+const optionalConfig = { timeoutMs: 4000 }
+
+// For data that the card can do without, from a service that is not the
+// Trailhead profile: one short attempt, and null when it fails, reported through
+// `log`. It never throws, so it never stops the run. `load` gets a signal that
+// aborts on the timeout and when `signal`, the one of the run, does.
+async function fetchOptional(label, load, signal, log = warning) {
+  const controller = new AbortController()
+  const { timeoutMs } = optionalConfig
+  const timer = setTimeout(
+    () => controller.abort(new Error(`no answer within ${timeoutMs} ms`)),
+    timeoutMs
+  )
+  const cancel = () => controller.abort(signal.reason)
+  signal?.addEventListener('abort', cancel, { once: true })
+  try {
+    signal?.throwIfAborted()
+    ensureProxy()
+    return await load(controller.signal)
+  } catch (error) {
+    // Once the run has failed, only its own error matters.
+    if (!signal?.aborted) {
+      const reason = error?.cause?.message ?? error?.message ?? error
+      // On one line: the runner reads a line of core.info that starts with `::`
+      // as a command, and this text can come from the service.
+      const line = String(reason).replace(/\s+/g, ' ')
+      log(`${label} could not be read, it is not shown: ${line}`)
+    }
+    return null
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', cancel)
+    // Drops a response that was not read: its connection would keep Node, and
+    // so the step, running.
+    controller.abort()
+  }
+}
+
+// The answers expected here weigh a few KB.
+const MAX_BYTES = 100000
+
+// The body of a response, read up to a limit.
+async function readBody(response) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of response.body ?? []) {
+    size += chunk.length
+    if (size > MAX_BYTES) throw new Error('the answer is too large')
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks)
+}
+
+const readJson = async response => JSON.parse(await readBody(response))
+
+
+
+;// ./src/mvpStatus.js
+// The Salesforce MVP status, from the Trailblazer Community. The community is
+// read-only since 2026-10-30 and its API may disappear, so this is optional.
+
+
+
+
+const COMMUNITY_ENDPOINT = 'https://community.api.trailhead.com/graphql'
+
+async function readMvpStatus(username, signal) {
+  const response = await fetch(COMMUNITY_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      query: GET_MVP_STATUS,
+      variables: { userSlug: username }
+    }),
+    signal,
+    redirect: 'error'
+  })
+  if (!response.ok) throw new Error(`status code ${response.status}`)
+  const body = await readJson(response)
+  const errors = Array.isArray(body?.errors) ? body.errors : []
+  // Not everyone with a Trailhead profile is in the community.
+  if (errors.some(error => error?.extensions?.code === 'USER_NOT_FOUND')) {
+    return false
+  }
+  if (errors.length > 0) {
+    throw new Error(errors.map(error => error?.message).join('; '))
+  }
+  const isMvp = body?.data?.profileData?.isMvp
+  if (typeof isMvp !== 'boolean') throw new Error('the answer has no status')
+  return isMvp
+}
+
+// The compact card has a fixed content, and the `stats` output only holds
+// Trailhead data.
+function showsMvp({ showMvp, displayType, cardLayout }) {
+  if (showMvp !== 'visible') return false
+  return (
+    displayType === 'text' ||
+    (displayType === 'card' && cardLayout !== 'compact')
+  )
+}
+
+// True only for a confirmed MVP: false when it is hidden or cannot be read. It is
+// on by default, so a failure is no warning: most users are not MVPs.
+async function fetchMvpStatus(inputs, signal) {
+  if (!showsMvp(inputs)) return false
+  const isMvp = await fetchOptional(
+    'The MVP status',
+    abort => readMvpStatus(inputs.trailheadUsername, abort),
+    signal,
+    info
+  )
+  return isMvp === true
+}
+
+
+
+;// ./src/sfdxHardis.js
+// The sfdx-hardis training badge of Cloudity. A training, not a Salesforce
+// certification, so it never counts as one. Same checks as Trailhead-Banner.
+
+
+
+const ORIGIN = 'https://sfdx-hardis-training.cloudity.com'
+const USERNAME = /^[a-z0-9._-]{1,60}$/
+const MAX_NAME_LENGTH = 100
+
+const imageUrl = level => `${ORIGIN}/badges/img/banner-level-${level}.svg`
+
+const isText = value => typeof value === 'string' && value.trim() !== ''
+
+function isVerified(badge) {
+  return (
+    badge?.type === 'Achievement' &&
+    [1, 2, 3].includes(badge.level) &&
+    isText(badge.name) &&
+    badge.name.trim().length <= MAX_NAME_LENGTH &&
+    isText(badge.issuedOn) &&
+    Number.isInteger(badge.checksTotal) &&
+    badge.checksTotal > 0 &&
+    badge.checksPassed === badge.checksTotal &&
+    badge.issuer?.name === 'Cloudity' &&
+    badge.issuer.course === ORIGIN &&
+    // The exact address, so nothing else can ever be loaded.
+    badge.bannerImage === imageUrl(badge.level)
+  )
+}
+
+// The highest verified level of this record, or null. `username` is in lower
+// case.
+function highestBadge(record, username) {
+  const owner = record?.trailblazer
+  if (!isText(owner) || owner.trim().toLowerCase() !== username) return null
+  if (!Array.isArray(record.badges)) return null
+  const [best] = record.badges
+    .filter(isVerified)
+    .sort((a, b) => b.level - a.level)
+  return best ? { name: best.name.trim(), level: best.level } : null
+}
+
+// A redirect could lead to any other host.
+const get = (url, signal) => fetch(url, { signal, redirect: 'error' })
+
+function checkStatus(response) {
+  if (!response.ok) throw new Error(`status code ${response.status}`)
+}
+
+async function fetchBadge(username, signal) {
+  const response = await get(
+    `${ORIGIN}/badges/${encodeURIComponent(username)}.json`,
+    signal
+  )
+  if (response.status === 404) {
+    info(`No sfdx-hardis training badge for ${username}.`)
+    return null
+  }
+  checkStatus(response)
+  const badge = highestBadge(await readJson(response), username)
+  if (!badge) throw new Error('the record has no valid badge')
+  return badge
+}
+
+// Embedded in the card as a data: URL. Loaded by Chromium instead, a host that
+// does not answer would hold the card back until its render times out.
+async function fetchImage(level, signal) {
+  const response = await get(imageUrl(level), signal)
+  checkStatus(response)
+  if (!response.headers.get('content-type')?.startsWith('image/svg+xml')) {
+    throw new Error('the image is not an SVG')
+  }
+  const bytes = await readBody(response)
+  return `data:image/svg+xml;base64,${bytes.toString('base64')}`
+}
+
+// The compact card has a fixed content, and the `stats` output only holds
+// Trailhead data.
+function showsSfdxHardis({ showSfdxHardis, displayType, cardLayout }) {
+  if (showSfdxHardis !== 'visible') return false
+  return (
+    displayType === 'text' ||
+    (displayType === 'card' && cardLayout !== 'compact')
+  )
+}
+
+// Null when it is not asked for, when there is no badge and when it cannot be
+// read. Without its image, the badge still has its name.
+async function fetchSfdxHardis(inputs, signal) {
+  if (!showsSfdxHardis(inputs)) return null
+  const username = inputs.trailheadUsername.trim().toLowerCase()
+  if (!USERNAME.test(username)) return null
+  const badge = await fetchOptional(
+    'The sfdx-hardis training badge',
+    abort => fetchBadge(username, abort),
+    signal
+  )
+  if (!badge || inputs.displayType !== 'card') return badge
+  const image = await fetchOptional(
+    'The image of the sfdx-hardis training badge',
+    abort => fetchImage(badge.level, abort),
+    signal
+  )
+  return { ...badge, imageUrl: image }
+}
+
+
+
 ;// ./src/main.js
+
+
 
 
 
@@ -78157,20 +78689,21 @@ async function run() {
     const username = inputs.trailheadUsername
     const [
       thRank,
-      thBadges,
-      thSuperBadges,
-      thEventBadges,
+      [thBadges, thSuperBadges, thEventBadges],
       thCertifs,
       thSkills,
-      thEarnedStamps
+      thEarnedStamps,
+      isMvp,
+      sfdxHardis
     ] = await fetchAllOrNone([
       signal => fetchTrailblazerRankInfo(username, signal),
-      signal => fetchTrailblazerBadgesInfo(username, signal),
-      signal => fetchTrailblazerSuperBadgesInfo(username, signal),
-      signal => fetchTrailblazerEventBadgesInfo(username, signal),
+      signal => fetchTrailblazerBadgeLists(username, signal),
       signal => fetchTrailblazerCertifsInfo(username, signal),
       signal => fetchTrailblazerSkillsInfo(username, signal),
-      signal => fetchTrailblazerEarnedStampsInfo(username, signal)
+      signal => fetchTrailblazerEarnedStampsInfo(username, signal),
+      // Optional: they never fail, and do nothing when they are hidden.
+      signal => fetchMvpStatus(inputs, signal),
+      signal => fetchSfdxHardis(inputs, signal)
     ])
     core_debug(`All stats received.`)
 
@@ -78182,7 +78715,8 @@ async function run() {
       thEventBadges,
       thCertifs,
       thSkills,
-      thEarnedStamps
+      thEarnedStamps,
+      { isMvp, sfdxHardis }
     )
 
     // The output display type only sets the output: no file, branch or commit.
