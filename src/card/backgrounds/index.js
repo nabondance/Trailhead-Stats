@@ -24,7 +24,7 @@ const HALO = [1, 2, 3, 5]
 // artDrawer gives.
 const ART_STYLE_ID = 'card-art'
 
-// Chromium captures nothing below, so a taller PNG needs no more art. An SVG is
+// Chromium cannot capture a taller card, so a PNG needs no more art. An SVG is
 // not captured.
 const MAX_PNG_HEIGHT = 16384
 
@@ -57,4 +57,10 @@ function artDrawer(data, inputs, styleTheme) {
   }
 }
 
-export { ART_STYLE_ID, GENERATIVE_BACKGROUNDS, artDrawer, backgroundStyles }
+export {
+  ART_STYLE_ID,
+  GENERATIVE_BACKGROUNDS,
+  MAX_PNG_HEIGHT,
+  artDrawer,
+  backgroundStyles
+}

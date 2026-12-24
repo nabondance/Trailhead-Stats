@@ -396,6 +396,9 @@ with:
   icons ends with "+32".
 - With `icon`, 11 icons and the tile fill one line.
 - With `show-stamp-group: category`, `show-stamp-limit` applies to each list.
+- A PNG card above 16,384 px of height, about 110 rows with `detail`, is not
+  drawn correctly. The log then has a warning: set a limit, or use
+  `card-format: svg`.
 - The limits have no effect on the `number` and `hidden` displays, the text
   display and the `stats` output.
 
