@@ -95,8 +95,13 @@ function start({ version, options, baseInputs, profiles, text }) {
   buildPublish()
   buildViews()
   $('version').textContent = version
-  $('notice').textContent = describeLink(options, link)
-  $('notice').hidden = $('notice').textContent === ''
+  const notice = describeLink(options, link)
+  $('notice').replaceChildren(
+    ...notice.map(part =>
+      typeof part === 'string' ? part : el('code', {}, part.value)
+    )
+  )
+  $('notice').hidden = notice.length === 0
   for (const [name, control] of form.controls) control.show(values[name])
   update()
 

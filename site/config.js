@@ -14,12 +14,15 @@ const WORKFLOW_FILE = '.github/workflows/trailhead-stats.yml'
 const GUIDE_URL =
   'https://raw.githubusercontent.com/nabondance/Trailhead-Stats/main/docs/ai-setup.md'
 const MAX_LENGTH = 256
-// Line breaks, control characters and invisible ones: a shared link could hide a
-// text from the user, in what they commit or give to an AI assistant.
+// Line breaks, control characters and invisible ones (U+2800 is a blank): a
+// shared link could hide a text from the user, in what they commit or give to an
+// AI assistant.
 const HIDDEN =
-  /[\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}\u2028\u2029]/u
-// An emoji, with the two invisible characters that can be part of one.
-const EMOJI = /\p{Extended_Pictographic}\p{Emoji_Modifier}?\ufe0f?\u200d?/gu
+  /[\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}\u2028\u2029\u2800]/u
+// An emoji, with the two invisible characters that can be part of one. The first
+// ones are the keys, like 1 in a square.
+const EMOJI =
+  /[\d#*]\ufe0f\u20e3|\p{Extended_Pictographic}\p{Emoji_Modifier}?\ufe0f?\u200d?/gu
 
 // The parts of the card, in its order, then the file. The first match wins, so
 // `other` takes an input that no part knows. `lead` is the option that shows or

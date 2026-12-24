@@ -245,6 +245,12 @@ input[type='radio'] {
   border-radius: 6px;
 }
 
+.message code {
+  padding: 0.0625rem 0.25rem;
+  background: var(--field);
+  border-radius: 4px;
+}
+
 /* No script can tell that a script did not load, so this waits for it. */
 #unstarted {
   animation: unstarted 0s 10s backwards;
