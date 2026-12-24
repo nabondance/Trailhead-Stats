@@ -25,7 +25,10 @@ async function fetchOptional(label, load, signal, log = core.warning) {
     // Once the run has failed, only its own error matters.
     if (!signal?.aborted) {
       const reason = error?.cause?.message ?? error?.message ?? error
-      log(`${label} could not be read, it is not shown: ${reason}`)
+      // On one line: the runner reads a line of core.info that starts with `::`
+      // as a command, and this text can come from the service.
+      const line = String(reason).replace(/\s+/g, ' ')
+      log(`${label} could not be read, it is not shown: ${line}`)
     }
     return null
   } finally {

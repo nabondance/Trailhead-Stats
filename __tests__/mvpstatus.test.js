@@ -99,6 +99,17 @@ describe('fetchMvpStatus', () => {
     }
   )
 
+  it('keeps the error of the service on one line of the log', async () => {
+    fetch.mockResolvedValue(
+      json({ errors: [{ message: 'Oops\r\n::error::x\n::stop-commands::y' }] })
+    )
+
+    expect(await fetchMvpStatus(inputs())).toBe(false)
+    expect(core.info).toHaveBeenCalledWith(
+      'The MVP status could not be read, it is not shown: Oops ::error::x ::stop-commands::y'
+    )
+  })
+
   it('gives up on a service that does not answer', async () => {
     optionalConfig.timeoutMs = 20
     fetch.mockImplementation(
