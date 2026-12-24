@@ -119,6 +119,9 @@ ever returned.
 - **Pagination:** a failed page fails the whole fetch, and a cursor that does
   not advance throws. One exception: a badge page read in parallel is not
   retried, and its failure starts the page by page read.
+- **Badge earned during a read:** the last award of page 1 moves to page 2, so
+  its cursor gives page 1 again, with no error. `fetchAllPages` reads the list
+  again when an award id comes back on a later page, and throws after 3 reads.
 - **Award cursors:** base64 JSON,
   `{"s":<last award id>,"pp":<page size>,"pn":<page number>}`, undocumented. The
   API returns page `pn`, or what follows `s` when it is on that page. A wrong

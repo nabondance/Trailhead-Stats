@@ -365,6 +365,47 @@ describe('badge pages at once', () => {
     expect(core.warning).not.toHaveBeenCalled()
   })
 
+  // Earns a badge after each of these requests (1-based).
+  const earnAfter = (count, requests) => {
+    let list = awards(count)
+    let calls = 0
+    fetch.mockImplementation(async (_url, request) => {
+      const response = answer(list, afterOf(request), {})
+      if (requests(++calls)) list = [{ node: { id: `new${calls}` } }, ...list]
+      return response
+    })
+    return () => list
+  }
+
+  it.each([
+    ['badges, one by one', fetchTrailblazerBadgesInfo, 90],
+    ['badges, at once', fetchTrailblazerBadgesInfo, 230],
+    ['event badges', fetchTrailblazerEventBadgesInfo, 230]
+  ])(
+    'reads again when a badge is earned meanwhile: %s',
+    async (_label, fetchStats, count) => {
+      const current = earnAfter(count, call => call === 1)
+
+      const result = await fetchStats('user')
+
+      expect(edgesOf(result)).toEqual(current())
+      expect(edgesOf(result)).toHaveLength(count + 1)
+      // From the new page 1, like the list.
+      expect(result.data.profile.trailheadStats.earnedBadgesCount).toBe(
+        count + 1
+      )
+    }
+  )
+
+  it('throws when the list never stops moving', async () => {
+    earnAfter(90, () => true)
+
+    await expect(fetchTrailblazerBadgesInfo('user')).rejects.toThrow(
+      'The Trailhead list kept changing during 3 reads'
+    )
+    expect(fetch).toHaveBeenCalledTimes(6)
+  })
+
   it('throws when a page fails one by one too', async () => {
     fetch.mockImplementation(async (_url, request) => {
       const after = afterOf(request)
