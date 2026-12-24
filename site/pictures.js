@@ -8,7 +8,7 @@ const CARD_WIDTH = 840
 
 // A frame is in standards mode, but the action draws the card in quirks mode. It
 // would leave a gap under each row of icons there, and a card that is too tall.
-const QUIRKS = '<style>.icon img, .table img { vertical-align: top }</style>'
+const QUIRKS = '<style>.icon > *, .table > * { vertical-align: top }</style>'
 
 // The card code runs here; its result only goes in a frame without scripts. The
 // page can measure the frame, nothing more.
