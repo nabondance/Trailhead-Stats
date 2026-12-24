@@ -306,6 +306,7 @@ jobs:
                   then "\($base)/\($file)" as $url
                     | "<a href=\"\($url)\"><img src=\"\($url)\" width=\"400\" alt=\"\(.title | cell)\"></a>"
                   else "**not published**" end;
+              def seconds: if type == "number" then "\(. / 100 | round / 10) s" else "-" end;
               def kb: if type == "number" then "\(. / 1024 | floor) KB" else "-" end;
               # Not trusting .ok alone: any error or failed scenario fails.
               (.ok == true and ([.errors[]?] | length) == 0
@@ -318,7 +319,7 @@ jobs:
                   "> [!WARNING]\n> Rendering failed for \($sha[0:7]). Failed scenarios are marked below, see the [workflow run](\($run)).\n"
                 end),
                 ([.errors[]? | "- \(cell)"] | if length > 0 then (join("\n") + "\n") else empty end),
-                "Rendered for \($sha[0:7]): [workflow run](\($run)), [artifact](\($artifact)).",
+                "Rendered for \($sha[0:7]) in \(.totalMs | seconds), several cards at once: [workflow run](\($run)), [artifact](\($artifact)).",
                 "",
                 (.live | objects |
                   "#### Live profile: \(.username | cell)",
@@ -327,9 +328,9 @@ jobs:
                   "",
                   (if .error != null then "> Live render failed: \(.error | cell)\n" else empty end),
                   (if ([.scenarios[]?] | length) > 0 then
-                    "| Scenario | Settings | Card |",
-                    "| --- | --- | --- |",
-                    (.scenarios[] | "| \(.title | cell) | \(.settings | settings) | \(image) |"),
+                    "| Scenario | Settings | Time | Card |",
+                    "| --- | --- | --- | --- |",
+                    (.scenarios[] | "| \(.title | cell) | \(.settings | settings) | \(.renderMs | seconds) | \(image) |"),
                     ""
                   else empty end)
                 ),
@@ -337,9 +338,9 @@ jobs:
                 "",
                 "Offline fixture profiles, so these cards only change when the code does. Icons are placeholder circles.",
                 "",
-                "| Scenario | Settings | Card |",
-                "| --- | --- | --- |",
-                (.scenarios[] | "| \(.title | cell) | \(.settings | settings) | \(image) |"),
+                "| Scenario | Settings | Time | Card |",
+                "| --- | --- | --- | --- |",
+                (.scenarios[] | "| \(.title | cell) | \(.settings | settings) | \(.renderMs | seconds) | \(image) |"),
                 "",
                 "<details><summary>Text output, full profile (md)</summary>",
                 "",
@@ -353,11 +354,11 @@ jobs:
                 "",
                 "</details>",
                 "",
-                "<details><summary>Render timings: \(.totalMs | cell) ms in total</summary>",
+                "<details><summary>Sizes and warnings</summary>",
                 "",
-                "| Scenario | Size | Render | Warnings |",
-                "| --- | --- | --- | --- |",
-                ((.scenarios[], (.live | objects | .scenarios[]?)) | "| \(.id | cell) | \(if .width != null then "\(.width | cell)x\(.height | cell) px, \(.bytes | kb)" else "-" end) | \(if .renderMs != null then "\(.renderMs | cell) ms" else "-" end) | \([.warnings[]? | cell] | join("<br>")) |"),
+                "| Scenario | Size | Warnings |",
+                "| --- | --- | --- |",
+                ((.scenarios[], (.live | objects | .scenarios[]?)) | "| \(.id | cell) | \(if .width != null then "\(.width | cell)x\(.height | cell) px, \(.bytes | kb)" else "-" end) | \([.warnings[]? | cell] | join("<br>")) |"),
                 "",
                 "</details>"
               ] | join("\n")

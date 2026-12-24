@@ -79,7 +79,9 @@ release PR.
   transform in a scaled SVG card, as on a phone. `src/cardSvg.js` takes them out
   of the card, and the card previews fail if one is left.
 - Changing `action.yml` inputs means updating `actionInputs.js`, the README
-  tables and `docs/ai-setup.md` too. `action-contract` checks them.
+  tables and `docs/ai-setup.md` too. `action-contract` checks them. Each value
+  of a card input also has to show in a CI preview: add it to a scenario of
+  `scripts/ci/scenarios.js` that has room for it, not to a new one.
 - `__tests__/__snapshots__/golden.test.js.snap` is the v2 output baseline.
   Update it only for an intended output change, and say so in the PR.
 
