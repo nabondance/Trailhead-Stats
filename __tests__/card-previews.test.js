@@ -96,6 +96,13 @@ describe('scenarios', () => {
     expect(() => scenarioInputs(scenario)).not.toThrow()
   })
 
+  it.each(SCENARIOS.map(scenario => [scenario.id, scenario]))(
+    '%s renders card HTML without undefined, null or NaN',
+    (id, { profile, theme, inputs }) => {
+      expect(findRenderIssues(id, cardHtml(profile, theme, inputs))).toEqual([])
+    }
+  )
+
   it('escapes hostile names in the card HTML', async () => {
     const scenario = byId('hostile')
     const inputs = scenarioInputs(scenario)
