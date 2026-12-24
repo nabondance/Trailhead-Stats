@@ -17,6 +17,7 @@ const COMMIT_MESSAGE_MAX_LENGTH = 256
 
 const validDarkStyle = ['dimmed', 'dark', 'high-contrast']
 const validCardBackground = ['theme', 'transparent', ...GENERATIVE_BACKGROUNDS]
+const validCardResolution = ['standard', 'high', 'xhigh']
 const validCardLayout = ['full', 'compact']
 const validSkillTheme = [
   'default',
@@ -98,6 +99,7 @@ class ActionInputs {
     this.darkStyle = core.getInput('dark-style', { required: false })
     this.cardBackground = core.getInput('card-background', { required: false })
     this.cardGlow = core.getInput('card-glow', { required: false })
+    this.cardResolution = core.getInput('card-resolution', { required: false })
     this.cardLayout = core.getInput('card-layout', { required: false })
     this.showAgentblazer = core.getInput('show-agentblazer', {
       required: false
@@ -181,6 +183,7 @@ class ActionInputs {
       this.validateDarkStyle()
       this.validateCardBackground()
       this.validateCardGlow()
+      this.validateCardResolution()
       this.validateCardLayout()
       this.validateShowAgentblazer()
       this.validateShowNextRank()
@@ -344,6 +347,15 @@ class ActionInputs {
   validateCardGlow() {
     validateStringField(this.cardGlow, 'card-glow')
     validateStringInListField(this.cardGlow, 'card-glow', validHiddenVisible)
+  }
+
+  validateCardResolution() {
+    validateStringField(this.cardResolution, 'card-resolution')
+    validateStringInListField(
+      this.cardResolution,
+      'card-resolution',
+      validCardResolution
+    )
   }
 
   validateCardLayout() {

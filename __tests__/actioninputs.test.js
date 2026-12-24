@@ -34,6 +34,7 @@ describe('Input Validation Tests', () => {
     inputs.darkStyle = 'dimmed'
     inputs.cardBackground = 'theme'
     inputs.cardGlow = 'hidden'
+    inputs.cardResolution = 'standard'
     inputs.cardLayout = 'full'
     inputs.locale = ''
     inputs.showAgentblazer = 'hidden'
@@ -649,6 +650,7 @@ describe('Input Validation Tests', () => {
       ['default', 'newest', 'oldest']
     ],
     ['card-glow', 'cardGlow', ['hidden', 'visible']],
+    ['card-resolution', 'cardResolution', ['standard', 'high', 'xhigh']],
     ['card-layout', 'cardLayout', ['full', 'compact']]
   ])('%s', (name, field, values) => {
     it.each(values)('accepts %s', value => {

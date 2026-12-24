@@ -2,7 +2,11 @@
 // (scripts off, only Trailhead and data: images load), but with one browser
 // for many cards and a record of anything the page complained about.
 import puppeteer from 'puppeteer-core'
-import { addArt, isAllowedImageUrl } from '../../../src/cardGenerator.js'
+import {
+  addArt,
+  applyResolution,
+  isAllowedImageUrl
+} from '../../../src/cardGenerator.js'
 import { findBrowser, resolveBrowserPath } from '../../../src/browserPath.js'
 
 async function launchBrowser() {
@@ -32,7 +36,7 @@ async function renderCardPng(
   browser,
   html,
   file,
-  { timeout = 60000, drawArt } = {}
+  { timeout = 60000, drawArt, cardResolution } = {}
 ) {
   const page = await browser.newPage()
   const warnings = new Set()
@@ -70,6 +74,7 @@ async function renderCardPng(
     await page.setViewport({ width: 1000, height: 10000 })
     const card = await page.$('.card')
     if (!card) throw new Error('.card not found in the card HTML')
+    await applyResolution(page, card, cardResolution)
     await addArt(page, card, drawArt)
     const box = await card.boundingBox()
     await card.screenshot({

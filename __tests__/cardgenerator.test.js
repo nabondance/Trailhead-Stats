@@ -285,6 +285,67 @@ describe('cardGenerator Tests', () => {
       expect(style.textContent).toBe(css)
     })
 
+    describe('card-resolution', () => {
+      const viewports = async (cardResolution, height) => {
+        const setViewport = vi.fn().mockResolvedValue(null)
+        puppeteer.launch.mockResolvedValueOnce({
+          newPage: vi.fn().mockResolvedValue({
+            setJavaScriptEnabled: vi.fn(),
+            setRequestInterception: vi.fn(),
+            on: vi.fn(),
+            setViewport,
+            setContent: vi.fn(),
+            $: vi.fn().mockResolvedValue({
+              boundingBox: vi.fn().mockResolvedValue({ width: 840, height }),
+              screenshot: vi.fn()
+            })
+          }),
+          close: vi.fn()
+        })
+        core.warning.mockClear()
+        await generateCard(mockData, { ...mockInputs, cardResolution }, 'light')
+        const [first, ...others] = setViewport.mock.calls.flat()
+        expect(first).toEqual({ width: 1000, height: 10000 })
+        return others
+      }
+
+      it.each([
+        ['high', 1500.2, 2],
+        ['high', 6000, 2],
+        ['xhigh', 1500.2, 3],
+        ['xhigh', 4000, 3]
+      ])('draws %s, %d px high', async (resolution, height, scale) => {
+        expect(await viewports(resolution, height)).toEqual([
+          {
+            width: 1000,
+            height: Math.ceil(height) + 100,
+            deviceScaleFactor: scale
+          }
+        ])
+        expect(core.warning).not.toHaveBeenCalled()
+      })
+
+      it('lowers the resolution of a tall card, with a warning', async () => {
+        const [viewport] = await viewports('xhigh', 4001)
+        expect(viewport.deviceScaleFactor).toBe(2)
+        expect(core.warning).toHaveBeenCalledWith(
+          expect.stringContaining('card-resolution: xhigh is lowered to 2x')
+        )
+        for (const resolution of ['high', 'xhigh']) {
+          expect(await viewports(resolution, 6001)).toEqual([])
+          expect(core.warning).toHaveBeenCalledTimes(1)
+        }
+      })
+
+      it.each(['standard', undefined])(
+        'changes nothing for %s',
+        async value => {
+          expect(await viewports(value, 1500)).toEqual([])
+          expect(core.warning).not.toHaveBeenCalled()
+        }
+      )
+    })
+
     it('only lets allowed images through', async () => {
       const on = vi.fn()
       puppeteer.launch.mockResolvedValueOnce({
@@ -649,6 +710,7 @@ describe('cardGenerator Tests', () => {
         'dark-style': 'dimmed',
         'card-background': 'theme',
         'card-glow': 'hidden',
+        'card-resolution': 'standard',
         'card-layout': 'full',
         'show-agentblazer': 'hidden',
         'show-next-rank': 'hidden',
