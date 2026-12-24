@@ -328,6 +328,8 @@ describe('displayStats Function', () => {
     if (fileFormat === 'md') {
       expect(result).toContain('TScard-light.png#gh-light-mode-only')
       expect(result).toContain('TScard-dark.png#gh-dark-mode-only')
+      // A blank line then comes before the end tag, and closes the HTML.
+      expect(result.endsWith('>\n')).toBe(cardResolution !== 'standard')
     }
   })
 
