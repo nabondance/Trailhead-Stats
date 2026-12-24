@@ -6,6 +6,7 @@ import { generateHtmlContent } from '../src/card/html.js'
 import { generateCss } from '../src/cardCss.js'
 import { modernStyles } from '../src/card/modern.js'
 import { isAllowedRequest } from '../src/cardGenerator.js'
+import { readActionInputs } from '../scripts/agent/lib/action-yml.js'
 import {
   fixtureInputs,
   fullProfile,
@@ -29,18 +30,17 @@ const rows = html =>
   ].map(([, kind, title]) => [kind, title])
 
 describe('card-style classic', () => {
-  it.each(['full', 'compact'])('is the default, %s', cardLayout => {
-    const data = prepareData(...fullProfile())
-    const inputs = { ...fixtureInputs, cardLayout }
-    const html = generateHtmlContent(data, inputs, 'light')
-    expect(
-      generateHtmlContent(data, { ...inputs, cardStyle: 'classic' }, 'light')
-    ).toBe(html)
+  it.each(['full', 'compact'])('has nothing of modern, %s', cardLayout => {
+    const html = render(fullProfile, { cardStyle: 'classic', cardLayout })
     expect(html).not.toMatch(/modern|@font-face|latest-row|detail-text/)
   })
 })
 
 describe('card-style modern', () => {
+  it('is the default of the action', () => {
+    expect(readActionInputs().get('card-style').default).toBe('modern')
+  })
+
   it.each(['full', 'compact'])('marks the card and embeds the font, %s', l => {
     const html = render(fullProfile, { cardLayout: l })
     expect(html).toMatch(/<div class="card (compact )?modern/)

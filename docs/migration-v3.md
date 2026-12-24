@@ -156,6 +156,8 @@ Commits and paths:
 
 Rendering:
 
+- Since v3.4, the card has [a new look](../README.md#card-style), with icons and
+  dates. To keep the previous one, set `card-style: classic`.
 - The card has rounded, transparent corners.
 - The card header shows the number of completed trails.
 - The latest stamp now shows on the card, and the number of stamps in the text
@@ -176,4 +178,5 @@ Self-hosted runners:
 - [`commit-message`](../README.md#commit-message): choose the commit message.
 - [`token`](../README.md#inputs): push with a PAT, for a protected branch.
 - [`stats`](../README.md#outputs): use your stats in later steps.
+- [`card-style`](../README.md#card-style): pick the modern or the classic look.
 - [`CHROME_PATH`](../README.md#card-browser): pick the browser for the card.

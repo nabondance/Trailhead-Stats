@@ -166,11 +166,11 @@ const SCENARIOS = [
     inputs: { 'show-mvp': 'visible' }
   })),
   {
-    id: 'mvp-modern',
-    title: 'Salesforce MVP label, modern style, dark',
+    id: 'mvp-classic',
+    title: 'Salesforce MVP label, classic style, dark',
     profile: 'mvp',
     theme: 'dark',
-    inputs: { 'show-mvp': 'visible', 'card-style': 'modern' }
+    inputs: { 'show-mvp': 'visible', 'card-style': 'classic' }
   },
   ...['light', 'dark'].map(theme => ({
     id: `sfdx-hardis-${theme}`,
@@ -336,31 +336,31 @@ const SCENARIOS = [
     inputs: { 'card-layout': 'compact', 'card-resolution': 'high' }
   },
   ...['light', 'dark'].map(theme => ({
-    id: `modern-${theme}`,
-    title: `Modern style, every section as details, ${theme}`,
+    id: `classic-${theme}`,
+    title: `Classic style, every section as details, ${theme}`,
     profile: 'climbing',
     theme,
     inputs: {
-      'card-style': 'modern',
+      'card-style': 'classic',
       'show-agentblazer': 'visible',
       'show-next-rank': 'visible',
       ...allSections('detail')
     }
   })),
   {
-    id: 'modern-compact',
-    title: 'Modern style, compact layout, 40 certifications',
+    id: 'classic-compact',
+    title: 'Classic style, compact layout, 40 certifications',
     profile: 'busy',
     theme: 'light',
-    inputs: { 'card-style': 'modern', 'card-layout': 'compact' }
+    inputs: { 'card-style': 'classic', 'card-layout': 'compact' }
   },
   {
-    id: 'modern-background',
-    title: 'Modern style on a generative background, dark',
+    id: 'classic-background',
+    title: 'Classic style on a generative background, dark',
     profile: 'generative',
     theme: 'dark',
     inputs: {
-      'card-style': 'modern',
+      'card-style': 'classic',
       'card-background': 'topographic',
       'show-skill-theme': 'rank'
     }

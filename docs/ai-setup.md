@@ -59,7 +59,7 @@ input to get its default.
 | `card-glow`                      | no       | `hidden`                            | `hidden`, `visible`                                                     | Light behind the icons.             |
 | `card-resolution`                | no       | `standard`                          | `standard`, `high`, `xhigh`                                             | Pixel density of both cards.        |
 | `card-layout`                    | no       | `full`                              | `full`, `compact`                                                       | Layout of both cards.               |
-| `card-style`                     | no       | `classic`                           | `classic`, `modern`                                                     | Style of both cards.                |
+| `card-style`                     | no       | `modern`                            | `modern`, `classic`                                                     | Style of both cards.                |
 | `show-counter`                   | no       | `hidden`                            | `hidden`, `pill`, `stat`, `label`                                       | Style of the header counters.       |
 | `show-counter-list`              | no       | `badges,superbadges,certifications` | comma-separated names, see below                                        | Counters to show, in order.         |
 | `commit`                         | no       | `true`                              | boolean: `true` or `false`                                              | Commit and push.                    |
@@ -193,11 +193,12 @@ Card elements:
   or 5 times heavier. Suggest `high` when the card looks blurry, and `xhigh`
   only on request. A card above 6000 px (`high`) or 4000 px (`xhigh`) of height
   gets a lower resolution, with a warning in the log.
-- `card-style: modern` changes the look of both cards, with an embedded font. On
-  the full card, "Latest Achievements" becomes a grid with icons, and with dates
-  for certifications and stamps. Section titles lose their colon, and `detail`
-  rows show the status under the title. `show-X-latest` still picks the grid
-  items. On the compact card, only the type changes.
+- `card-style` is `modern` by default, with an embedded font. On the full card,
+  "Latest achievements" is a grid with icons, and with dates for certifications
+  and stamps, and `detail` rows show the status under the title. `show-X-latest`
+  picks the grid items. `classic` is the look before v3.4: Arial, one text line
+  per latest achievement and the status next to the title. On the compact card,
+  only the type changes.
 - `show-skill: hidden` makes `show-skill-number`, `show-skill-theme` and the
   custom colors useless.
 - `show-skill-theme: rank` derives the colors from the Trailhead rank of the
@@ -404,7 +405,7 @@ jobs:
 | Only the data                              | `display-type: output`                                                                     |
 | To commit themselves or upload an artifact | `commit: false`                                                                            |
 | Their commit convention                    | `commit-message`                                                                           |
-| A newer look, with icons and dates         | `card-style: modern`                                                                       |
+| The look of the card before v3.4           | `card-style: classic`                                                                      |
 | A compact card                             | `show-*` and `show-*-latest` set to `hidden`                                               |
 | More or fewer skills                       | `show-skill-number`                                                                        |
 

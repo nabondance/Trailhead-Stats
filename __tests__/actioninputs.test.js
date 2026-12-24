@@ -680,7 +680,7 @@ describe('Input Validation Tests', () => {
     ['card-glow', 'cardGlow', ['hidden', 'visible']],
     ['card-resolution', 'cardResolution', ['standard', 'high', 'xhigh']],
     ['show-counter', 'showCounter', ['hidden', 'pill', 'stat', 'label']],
-    ['card-style', 'cardStyle', ['classic', 'modern']],
+    ['card-style', 'cardStyle', ['modern', 'classic']],
     ['card-layout', 'cardLayout', ['full', 'compact']]
   ])('%s', (name, field, values) => {
     it.each(values)('accepts %s', value => {

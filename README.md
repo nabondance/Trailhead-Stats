@@ -15,6 +15,11 @@ statistics based on a specified Trailhead username. This action can be used to
 showcase your Trailhead achievements, such as badges, points and more, directly
 in your GitHub repository's README or other Markdown files.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/readme/card-style-modern-dark.png">
+  <img src="images/readme/card-style-modern-light.png" alt="Trailhead Stats card with the rank, the latest achievements, the top skills and the certifications" width="500">
+</picture>
+
 ## Setting up with an AI assistant
 
 Paste this prompt into your AI assistant:
@@ -124,7 +129,7 @@ daily. It is also available as a file to copy:
 | `card-glow`          | Preference | A soft light behind the icons of both cards. Options: `hidden`, `visible`. See Card theme.                              | `hidden`                            |
 | `card-resolution`    | Preference | Pixel density of both cards. Options: `standard`, `high`, `xhigh`. See Card resolution.                                 | `standard`                          |
 | `card-layout`        | Preference | The layout of both cards. Options: `full`, `compact`. See Compact layout.                                               | `full`                              |
-| `card-style`         | Preference | The style of both cards. Options: `classic`, `modern`. See Card style.                                                  | `classic`                           |
+| `card-style`         | Preference | The style of both cards. Options: `modern`, `classic`. See Card style.                                                  | `modern`                            |
 | `show-counter`       | Preference | The style of the counters in the header of both cards. Options: `hidden`, `pill`, `stat`, `label`. See Counters.        | `hidden`                            |
 | `show-counter-list`  | Preference | The counters to show, in order. See Counters.                                                                           | `badges,superbadges,certifications` |
 | `show-*`             | Preference | On a card, customize the element. See Card Display customization.                                                       |                                     |
@@ -428,7 +433,7 @@ These inputs still change the compact card:
 | ---------------------------------------------------------------------- | ------------------------------------------------- |
 | `dark-style`, `card-background`, `card-glow`, `card-resolution`        | Same as on the full card.                         |
 | `locale`                                                               | Same as on the full card.                         |
-| `card-style`                                                           | `modern` changes the type only.                   |
+| `card-style`                                                           | Changes the type only.                            |
 | `show-counter`, `show-counter-list`                                    | Counters replace the badges, points and trails.   |
 | `show-skill`                                                           | `hidden` removes the skills.                      |
 | `show-skill-theme`, `show-skill-custom-color-*`                        | Same as on the full card.                         |
@@ -509,20 +514,24 @@ step. The text display and the `stats` output ignore these inputs.
 
 ### Card style
 
-Set `card-style: modern` for a new look on both cards:
+Both cards use the `modern` style by default. Set `card-style: classic` for the
+look they had before v3.4:
 
 ```yaml
 with:
   trailhead-username: 'your_trailhead_username'
   display-type: 'card'
-  card-style: 'modern'
+  card-style: 'classic'
 ```
 
-| Light                                                                                       | Dark                                                                                      |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| <img src="images/readme/card-style-modern-light.png" alt="Modern card, light" width="400"/> | <img src="images/readme/card-style-modern-dark.png" alt="Modern card, dark" width="400"/> |
+| Style     | Light                                                                                         | Dark                                                                                        |
+| --------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `modern`  | <img src="images/readme/card-style-modern-light.png" alt="Modern card, light" width="400"/>   | <img src="images/readme/card-style-modern-dark.png" alt="Modern card, dark" width="400"/>   |
+| `classic` | <img src="images/readme/card-style-classic-light.png" alt="Classic card, light" width="400"/> | <img src="images/readme/card-style-classic-dark.png" alt="Classic card, dark" width="400"/> |
 
-- "Latest Achievements" shows each item with its icon, and certifications and
+With `modern`:
+
+- "Latest achievements" shows each item with its icon, and certifications and
   stamps with their date. The `show-*-latest` inputs still pick the items.
 - Section titles have no colon, and `detail` rows show the status under the
   title.
