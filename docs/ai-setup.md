@@ -178,7 +178,9 @@ Card elements:
   others. It works with `icon`, `table` and `detail`, not with `number` or
   `hidden`. The title keeps the full count. The certification limit applies
   after the filters and the sort, and the stamp limit applies to each list of
-  `show-stamp-group: category`.
+  `show-stamp-group: category`. A PNG card above 16,384 px of height (about 110
+  `detail` rows) is not drawn correctly, with a warning in the log: set a limit,
+  or use `card-format: svg`.
 - `card-layout: compact` draws a landscape card with a fixed content: rank,
   badges, points, trails, top 3 skills and certification icons. Only these
   inputs still change it: `locale`, `card-style`, `show-counter`,

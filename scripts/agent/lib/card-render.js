@@ -4,8 +4,10 @@
 import fs from 'fs'
 import puppeteer from 'puppeteer-core'
 import {
+  VIEWPORT,
   addArt,
   applyResolution,
+  fitTallCard,
   isAllowedRequest
 } from '../../../src/cardGenerator.js'
 import { cardSvg, collectImages, svgHtml } from '../../../src/cardSvg.js'
@@ -134,10 +136,13 @@ async function renderCardPng(
       waitUntil: 'networkidle0',
       timeout
     })
-    await page.setViewport({ width: 1000, height: 10000 })
+    await page.setViewport(VIEWPORT)
     const card = await page.$('.card')
     if (!card) throw new Error('.card not found in the card HTML')
-    if (!isSvg) await applyResolution(page, card, cardResolution)
+    if (!isSvg) {
+      await fitTallCard(page, card)
+      await applyResolution(page, card, cardResolution)
+    }
     await addArt(page, card, drawArt)
     const box = await card.boundingBox()
     const size = {

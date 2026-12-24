@@ -30,6 +30,7 @@ vi.mock('puppeteer-core', () => ({
         setContent: vi.fn().mockResolvedValue(null),
         screenshot: vi.fn().mockResolvedValue('image data'),
         $: vi.fn().mockResolvedValue({
+          boundingBox: vi.fn().mockResolvedValue({ width: 840, height: 1500 }),
           screenshot: vi.fn().mockResolvedValue('element image data')
         })
         // ... other necessary mock implementations
@@ -64,7 +65,10 @@ function mockBrowser(setContent) {
       on: vi.fn(),
       setViewport: vi.fn().mockResolvedValue(null),
       setContent,
-      $: vi.fn().mockResolvedValue({ screenshot })
+      $: vi.fn().mockResolvedValue({
+        boundingBox: vi.fn().mockResolvedValue({ width: 840, height: 1500 }),
+        screenshot
+      })
     }),
     close
   })
@@ -229,6 +233,9 @@ describe('cardGenerator Tests', () => {
           setViewport: vi.fn().mockResolvedValue(null),
           setContent: track('setContent'),
           $: vi.fn().mockResolvedValue({
+            boundingBox: vi
+              .fn()
+              .mockResolvedValue({ width: 840, height: 1500 }),
             screenshot: vi.fn().mockResolvedValue('image')
           })
         }),
@@ -273,6 +280,7 @@ describe('cardGenerator Tests', () => {
       expect(calls).toEqual([
         'setContent',
         'viewport',
+        'measure',
         'measure',
         'art',
         'idle',
@@ -395,6 +403,26 @@ describe('cardGenerator Tests', () => {
         }
       })
 
+      it('fits the window to a card that is taller', async () => {
+        expect(await viewports('standard', 10000)).toEqual([])
+        expect(await viewports('standard', 10000.2)).toEqual([
+          { width: 1000, height: 10001 }
+        ])
+        expect(await viewports('standard', 16384)).toEqual([
+          { width: 1000, height: 16384 }
+        ])
+        expect(core.warning).not.toHaveBeenCalled()
+      })
+
+      it('warns about a card too tall to be captured', async () => {
+        expect(await viewports('standard', 16385)).toEqual([
+          { width: 1000, height: 16385 }
+        ])
+        expect(core.warning).toHaveBeenCalledWith(
+          expect.stringContaining('The card is 16385 px high')
+        )
+      })
+
       it.each(['standard', undefined])(
         'changes nothing for %s',
         async value => {
@@ -414,6 +442,9 @@ describe('cardGenerator Tests', () => {
           setViewport: vi.fn().mockResolvedValue(null),
           setContent: vi.fn().mockResolvedValue(null),
           $: vi.fn().mockResolvedValue({
+            boundingBox: vi
+              .fn()
+              .mockResolvedValue({ width: 840, height: 1500 }),
             screenshot: vi.fn().mockResolvedValue('image')
           })
         }),

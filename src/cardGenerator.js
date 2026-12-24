@@ -6,7 +6,11 @@ import { writeFile } from 'fs/promises'
 import { resolveBrowserPath } from './browserPath.js'
 import { cardSvg, collectImages, svgHtml } from './cardSvg.js'
 import { generateHtmlContent } from './card/html.js'
-import { ART_STYLE_ID, artDrawer } from './card/backgrounds/index.js'
+import {
+  ART_STYLE_ID,
+  MAX_PNG_HEIGHT,
+  artDrawer
+} from './card/backgrounds/index.js'
 
 const CARD_THEMES = ['light', 'dark']
 
@@ -75,6 +79,21 @@ async function restrictRequests(page) {
 
 function cardFiles(cardPath, cardFormat) {
   return CARD_THEMES.map(theme => cardFilePath(cardPath, theme, cardFormat))
+}
+
+// The window the card is drawn in, in CSS pixels.
+const VIEWPORT = { width: 1000, height: 10000 }
+
+// The card is centered in the window, so the top of a taller one would be cut.
+async function fitTallCard(page, card) {
+  const height = Math.ceil((await card.boundingBox()).height)
+  if (height <= VIEWPORT.height) return
+  await page.setViewport({ ...VIEWPORT, height })
+  if (height > MAX_PNG_HEIGHT) {
+    core.warning(
+      `The card is ${height} px high, and its image is wrong above ${MAX_PNG_HEIGHT} px. The show-*-limit inputs make it shorter, and card-format: svg has no such limit`
+    )
+  }
 }
 
 // Pixels per CSS pixel.
@@ -206,14 +225,17 @@ async function createCard(
     }
 
     // Set viewport size if needed
-    await page.setViewport({ width: 1000, height: 10000 })
+    await page.setViewport(VIEWPORT)
 
     // Take a screenshot of the card element
     const cardSelector = '.card'
     const card = await page.$(cardSelector)
     if (!card) throw new Error(`${cardSelector} not found in the card HTML`)
-    // An SVG has no pixels, so no resolution.
-    if (!isSvg) await applyResolution(page, card, cardResolution)
+    // An SVG is not captured, so it has no window to fit in and no resolution.
+    if (!isSvg) {
+      await fitTallCard(page, card)
+      await applyResolution(page, card, cardResolution)
+    }
     await addArt(page, card, drawArt)
     if (isSvg) {
       await writeFile(
@@ -242,10 +264,12 @@ function hashHtml(htmlContent) {
 
 export {
   CARD_THEMES,
+  VIEWPORT,
   addArt,
   applyResolution,
   cardFilePath,
   cardFiles,
+  fitTallCard,
   generateCard,
   isAllowedImageUrl,
   isAllowedRequest,
