@@ -1,4 +1,4 @@
-import { formatDay } from '../format.js'
+import { dayTime, formatDay, newestFirst } from '../format.js'
 import { selectHtmlDisplay } from './display.js'
 
 const DIMMED_STYLES = {
@@ -64,13 +64,21 @@ function isShown(cert, inputs) {
   return true
 }
 
-// The title of the latest certification that the card does not hide. Nothing when
-// it hides them all.
-function lastCertification(data, inputs) {
+// The latest certification that the card does not hide. Nothing when it hides
+// them all.
+function latestCertification(data, inputs) {
   const all = data.certificationsDetails ?? []
   const shown = all.filter(cert => isShown(cert, inputs))
-  if (shown.length === all.length) return data.lastCertif
-  return sortCertifications(shown, 'newest')[0]?.title
+  return shown.length === all.length
+    ? newestFirst(all, 'dateCompleted')[0]
+    : sortCertifications(shown, 'newest')[0]
+}
+
+// Its title, from the data when the card hides none.
+function lastCertification(data, inputs) {
+  const all = data.certificationsDetails ?? []
+  if (all.every(cert => isShown(cert, inputs))) return data.lastCertif
+  return latestCertification(data, inputs)?.title
 }
 
 function sortCertifications(certifications, order) {
@@ -98,17 +106,9 @@ function maintenanceStatus(cert, locale) {
   return `Maintenance due by ${date.replace(/\s/g, '\u00a0')}`
 }
 
-// The UTC time of a Trailhead day, or null without a valid one. Trailhead does
-// not pad its dates (2027-3-3), and Date.parse reads those as local time, which
-// would shift the day with the time zone of the runner.
-function dayTime(value) {
-  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/.exec(value ?? '')
-  if (!match) return null
-  const [year, month, day] = match.slice(1).map(Number)
-  const date = new Date(Date.UTC(year, month - 1, day))
-  // Date.UTC turns February 31 into March 3.
-  const valid = date.getUTCMonth() === month - 1 && date.getUTCDate() === day
-  return valid ? date.getTime() : null
+export {
+  certificationsSection,
+  certificationList,
+  lastCertification,
+  latestCertification
 }
-
-export { certificationsSection, certificationList, lastCertification }

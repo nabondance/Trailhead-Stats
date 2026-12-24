@@ -21,6 +21,7 @@ const validCardBackground = ['theme', 'transparent', ...GENERATIVE_BACKGROUNDS]
 const validCardResolution = ['standard', 'high', 'xhigh']
 const validCounter = ['hidden', 'pill', 'stat', 'label']
 const validCardLayout = ['full', 'compact']
+const validCardStyle = ['classic', 'modern']
 const validSkillTheme = [
   'default',
   'olympic',
@@ -107,6 +108,7 @@ class ActionInputs {
     this.showCounterList = core.getInput('show-counter-list', {
       required: false
     })
+    this.cardStyle = core.getInput('card-style', { required: false })
     this.showAgentblazer = core.getInput('show-agentblazer', {
       required: false
     })
@@ -193,6 +195,7 @@ class ActionInputs {
       this.validateCardLayout()
       this.validateShowCounter()
       this.validateShowCounterList()
+      this.validateCardStyle()
       this.validateShowAgentblazer()
       this.validateShowNextRank()
       this.validateShowSkill()
@@ -381,6 +384,11 @@ class ActionInputs {
       this.showCounterList,
       'show-counter-list'
     )
+  }
+
+  validateCardStyle() {
+    validateStringField(this.cardStyle, 'card-style')
+    validateStringInListField(this.cardStyle, 'card-style', validCardStyle)
   }
 
   validateShowAgentblazer() {

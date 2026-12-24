@@ -38,6 +38,7 @@ describe('Input Validation Tests', () => {
     inputs.cardLayout = 'full'
     inputs.showCounter = 'hidden'
     inputs.showCounterList = 'badges'
+    inputs.cardStyle = 'classic'
     inputs.locale = ''
     inputs.showAgentblazer = 'hidden'
     inputs.showNextRank = 'hidden'
@@ -675,6 +676,7 @@ describe('Input Validation Tests', () => {
     ['card-glow', 'cardGlow', ['hidden', 'visible']],
     ['card-resolution', 'cardResolution', ['standard', 'high', 'xhigh']],
     ['show-counter', 'showCounter', ['hidden', 'pill', 'stat', 'label']],
+    ['card-style', 'cardStyle', ['classic', 'modern']],
     ['card-layout', 'cardLayout', ['full', 'compact']]
   ])('%s', (name, field, values) => {
     it.each(values)('accepts %s', value => {

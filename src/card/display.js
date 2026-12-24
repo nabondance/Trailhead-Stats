@@ -1,5 +1,6 @@
 import { escapeHtml } from '../escape.js'
 import { formatNumber } from '../format.js'
+import { isModern } from './modern.js'
 import { moreTile } from './moreTile.js'
 
 // Optional CSS a section sets on the logo of one item.
@@ -21,6 +22,10 @@ function limitItems(details, limit, isDrawable = detail => detail.iconUrl) {
 
 const moreText = (hidden, locale) => `+${formatNumber(hidden, locale)}`
 
+// The modern card drops the colon.
+const heading = (text, inputs) =>
+  `<h2>${text}${isModern(inputs) ? '' : ':'}</h2>`
+
 // The logos of the `icon` and `table` displays. The "+X" tile is placed like one
 // more logo, so it overlaps the last one with `icon`.
 function makeLogoDisplay(display, details, name, limit, shape, inputs) {
@@ -38,7 +43,7 @@ function makeLogoDisplay(display, details, name, limit, shape, inputs) {
             ${moreTile(moreText(hidden, inputs.locale), shape, `${display}-logo`)}
           </div>`)
   }
-  return `<h2>${formatNumber(details.length, inputs.locale)} ${name}:</h2><div class="${display}-container">${logos.join('')}</div>`
+  return `${heading(`${formatNumber(details.length, inputs.locale)} ${name}`, inputs)}<div class="${display}-container">${logos.join('')}</div>`
 }
 
 // The title and the rest are two columns of the row. A section sets longStatus
@@ -47,19 +52,38 @@ function detailText(detail) {
   return `<b>${escapeHtml(detail?.title)}</b>${detail?.status ? `&nbsp;-&nbsp;` + escapeHtml(detail.status) : ''}${detail?.kind ? `&nbsp;-&nbsp;` + escapeHtml(detail.kind) : ''}`
 }
 
+// With `modern`, the title has its own line and the rest goes under it.
+function stackedText(detail) {
+  const rest = [detail?.status, detail?.kind]
+    .filter(Boolean)
+    .map(value => escapeHtml(value))
+    .join(' · ')
+  return `<div class="detail-text"><b>${escapeHtml(detail?.title)}</b>${rest ? `<span class="detail-status">${rest}</span>` : ''}</div>`
+}
+
+function rowText(detail, inputs) {
+  if (isModern(inputs)) return stackedText(detail)
+  return detail.longStatus
+    ? `<span>${detailText(detail)}</span>`
+    : detailText(detail)
+}
+
 function makeDetailDisplay(details, name, limit, inputs) {
   let detailHtml = ''
   const detailsLength = details?.length
   if (detailsLength > 0) {
     // A row has a text, so it is drawn even when its icon is empty.
     const { shown, hidden } = limitItems(details, limit, hasIconField)
-    detailHtml = `<h2>${formatNumber(detailsLength, inputs.locale)} ${name}:</h2>`
+    detailHtml = heading(
+      `${formatNumber(detailsLength, inputs.locale)} ${name}`,
+      inputs
+    )
     detailHtml += shown
       .map(
         detail => `
       <div class="detail">
         <img src="${escapeHtml(detail.iconUrl)}" alt="${escapeHtml(detail.title)}" class="detail-logo"${logoStyle(detail)}>
-        ${detail.longStatus ? `<span>${detailText(detail)}</span>` : detailText(detail)}
+        ${rowText(detail, inputs)}
       </div>`
       )
       .join('')
@@ -111,4 +135,4 @@ function selectHtmlDisplay(
   }
 }
 
-export { selectHtmlDisplay, limitItems, moreText }
+export { selectHtmlDisplay, heading, limitItems, moreText }

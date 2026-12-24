@@ -9,7 +9,7 @@ import {
   nextRankProgress,
   nextRankRemaining
 } from './rankStatus.js'
-import { formatNumber } from './format.js'
+import { formatNumber, newestFirst } from './format.js'
 import {
   copyFileSync,
   lstatSync,
@@ -162,8 +162,9 @@ function prepareData(
     product: cert.product,
     iconUrl: cert.logoUrl
   }))
-  const sortedCertifications = [...certificationsDetails].sort(
-    (a, b) => timeOf(b.dateCompleted) - timeOf(a.dateCompleted)
+  const sortedCertifications = newestFirst(
+    certificationsDetails,
+    'dateCompleted'
   )
   const lastCertification =
     sortedCertifications.length > 0 ? sortedCertifications[0] : null
@@ -188,9 +189,7 @@ function prepareData(
     apiName: edge.node.apiName,
     stampKind: edge.node.kind
   }))
-  const sortedEarnedStamps = [...earnedStampsDetails].sort(
-    (a, b) => timeOf(b.eventDate) - timeOf(a.eventDate)
-  )
+  const sortedEarnedStamps = newestFirst(earnedStampsDetails, 'eventDate')
   const lastEarnedStamps =
     sortedEarnedStamps.length > 0 ? sortedEarnedStamps[0] : null
 
@@ -404,12 +403,6 @@ async function displayStatsCard(inputs, dataToFormat) {
   } finally {
     rmSync(staging, { recursive: true, force: true })
   }
-}
-
-// A missing or unparseable date sorts as the oldest.
-function timeOf(date) {
-  const time = Date.parse(date)
-  return Number.isNaN(time) ? 0 : time
 }
 
 function appDC(propertyLabel, propertyValue) {

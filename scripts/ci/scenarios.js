@@ -310,6 +310,36 @@ const SCENARIOS = [
     theme: 'dark',
     inputs: { 'card-layout': 'compact', 'card-resolution': 'high' }
   },
+  ...['light', 'dark'].map(theme => ({
+    id: `modern-${theme}`,
+    title: `Modern style, every section as details, ${theme}`,
+    profile: 'climbing',
+    theme,
+    inputs: {
+      'card-style': 'modern',
+      'show-agentblazer': 'visible',
+      'show-next-rank': 'visible',
+      ...allSections('detail')
+    }
+  })),
+  {
+    id: 'modern-compact',
+    title: 'Modern style, compact layout, 40 certifications',
+    profile: 'busy',
+    theme: 'light',
+    inputs: { 'card-style': 'modern', 'card-layout': 'compact' }
+  },
+  {
+    id: 'modern-background',
+    title: 'Modern style on a generative background, dark',
+    profile: 'generative',
+    theme: 'dark',
+    inputs: {
+      'card-style': 'modern',
+      'card-background': 'topographic',
+      'show-skill-theme': 'rank'
+    }
+  },
   {
     id: 'hostile',
     title: 'Hostile names (HTML and markdown in values)',

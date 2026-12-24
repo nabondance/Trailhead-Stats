@@ -68,6 +68,10 @@ inputs:
       implementation-ready'
     required: false
     default: 'badges,superbadges,certifications'
+  card-style:
+    description: 'Style of both cards: classic|modern'
+    required: false
+    default: 'classic'
   commit:
     description:
       'Commit and push the updated file. Set to false to update the file in the

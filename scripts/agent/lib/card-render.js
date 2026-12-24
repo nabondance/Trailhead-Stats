@@ -1,11 +1,11 @@
 // Renders card HTML to PNG the way src/cardGenerator.js createCardAsPng does
-// (scripts off, only Trailhead and data: images load), but with one browser
+// (scripts off, same request filter), but with one browser
 // for many cards and a record of anything the page complained about.
 import puppeteer from 'puppeteer-core'
 import {
   addArt,
   applyResolution,
-  isAllowedImageUrl
+  isAllowedRequest
 } from '../../../src/cardGenerator.js'
 import { findBrowser, resolveBrowserPath } from '../../../src/browserPath.js'
 
@@ -51,8 +51,7 @@ async function renderCardPng(
     page.on('pageerror', error => warnings.add(`page error: ${error.message}`))
     await page.setRequestInterception(true)
     page.on('request', request => {
-      const allowed =
-        request.resourceType() === 'image' && isAllowedImageUrl(request.url())
+      const allowed = isAllowedRequest(request)
       if (!allowed) {
         warnings.add(
           `blocked ${request.resourceType()} request: ${requestHost(request.url())}`

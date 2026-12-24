@@ -124,6 +124,7 @@ daily. It is also available as a file to copy:
 | `card-glow`          | Preference | A soft light behind the icons of both cards. Options: `hidden`, `visible`. See Card theme.                              | `hidden`                            |
 | `card-resolution`    | Preference | Pixel density of both cards. Options: `standard`, `high`, `xhigh`. See Card resolution.                                 | `standard`                          |
 | `card-layout`        | Preference | The layout of both cards. Options: `full`, `compact`. See Compact layout.                                               | `full`                              |
+| `card-style`         | Preference | The style of both cards. Options: `classic`, `modern`. See Card style.                                                  | `classic`                           |
 | `show-counter`       | Preference | The style of the counters in the header of both cards. Options: `hidden`, `pill`, `stat`, `label`. See Counters.        | `hidden`                            |
 | `show-counter-list`  | Preference | The counters to show, in order. See Counters.                                                                           | `badges,superbadges,certifications` |
 | `show-*`             | Preference | On a card, customize the element. See Card Display customization.                                                       |                                     |
@@ -416,6 +417,7 @@ These inputs still change the compact card:
 | ---------------------------------------------------------------------- | ------------------------------------------------- |
 | `dark-style`, `card-background`, `card-glow`, `card-resolution`        | Same as on the full card.                         |
 | `locale`                                                               | Same as on the full card.                         |
+| `card-style`                                                           | `modern` changes the type only.                   |
 | `show-counter`, `show-counter-list`                                    | Counters replace the badges, points and trails.   |
 | `show-skill`                                                           | `hidden` removes the skills.                      |
 | `show-skill-theme`, `show-skill-custom-color-*`                        | Same as on the full card.                         |
@@ -493,6 +495,29 @@ with:
 
 A counter without a value, or at 0, is not drawn. An unknown name fails the
 step. The text display and the `stats` output ignore these inputs.
+
+### Card style
+
+Set `card-style: modern` for a new look on both cards:
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  display-type: 'card'
+  card-style: 'modern'
+```
+
+| Light                                                                                       | Dark                                                                                      |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| <img src="images/readme/card-style-modern-light.png" alt="Modern card, light" width="400"/> | <img src="images/readme/card-style-modern-dark.png" alt="Modern card, dark" width="400"/> |
+
+- "Latest Achievements" shows each item with its icon, and certifications and
+  stamps with their date. The `show-*-latest` inputs still pick the items.
+- Section titles have no colon, and `detail` rows show the status under the
+  title.
+- On the compact card, only the type changes.
+- The font is [Figtree](https://github.com/erikdkennedy/figtree), embedded in
+  the card under the [SIL Open Font License 1.1](src/card/fonts/OFL.txt).
 
 ### Card theme
 
