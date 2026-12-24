@@ -1,0 +1,739 @@
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { allowedValues } from '../scripts/agent/action-contract.js'
+import { ROOT, readActionInputs } from '../scripts/agent/lib/action-yml.js'
+import { loadInputs } from '../scripts/agent/lib/inputs.js'
+import { buildSite } from '../scripts/site/build.js'
+import { readOptions } from '../scripts/site/options.js'
+import {
+  PRESETS,
+  cleanValue,
+  groupOf,
+  groupOfHeading,
+  groupOptions,
+  newFileUrl,
+  parseRepository,
+  presetValues,
+  readParams,
+  startValues,
+  stepYaml,
+  toActionInputs,
+  toParams,
+  workflowYaml
+} from '../site/config.js'
+import {
+  describeOption,
+  isOnOff,
+  isUseful,
+  summarize,
+  valueLabel
+} from '../site/wording.js'
+import { fitFrame, setArt } from '../site/pictures.js'
+import {
+  ART_STYLE_ID,
+  GENERATIVE_BACKGROUNDS,
+  artDrawer
+} from '../src/card/backgrounds/index.js'
+import { generateHtmlContent } from '../src/card/html.js'
+
+const HOSTILE = `a'b"<img src=x onerror=alert(1)>: #&`
+const FULL = PRESETS.find(({ id }) => id === 'full')
+const out = fs.mkdtempSync(path.join(os.tmpdir(), 'th-site-'))
+let data
+let options
+beforeAll(async () => {
+  data = await buildSite(out)
+  options = data.options
+})
+afterAll(() => fs.rmSync(out, { recursive: true, force: true }))
+
+const option = name => options.find(item => item.name === name)
+const withValues = values => ({ ...startValues(options), ...values })
+
+// Reads the inputs back from the YAML: single quoted strings only.
+function readWith(yaml) {
+  const lines = yaml.slice(yaml.indexOf('with:\n') + 6).trimEnd()
+  return Object.fromEntries(
+    lines.split('\n').map(line => {
+      const [, name, value] = /^ +([a-z-]+): '((?:[^']|'')*)'$/.exec(line)
+      return [name, value.replaceAll("''", "'")]
+    })
+  )
+}
+
+// One valid value per option, never the default.
+const TEXTS = { locale: 'en-US', 'show-counter-list': 'points,badges' }
+function otherValue({ name, kind, choices, default: initial }) {
+  if (kind === 'choice') return choices.find(value => value !== initial)
+  return (
+    { boolean: 'false', integer: '3', color: 'abc' }[kind] ??
+    TEXTS[name] ??
+    'other'
+  )
+}
+
+describe('site build', () => {
+  it('writes a page whose files are all there', () => {
+    const missing = []
+    const check = (from, name) => {
+      const file = path.resolve(path.dirname(from), name)
+      if (!fs.existsSync(file)) missing.push(file)
+      return file
+    }
+    const page = path.join(out, 'index.html')
+    const html = fs.readFileSync(page, 'utf8')
+    for (const [, name] of html.matchAll(/(?:src|href)="(site\/[^"]+)"/g)) {
+      check(page, name)
+    }
+    for (const file of fs.readdirSync(out, { recursive: true })) {
+      if (!file.endsWith('.js')) continue
+      const source = fs.readFileSync(path.join(out, file), 'utf8')
+      for (const [, name] of source.matchAll(/\bfrom '([^']+)'/g)) {
+        expect(name).toMatch(/^\./)
+        check(path.join(out, file), name)
+      }
+    }
+    expect(missing).toEqual([])
+    expect(fs.existsSync(path.join(out, 'src/card/html.js'))).toBe(true)
+  })
+
+  it('explains itself when a script does not load', () => {
+    const html = fs.readFileSync(path.join(out, 'index.html'), 'utf8')
+    const css = fs.readFileSync(path.join(out, 'site/style.css'), 'utf8')
+    const script = fs.readFileSync(path.join(out, 'site/app.js'), 'utf8')
+    expect(html).toContain('id="unstarted"')
+    expect(css).toMatch(/#unstarted \{\s*animation: unstarted 0s 10s backwards/)
+    // The last thing the start does, so nothing before it can have failed.
+    expect(script.indexOf("$('unstarted').remove()")).toBeGreaterThan(
+      script.indexOf('if (data) start(data)')
+    )
+  })
+
+  it('refuses a folder with other files', async () => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'th-site-'))
+    fs.writeFileSync(path.join(folder, 'mine.txt'), 'keep')
+    await expect(buildSite(folder)).rejects.toThrow('not a build of the site')
+    expect(fs.readdirSync(folder)).toEqual(['mine.txt'])
+    fs.rmSync(folder, { recursive: true })
+  })
+
+  it('replaces a build that stopped halfway', async () => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'th-site-'))
+    const copy = vi.spyOn(fs, 'copyFileSync').mockImplementation(() => {
+      throw new Error('stopped')
+    })
+    await expect(buildSite(folder)).rejects.toThrow('stopped')
+    copy.mockRestore()
+    await buildSite(folder)
+    expect(fs.existsSync(path.join(folder, 'index.html'))).toBe(true)
+    fs.rmSync(folder, { recursive: true })
+  })
+
+  it('has a text sample for every combination', () => {
+    expect(data.text.options).toContain('file-format')
+    for (const { id } of data.profiles) {
+      expect(Object.values(data.text.samples[id]).join()).not.toMatch(
+        /undefined|null|NaN/
+      )
+    }
+  })
+})
+
+describe('options', () => {
+  it('has every input of action.yml except the token', () => {
+    expect([...options.map(({ name }) => name), 'token'].sort()).toEqual(
+      [...readActionInputs().keys()].sort()
+    )
+  })
+
+  it('finds the type of each input', () => {
+    expect(option('show-badge')).toMatchObject({
+      kind: 'choice',
+      property: 'showBadge',
+      label: 'Show the badges'
+    })
+    expect(option('show-superbadge').property).toBe('showSuperBadge')
+    expect(option('show-skill-number').kind).toBe('integer')
+    expect(option('show-skill-custom-color-low').kind).toBe('color')
+    expect(option('commit').kind).toBe('boolean')
+    expect(option('branch').kind).toBe('text')
+    for (const { label } of options) expect(label).toMatch(/^[A-Z][^:|]*$/)
+  })
+
+  // What another branch could add, with a stand-in for ActionInputs.
+  it('takes new inputs of every type, in a fallback group if needed', () => {
+    const input = (description, value = '') => ({
+      description,
+      required: false,
+      default: value
+    })
+    const actionInputs = new Map([
+      ['card-layout', input("'Layout: full|compact'", 'full')],
+      ['show-badge-limit', input('Max number of badges. Empty for no limit')],
+      ['glow', input('Glow around it', 'true')],
+      ['glow-color', input('Color of the glow')],
+      ['motto', input('A line of text')],
+      ['api-token', input('A secret')]
+    ])
+    const load = values => {
+      const limit = values['show-badge-limit'] ?? ''
+      if (!/^([1-9]\d*)?$/.test(limit)) throw new Error('limit')
+      const glow = values.glow ?? 'true'
+      if (!/^(true|false)$/.test(glow)) throw new Error('glow')
+      const color = values['glow-color'] ?? ''
+      if (!/^([\da-f]{3})?$/.test(color)) throw new Error('color')
+      return {
+        cardLayout: values['card-layout'] ?? 'full',
+        limit: limit && Number(limit),
+        glow: glow === 'true',
+        glowColor: color && `#${color}`,
+        motto: values.motto ?? ''
+      }
+    }
+    const found = readOptions({ actionInputs, load })
+    expect(found.map(({ name, kind, min }) => [name, kind, min])).toEqual([
+      ['card-layout', 'choice', undefined],
+      ['show-badge-limit', 'integer', 1],
+      ['glow', 'boolean', undefined],
+      ['glow-color', 'color', undefined],
+      ['motto', 'text', undefined]
+    ])
+    const groups = groupOptions(found).map(group => [
+      group.id,
+      group.options.map(({ name }) => name)
+    ])
+    expect(groups).toEqual([
+      ['card', ['card-layout']],
+      ['badges', ['show-badge-limit']],
+      ['other', ['glow', 'glow-color', 'motto']]
+    ])
+  })
+
+  it('puts each option in exactly one group', () => {
+    const groups = groupOptions(options)
+    const names = groups.flatMap(group => group.options.map(({ name }) => name))
+    expect(names.sort()).toEqual(options.map(({ name }) => name).sort())
+    for (const { lead } of groups) if (lead) expect(option(lead)).toBeDefined()
+  })
+
+  it('draws the choices about the look, except the sharpness', () => {
+    const look = groupOptions(options).find(({ id }) => id === 'card')
+    const drawn = look.options.filter(
+      item => !isOnOff(item) && describeOption(item).picture
+    )
+    expect(drawn.map(({ name }) => name)).toEqual([
+      'card-layout',
+      'card-style',
+      'card-background',
+      'dark-style'
+    ])
+  })
+
+  it('has something to show for each option about the rank', () => {
+    const { options: rankOptions } = groupOptions(options).find(
+      ({ id }) => id === 'rank'
+    )
+    expect(rankOptions.map(({ name }) => name)).toEqual([
+      'show-mvp',
+      'show-agentblazer',
+      'show-sfdx-hardis',
+      'show-next-rank'
+    ])
+    const card = values =>
+      generateHtmlContent(
+        data.profiles[0].data,
+        toActionInputs(options, withValues(values), data.baseInputs),
+        'light'
+      )
+    for (const { name } of rankOptions) {
+      expect(card({ [name]: 'visible' }), name).not.toBe(
+        card({ [name]: 'hidden' })
+      )
+    }
+  })
+
+  it('knows every part of the card by its heading', () => {
+    const headings = {}
+    for (const group of ['none', 'category']) {
+      const values = presetValues(
+        options,
+        { values: { ...FULL.values, 'show-stamp-group': group } },
+        startValues(options)
+      )
+      const inputs = toActionInputs(options, values, data.baseInputs)
+      const html = generateHtmlContent(data.profiles[0].data, inputs, 'light')
+      for (const part of html.split('<h2>').slice(1)) {
+        const [heading] = part.split('</h2>')
+        const id = groupOfHeading(heading)
+        expect(id, heading).toBeDefined()
+        headings[id] = heading
+      }
+    }
+    expect(Object.keys(headings).sort()).toEqual([
+      'badges',
+      'certifications',
+      'event-badges',
+      'latest',
+      'skills',
+      'stamps',
+      'superbadges'
+    ])
+    expect(groupOfHeading('1\u202f234 Event Badges:')).toBe('event-badges')
+    expect(groupOfHeading('261Badges128 400Points48Trails')).toBeUndefined()
+  })
+})
+
+describe('wording', () => {
+  const READABLE = /^[A-Z][^|:_]*$/
+
+  it('has readable words for every option and value', () => {
+    for (const item of options) {
+      expect(describeOption(item).label).toMatch(READABLE)
+      for (const value of item.choices ?? []) {
+        expect(valueLabel(item, value)).toMatch(READABLE)
+      }
+    }
+    for (const group of groupOptions(options)) {
+      const values = startValues(options)
+      const summary = summarize(group, values, values)
+      // Or how many of its options are on, like `1 of 4`.
+      if (!/^\d of \d$/.test(summary)) expect(summary).toMatch(READABLE)
+    }
+  })
+
+  // Only the friendlier words are optional: the option must still work.
+  it('falls back to action.yml for what it does not know', () => {
+    const glow = {
+      name: 'glow-style',
+      kind: 'choice',
+      choices: ['soft-light', 'none'],
+      default: 'none',
+      label: 'Glow around it',
+      help: 'Only on the dark card.'
+    }
+    expect(describeOption(glow)).toMatchObject({
+      label: 'Glow around it',
+      help: 'Only on the dark card.',
+      picture: undefined
+    })
+    expect(valueLabel(glow, 'soft-light')).toBe('Soft light')
+    const [group] = groupOptions([glow])
+    const start = { 'glow-style': 'none' }
+    expect(group.id).toBe('other')
+    expect(isUseful(glow, group, start)).toBe(true)
+    expect(summarize(group, start, start)).toBe('Default')
+    expect(summarize(group, { 'glow-style': 'soft-light' }, start)).toBe(
+      'Soft light'
+    )
+  })
+
+  it('draws a new value or a new choice about the look', () => {
+    const background = option('card-background')
+    expect(valueLabel(background, 'night-sky')).toBe('Night sky')
+    const layout = { name: 'card-layout', choices: ['full', 'compact'] }
+    expect(groupOf(layout).id).toBe('card')
+    expect(describeOption(layout).picture).toBe('card')
+  })
+
+  it('only offers what changes the card', () => {
+    const useful = values => {
+      const all = withValues(values)
+      const group = groupOptions(options).find(
+        ({ id }) => id === 'certifications'
+      )
+      return group.options
+        .filter(item => isUseful(item, group, all))
+        .map(({ name }) => name)
+    }
+    const hidden = { 'show-certification': 'hidden' }
+    const noLatest = { ...hidden, 'show-certification-latest': 'hidden' }
+    expect(useful(noLatest)).toEqual(['show-certification'])
+    expect(useful({ ...hidden, 'card-layout': 'compact' })).toEqual([
+      'show-certification'
+    ])
+    // They still choose the Last Certification line.
+    expect(useful(hidden)).toEqual([
+      'show-certification',
+      'certification-expired',
+      'certification-retired'
+    ])
+    // And the count of the header, on both layouts.
+    for (const base of [noLatest, { ...hidden, 'card-layout': 'compact' }]) {
+      const filters = ['certification-expired', 'certification-retired']
+      const counted = { ...base, 'show-counter': 'pill' }
+      expect(useful(counted)).toEqual(['show-certification', ...filters])
+      expect(useful({ ...counted, 'show-counter-list': 'badges' })).toEqual([
+        'show-certification'
+      ])
+    }
+    const dates = 'show-certification-maintenance'
+    expect(useful({ 'show-certification': 'detail' })).toContain(dates)
+    expect(useful({ 'show-certification': 'icon' })).not.toContain(dates)
+    const limit = 'show-certification-limit'
+    expect(useful({ 'show-certification': 'icon' })).toContain(limit)
+    expect(useful({ 'show-certification': 'number' })).not.toContain(limit)
+    const sort = 'certification-sort'
+    expect(useful({ 'show-certification': 'icon' })).toContain(sort)
+    expect(useful({ 'show-certification': 'number' })).not.toContain(sort)
+  })
+
+  // As in "How inputs interact" of docs/ai-setup.md.
+  it.each([
+    [{}, []],
+    [{ 'display-type': 'text' }, ['card-path']],
+    [{ commit: 'false' }, ['commit-message', 'branch']],
+    [
+      { 'display-type': 'output' },
+      [
+        'display-file',
+        'file-format',
+        'card-path',
+        'commit',
+        'commit-message',
+        'branch'
+      ]
+    ]
+  ])('leaves out the file options that %j ignores', (change, ignored) => {
+    const group = groupOptions(options).find(({ id }) => id === 'file')
+    const values = withValues({
+      'display-file': 'docs/me.md',
+      'file-format': 'html',
+      'card-path': 'cards',
+      'commit-message': 'Update',
+      branch: 'stats',
+      ...change
+    })
+    const left = group.options.filter(item => !isUseful(item, group, values))
+    expect(left.map(({ name }) => name).sort()).toEqual([...ignored].sort())
+    const written = Object.keys(readWith(stepYaml(options, values, '3.2.0')))
+    for (const name of ignored) expect(written).not.toContain(name)
+    const kept = ['display-file', 'file-format', 'card-path', 'branch']
+    for (const name of kept) {
+      expect(written.includes(name)).toBe(!ignored.includes(name))
+    }
+  })
+
+  // Compared with the real card, so that both keep the same list.
+  it('only offers what changes the compact card', () => {
+    const compact = { 'card-layout': 'compact' }
+    const COLORS = /^show-skill-custom-color-/
+    const colors = Object.fromEntries(
+      options.filter(({ name }) => COLORS.test(name)).map(o => [o.name, '#abc'])
+    )
+    const stats = data.profiles[0].data
+    const card = values =>
+      ['light', 'dark']
+        .map(theme =>
+          generateHtmlContent(
+            stats,
+            toActionInputs(options, withValues(values), data.baseInputs),
+            theme
+          )
+        )
+        .join()
+    for (const group of groupOptions(options)) {
+      for (const item of group.options.filter(o => /^show-/.test(o.name))) {
+        const others = item.choices?.filter(v => v !== item.default) ?? ['2']
+        const changes = COLORS.test(item.name)
+          ? [colors]
+          : others.map(value => ({ [item.name]: value }))
+        const isDrawn = changes.some(
+          change => card({ ...compact, ...change }) !== card(compact)
+        )
+        expect([item.name, isUseful(item, group, withValues(compact))]).toEqual(
+          [item.name, isDrawn]
+        )
+      }
+    }
+  })
+})
+
+describe('generative backgrounds', () => {
+  const cardOf = (values, profile = data.profiles[0]) => {
+    const inputs = toActionInputs(options, withValues(values), data.baseInputs)
+    return {
+      html: generateHtmlContent(profile.data, inputs, 'light'),
+      drawArt: artDrawer(profile.data, inputs, 'light')
+    }
+  }
+  // A frame whose card has this height, and which counts the images it loads.
+  const fakeFrame = height => {
+    const loaded = []
+    const style = {
+      set textContent(css) {
+        loaded.push(css)
+      }
+    }
+    const card = { getBoundingClientRect: () => ({ height: frame.cardHeight }) }
+    const frame = {
+      cardHeight: height,
+      loaded,
+      contentDocument: {
+        querySelector: () => card,
+        getElementById: id => (id === ART_STYLE_ID ? style : null)
+      }
+    }
+    return frame
+  }
+
+  it.each(GENERATIVE_BACKGROUNDS)(
+    'draws %s at the height of the card, once',
+    style => {
+      const { html, drawArt } = cardOf({ 'card-background': style })
+      expect(html).toContain(`id="${ART_STYLE_ID}"`)
+      const frame = fakeFrame(1876.4)
+      setArt(frame, drawArt)
+      fitFrame(frame)
+      fitFrame(frame)
+      expect(frame.height).toBe(1877)
+      expect(frame.loaded).toEqual([drawArt(1876.4)])
+      expect(frame.loaded[0]).toContain("height='1877'")
+    }
+  )
+
+  it('waits for a card that is on screen', () => {
+    const { drawArt } = cardOf({ 'card-background': 'mountains' })
+    const frame = fakeFrame(0)
+    setArt(frame, drawArt)
+    fitFrame(frame)
+    expect(frame.loaded).toEqual([])
+    frame.cardHeight = 349
+    fitFrame(frame)
+    expect(frame.loaded).toEqual([drawArt(349)])
+  })
+
+  // The HTML is the same, so the frame stays and only its art changes.
+  it.each([
+    ['background', { 'card-background': 'night-sky' }],
+    ['username', { 'trailhead-username': 'someone-else' }]
+  ])('draws again when only the %s changes', (_name, change) => {
+    const values = { 'card-background': 'mountains' }
+    const before = cardOf(values)
+    const after = cardOf({ ...values, ...change })
+    expect(after.html).toBe(before.html)
+    const frame = fakeFrame(500)
+    for (const { drawArt } of [before, before, after]) {
+      setArt(frame, drawArt)
+      fitFrame(frame)
+    }
+    expect(frame.loaded).toEqual([before.drawArt(500), after.drawArt(500)])
+    expect(frame.loaded[0]).not.toBe(frame.loaded[1])
+  })
+
+  it('leaves the other backgrounds alone', () => {
+    for (const style of ['theme', 'transparent']) {
+      const frame = fakeFrame(500)
+      setArt(frame, cardOf({ 'card-background': style }).drawArt)
+      fitFrame(frame)
+      expect(frame.height).toBe(500)
+      expect(frame.loaded).toEqual([])
+    }
+  })
+
+  it('has certifications of several products in the example', () => {
+    const active = data.profiles[0].data.certificationsDetails.filter(
+      ({ expired, status }) => !expired && status !== 'Retired'
+    )
+    expect(new Set(active.map(({ product }) => product)).size).toBe(2)
+    expect(active.every(({ product }) => product)).toBe(true)
+  })
+})
+
+describe('generated YAML', () => {
+  // The real ActionInputs reads the YAML, and the preview must use the same.
+  const expectAccepted = values => {
+    const inputs = readWith(workflowYaml(options, values, data.version))
+    expect(readWith(stepYaml(options, values, data.version))).toEqual(inputs)
+    const action = readActionInputs()
+    for (const [name, value] of Object.entries(inputs)) {
+      const allowed = allowedValues(action.get(name).description)
+      if (allowed) expect(allowed).toContain(value)
+    }
+    const { token, ...real } = loadInputs(inputs)
+    expect({
+      ...toActionInputs(options, values, data.baseInputs),
+      trailheadUsername: real.trailheadUsername
+    }).toEqual(real)
+    return inputs
+  }
+
+  it('only has the username and the card at the start', () => {
+    expect(expectAccepted(startValues(options))).toEqual({
+      'trailhead-username': 'your_trailhead_username',
+      'display-type': 'card'
+    })
+  })
+
+  it('is valid with every option changed, alone and together', () => {
+    const all = {}
+    for (const item of options) {
+      all[item.name] = cleanValue(item, otherValue(item))
+      const inputs = expectAccepted(withValues({ [item.name]: all[item.name] }))
+      expect(inputs[item.name]).toBe(all[item.name])
+    }
+    // Without a commit, its message and its branch are left out.
+    all.commit = 'true'
+    expect(Object.keys(expectAccepted(all))).toHaveLength(options.length - 1)
+  })
+
+  it('accepts every choice of every option', () => {
+    for (const { name, choices = [] } of options) {
+      for (const value of choices) {
+        expectAccepted(withValues({ [name]: value }))
+      }
+    }
+  })
+
+  it.each(PRESETS)('is valid with the $id preset', preset => {
+    for (const [name, value] of Object.entries(preset.values)) {
+      expect(cleanValue(option(name), value)).toBe(value)
+    }
+    const before = withValues({ 'dark-style': 'dark', 'show-stamp': 'detail' })
+    const inputs = expectAccepted(presetValues(options, preset, before))
+    expect(inputs['dark-style']).toBe('dark')
+    expect(inputs['show-stamp']).not.toBe('detail')
+  })
+
+  it('only needs the compact layout for the minimal preset', () => {
+    const [minimal, full] = ['minimal', 'full'].map(id =>
+      PRESETS.find(preset => preset.id === id)
+    )
+    const compact = presetValues(
+      options,
+      minimal,
+      withValues({ 'show-badge': 'detail' })
+    )
+    expect(expectAccepted(compact)).toEqual({
+      'trailhead-username': 'your_trailhead_username',
+      'display-type': 'card',
+      'card-layout': 'compact'
+    })
+    // The other presets need the full card back.
+    expect(presetValues(options, full, compact)['card-layout']).toBe('full')
+  })
+
+  it('quotes a username with quotes and YAML characters', () => {
+    const values = withValues({ 'trailhead-username': HOSTILE })
+    expect(expectAccepted(values)['trailhead-username']).toBe(HOSTILE)
+  })
+
+  it('follows docs/example-workflow.yml', () => {
+    const example = fs
+      .readFileSync(path.join(ROOT, 'docs/example-workflow.yml'), 'utf8')
+      .replace(/^(---|#.*)\n/gm, '')
+      .replace(' # yamllint disable-line', '')
+    const yaml = workflowYaml(options, startValues(options), data.version)
+    expect(yaml.replace(/^ {2}workflow_dispatch:.*\n/m, '')).toBe(example)
+  })
+
+  it('needs no write access to only set the output', () => {
+    const values = withValues({ 'display-type': 'output' })
+    const yaml = workflowYaml(options, values, data.version)
+    expect(yaml).toContain('contents: read')
+    expect(yaml).toContain('id: trailhead')
+  })
+})
+
+describe('link', () => {
+  it('gives the same values back', () => {
+    const values = Object.fromEntries(
+      options.map(item => [item.name, cleanValue(item, otherValue(item))])
+    )
+    expect(readParams(options, toParams(options, values))).toEqual({
+      values,
+      ignored: 0
+    })
+    expect(toParams(options, startValues(options))).toBe('')
+  })
+
+  it.each([
+    ['show-badge', HOSTILE],
+    ['show-badge', 'constructor'],
+    ['show-skill-number', '1e3'],
+    ['show-skill-number', '-1'],
+    ['show-skill-custom-color-high', 'red;}</style>'],
+    ['commit', 'yes'],
+    ['commit-message', '${{ secrets.GITHUB_TOKEN }}'],
+    ['commit-message', 'one\ntwo'],
+    ['card-path', 'x"><script>1</script>'],
+    ['card-path', 'x) [link](https://example.com'],
+    ['trailhead-username', 'x"><b>'],
+    ['trailhead-username', 'https://salesforce.com/trailblazer/x"><b>'],
+    ['commit-message', 'x'.repeat(257)],
+    ['branch', '--force'],
+    ['display-file', 'a\u202eb'],
+    ['card-path', "x'\n      - run: evil"],
+    ['card-path', 'https://example.com/x'],
+    ['card-path', 'http:example.com/x'],
+    ['card-path', 'http&colon;example.com/x'],
+    ['card-path', '//example.com/x'],
+    ['card-path', '/images'],
+    ['card-path', '../images'],
+    ['card-path', 'images/../../x'],
+    ['card-path', 'images/my cards'],
+    ['card-path', 'x 0.5x,/other/e.png 1x'],
+    ['card-path', 'images/a#b'],
+    ['card-path', 'images/a?b'],
+    ['card-path', 'images/%2e%2e'],
+    ['display-file', '../README.md']
+  ])('ignores %s: %j', (name, value) => {
+    const search = `?${new URLSearchParams({ [name]: value })}`
+    expect(readParams(options, search)).toEqual({
+      values: startValues(options),
+      ignored: 1
+    })
+  })
+
+  it.each([
+    ['card-path', 'images'],
+    ['card-path', './images/my-cards'],
+    ['card-path', 'images/../cards'],
+    ['display-file', '/README.md'],
+    ['display-file', 'docs/profile.md']
+  ])('accepts %s: %j', (name, value) => {
+    const search = `?${new URLSearchParams({ [name]: value })}`
+    expect(readParams(options, search).values[name]).toBe(value)
+  })
+
+  it('ignores the token and unknown or broken parameters', () => {
+    expect(
+      readParams(options, '?token=x&no-commit=true&__proto__=1&%E0%A4%A&=&%')
+    ).toEqual({ values: startValues(options), ignored: 0 })
+  })
+})
+
+describe('GitHub link', () => {
+  it.each([
+    ['octocat', 'octocat/octocat'],
+    [' @octocat ', 'octocat/octocat'],
+    ['octocat/site.io', 'octocat/site.io'],
+    ['https://github.com/octocat/site.git', 'octocat/site'],
+    ['https://github.com/octocat/', 'octocat/octocat'],
+    ['', null],
+    ['octocat/..', null],
+    ['octocat/site/tree/main', null],
+    ['evil.com/x', null],
+    ['octo cat', null]
+  ])('reads %j as %j', (text, repository) => {
+    expect(parseRepository(text)).toBe(repository)
+  })
+
+  it('opens a new file with the workflow', () => {
+    const yaml = workflowYaml(
+      options,
+      withValues({ 'commit-message': `${HOSTILE} + 100%` }),
+      data.version
+    )
+    const url = new URL(newFileUrl('octocat/octocat', 'a/b#c', yaml))
+    expect(url.origin + url.pathname).toBe(
+      'https://github.com/octocat/octocat/new/a/b%23c'
+    )
+    expect(url.search).not.toContain('+')
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      filename: '.github/workflows/trailhead-stats.yml',
+      value: yaml
+    })
+  })
+})

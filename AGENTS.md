@@ -56,6 +56,8 @@ release PR.
 | `src/card/`            | Card HTML, one module per section (`html.js`, `cardCss.js`) |
 | `src/cardGenerator.js` | Card PNG through Puppeteer                                  |
 | `src/updateFile.js`    | Replaces the tagged block, commits and pushes               |
+| `site/`                | Configurator page, runs `src/card/` in the browser          |
+| `scripts/site/`        | Builds the page from `action.yml` and example profiles      |
 
 ## Known Pitfalls
 

@@ -167,4 +167,10 @@ if (isEntryPoint) {
   console.log(`Contract: OK (${count} inputs)`)
 }
 
-export { checkContract, checkGuide, parseSourceInputs, readGuide }
+export {
+  allowedValues,
+  checkContract,
+  checkGuide,
+  parseSourceInputs,
+  readGuide
+}

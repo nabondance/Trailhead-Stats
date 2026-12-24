@@ -1,0 +1,270 @@
+// Friendlier words and pictures for the options, all optional: without an entry
+// here, an option keeps the text of action.yml and its values are made readable.
+import { isIgnored } from './config.js'
+import { parseCounters } from '../src/card/counters.js'
+
+const VALUES = {
+  hidden: 'Hidden',
+  visible: 'Shown',
+  dimmed: 'Faded',
+  icon: 'Icons',
+  table: 'Grid',
+  detail: 'List',
+  number: 'Count',
+  html: 'HTML',
+  md: 'Markdown'
+}
+
+const OWN_COLORS = {
+  title: 'Your own colors',
+  help: 'Set all three. They replace the colors above.'
+}
+
+// The compact card has a fixed content.
+const isCompact = values => values['card-layout'] === 'compact'
+
+// The certifications that the card names or counts outside of their own part.
+// The compact card has no latest achievements.
+const usesCertifications = values =>
+  (!isCompact(values) && values['show-certification-latest'] === 'visible') ||
+  (values['show-counter'] !== 'hidden' &&
+    parseCounters(values['show-counter-list']).includes('certifications'))
+
+// The first match wins. `picture` is how the values are drawn: `card` is a small
+// example card, `bars` the skill bars, `display` a sketch of the display mode.
+// `needs` is the value of another option without which this one does nothing.
+// `alsoFor` tells when it still does something although its part is hidden.
+const WORDING = [
+  {
+    match: /^trailhead-username$/,
+    label: 'Trailhead username',
+    help: 'Or paste the address of your profile.'
+  },
+  { match: /^card-layout$/, label: 'Layout' },
+  {
+    match: /^card-background$/,
+    label: 'Background',
+    values: { theme: 'Plain' }
+  },
+  {
+    match: /^dark-style$/,
+    label: 'In dark mode',
+    values: { dimmed: 'Dimmed' }
+  },
+  { match: /^card-style$/, label: 'Style' },
+  { match: /^card-glow$/, label: 'Glow behind the icons' },
+  {
+    match: /^card-resolution$/,
+    label: 'Sharpness',
+    // The small pictures would all look the same.
+    picture: undefined,
+    help: 'For high density screens. The images get heavier: about 2.5 times for High, 5 times for Extra high.',
+    values: { xhigh: 'Extra high' }
+  },
+  {
+    match: /^show-counter$/,
+    label: 'Show them as',
+    values: {
+      hidden: 'Line of text',
+      pill: 'Pills',
+      stat: 'Large numbers',
+      label: 'Labels'
+    }
+  },
+  {
+    match: /^show-counter-list$/,
+    label: 'Which ones',
+    help: 'In order, separated by commas: badges, superbadges, certifications, trails, points, stamps, fde-level, implementation-ready.'
+  },
+  {
+    match: /^locale$/,
+    label: 'Number and date format',
+    help: 'A language code, like en-US, de or pt-BR.',
+    empty: 'Default'
+  },
+  {
+    match: /^show-mvp$/,
+    label: 'Salesforce MVP',
+    help: 'Only shown if you are one.'
+  },
+  { match: /^show-agentblazer$/, label: 'Agentblazer level' },
+  {
+    match: /^show-sfdx-hardis$/,
+    label: 'Training badge (sfdx-hardis)',
+    help: 'Your highest level in the training of Cloudity. Only shown if you have one.'
+  },
+  { match: /^show-next-rank$/, label: 'Progress to the next rank' },
+  { match: /^show-certification-latest$/, label: 'Certification' },
+  { match: /^show-badge-latest$/, label: 'Badge' },
+  { match: /^show-superbadge-latest$/, label: 'Superbadge' },
+  { match: /^show-event-badge-latest$/, label: 'Event badge' },
+  { match: /^show-stamp-latest$/, label: 'Stamp' },
+  { match: /^show-skill$/, label: 'Show my skills' },
+  { match: /^show-skill-number$/, label: 'How many' },
+  { match: /^show-skill-theme$/, label: 'Colors', picture: 'bars' },
+  { match: /^show-skill-custom-color-high$/, label: 'High', set: OWN_COLORS },
+  {
+    match: /^show-skill-custom-color-medium$/,
+    label: 'Medium',
+    set: OWN_COLORS
+  },
+  { match: /^show-skill-custom-color-low$/, label: 'Low', set: OWN_COLORS },
+  {
+    match: /^show-(certification|(super|event-)?badge|stamp)$/,
+    label: 'Show them as',
+    picture: 'display'
+  },
+  {
+    match: /^show-.*-limit$/,
+    label: 'How many at most',
+    help: '',
+    empty: 'No limit'
+  },
+  {
+    match: /^show-certification-maintenance$/,
+    label: 'Maintenance due dates',
+    needs: { 'show-certification': 'detail' }
+  },
+  {
+    match: /^certification-expired$/,
+    label: 'Expired ones',
+    alsoFor: usesCertifications
+  },
+  {
+    match: /^certification-retired$/,
+    label: 'Retired ones',
+    alsoFor: usesCertifications
+  },
+  {
+    match: /^certification-sort$/,
+    label: 'Order',
+    values: {
+      default: 'Default',
+      newest: 'Newest first',
+      oldest: 'Oldest first'
+    }
+  },
+  {
+    match: /^show-stamp-group$/,
+    label: 'Grouping',
+    values: { none: 'All together', category: 'By category' }
+  },
+  {
+    match: /^display-type$/,
+    label: 'What you get',
+    values: { card: 'Card', text: 'Text', output: 'Data only' }
+  },
+  { match: /^file-format$/, label: 'File format' },
+  { match: /^display-file$/, label: 'File to update' },
+  { match: /^card-path$/, label: 'Folder for the images' },
+  {
+    match: /^commit$/,
+    label: 'Commit the update',
+    help: 'Without it, the file only changes during the run.'
+  },
+  {
+    match: /^commit-message$/,
+    label: 'Commit message',
+    help: '{file} becomes the name of the file.'
+  },
+  {
+    match: /^branch$/,
+    label: 'Branch',
+    help: 'It must exist.',
+    empty: 'The current one'
+  }
+]
+
+// `night-sky` gives `Night sky`.
+function humanize(value) {
+  const text = value.replaceAll('-', ' ')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+// Every choice about the look of the whole card is drawn, new ones included.
+function defaultPicture({ name, choices }) {
+  return choices && /^(card|dark)-/.test(name) ? 'card' : undefined
+}
+
+function describeOption(option) {
+  const { match, ...words } =
+    WORDING.find(item => item.match.test(option.name)) ?? {}
+  return {
+    label: option.label,
+    help: words.label ? '' : option.help,
+    picture: defaultPicture(option),
+    values: {},
+    ...words
+  }
+}
+
+function valueLabel(option, value) {
+  return (
+    describeOption(option).values[value] ?? VALUES[value] ?? humanize(value)
+  )
+}
+
+const isOnOff = ({ kind, choices }) =>
+  kind === 'boolean' ||
+  (choices?.length === 2 &&
+    choices.includes('hidden') &&
+    choices.includes('visible'))
+
+// Only these inputs still change the compact card.
+const IN_COMPACT =
+  /^show-(skill(-theme|-custom-color-.*)?|certification(-limit)?|counter(-list)?)$/
+
+// An option that would do nothing with the current values is not offered.
+function isUseful(option, { lead }, values) {
+  if (isIgnored(option.name, values)) return false
+  if (
+    isCompact(values) &&
+    option.name.startsWith('show-') &&
+    !IN_COMPACT.test(option.name)
+  ) {
+    return false
+  }
+  const isCount = !isCompact(values) && values[lead] === 'number'
+  if (isCount && /(-limit|^certification-sort)$/.test(option.name)) return false
+  const { needs = {}, alsoFor } = describeOption(option)
+  const isSet = ([name, value]) => values[name] === value
+  const isDrawn =
+    option.name === lead ||
+    values[lead] !== 'hidden' ||
+    Boolean(alsoFor?.(values))
+  return isDrawn && Object.entries(needs).every(isSet)
+}
+
+// What a part of the card shows, in a word or two.
+function summarize({ id, lead, options }, values, initial) {
+  const leadOption = options.find(({ name }) => name === lead)
+  if (id === 'counters') return valueLabel(leadOption, values[lead])
+  if (values[lead] === 'hidden') return 'Hidden'
+  if (id === 'skills') {
+    return `Top ${isCompact(values) ? 3 : values['show-skill-number']}`
+  }
+  if (isCompact(values) && lead) return VALUES.icon
+  if (leadOption) return valueLabel(leadOption, values[lead])
+  if (options.every(isOnOff)) {
+    const shown = options.filter(({ name }) =>
+      ['visible', 'true'].includes(values[name])
+    ).length
+    if (shown === 0) return 'Hidden'
+    return shown === options.length ? 'All' : `${shown} of ${options.length}`
+  }
+  if (id === 'file') {
+    return valueLabel(
+      options.find(({ name }) => name === 'display-type'),
+      values['display-type']
+    )
+  }
+  const changed = options.filter(({ name }) => values[name] !== initial[name])
+  if (changed.length === 0) return 'Default'
+  if (changed.length > 1) return `${changed.length} changes`
+  const [option] = changed
+  return option.choices
+    ? valueLabel(option, values[option.name])
+    : describeOption(option).label
+}
+
+export { describeOption, isOnOff, isUseful, summarize, valueLabel }

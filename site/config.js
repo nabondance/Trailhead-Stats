@@ -1,0 +1,435 @@
+// The logic of the configurator, without the page: values, presets, link and
+// YAML. An option is an entry of data.json, built from action.yml. Values are
+// kept as the strings that go in the YAML, always valid.
+import {
+  validateBranchNameField,
+  validateCounterListField,
+  validateOptionalLocaleField,
+  validateSingleLineField
+} from '../src/validators.js'
+
+const USERNAME = 'trailhead-username'
+const USERNAME_PLACEHOLDER = 'your_trailhead_username'
+const WORKFLOW_FILE = '.github/workflows/trailhead-stats.yml'
+const MAX_LENGTH = 256
+
+// The parts of the card, in its order, then the file. The first match wins, so
+// `other` takes an input that no part knows. `lead` is the option that shows or
+// hides the whole part, and `heading` finds the part in the card.
+const GROUPS = [
+  { id: 'you', title: 'You', match: /^trailhead-username$/ },
+  {
+    id: 'card',
+    title: 'Look',
+    match: /^(card-(?!path$)|dark-style$|locale$)/,
+    first: [
+      'card-layout',
+      'card-style',
+      'card-background',
+      'dark-style',
+      'card-glow',
+      'locale'
+    ]
+  },
+  {
+    id: 'counters',
+    title: 'Counters',
+    match: /^show-counter/,
+    lead: 'show-counter'
+  },
+  {
+    id: 'rank',
+    title: 'Rank and levels',
+    match: /^show-(mvp|agentblazer|sfdx-hardis|next-rank)/
+  },
+  {
+    id: 'latest',
+    title: 'Latest achievements',
+    match: /^show-.*-latest$/,
+    heading: /^Latest Achievements/i
+  },
+  {
+    id: 'skills',
+    title: 'Skills',
+    match: /skill/,
+    lead: 'show-skill',
+    heading: /^Top\P{L}+Skill/u
+  },
+  {
+    id: 'certifications',
+    title: 'Certifications',
+    match: /certification/,
+    lead: 'show-certification',
+    heading: /^\P{L}+Certification/u
+  },
+  {
+    id: 'superbadges',
+    title: 'Superbadges',
+    match: /superbadge/,
+    lead: 'show-superbadge',
+    heading: /^\P{L}+Superbadge/iu
+  },
+  {
+    id: 'event-badges',
+    title: 'Event badges',
+    match: /event-badge/,
+    lead: 'show-event-badge',
+    heading: /^\P{L}+Event Badge/u
+  },
+  {
+    id: 'badges',
+    title: 'Badges',
+    match: /badge/,
+    lead: 'show-badge',
+    heading: /^\P{L}+Badges?:?$/u
+  },
+  {
+    id: 'stamps',
+    title: 'Stamps',
+    match: /stamp/,
+    lead: 'show-stamp',
+    heading: /^\P{L}+(\S+ ){0,3}Stamp/u
+  },
+  {
+    id: 'file',
+    title: 'Format and files',
+    match: /^(display-|file-format$|card-path$|commit|branch$)/,
+    first: ['display-type']
+  },
+  { id: 'other', title: 'More options', match: /./ }
+]
+const GROUP_ORDER = [
+  'you',
+  'card',
+  'counters',
+  'rank',
+  'latest',
+  'skills',
+  'certifications',
+  'badges',
+  'superbadges',
+  'event-badges',
+  'stamps',
+  'other',
+  'file'
+]
+
+// The page is about the card, so it starts there and not on the text default.
+const START = { 'display-type': 'card' }
+
+// A preset replaces everything the card shows, its layout included. `hidden`
+// starts from an empty card, so a later show-* input stays out of it.
+const PRESETS = [
+  { id: 'default', label: 'Default', values: {} },
+  {
+    id: 'minimal',
+    label: 'Minimal',
+    values: { 'card-layout': 'compact' }
+  },
+  {
+    id: 'full',
+    label: 'Full',
+    values: {
+      'show-agentblazer': 'visible',
+      'show-next-rank': 'visible',
+      'show-skill-number': '10',
+      'show-certification-maintenance': 'visible',
+      'show-badge': 'icon',
+      'show-stamp-group': 'category'
+    }
+  },
+  {
+    id: 'certifications',
+    label: 'Certifications',
+    hidden: true,
+    values: {
+      'show-certification': 'detail',
+      'show-certification-latest': 'visible',
+      'show-certification-maintenance': 'visible',
+      'certification-expired': 'dimmed',
+      'certification-retired': 'dimmed',
+      'certification-sort': 'newest'
+    }
+  }
+]
+
+// The options about files that the action does not read with these values. They
+// stay out of the form and of the YAML: without a commit, a branch would even
+// lose the update.
+function isIgnored(name, values) {
+  if (values['display-type'] === 'output') {
+    return /^(display-file|file-format|card-path|commit|commit-message|branch)$/.test(
+      name
+    )
+  }
+  if (name === 'card-path') return values['display-type'] === 'text'
+  return values.commit === 'false' && /^(commit-message|branch)$/.test(name)
+}
+
+const groupOf = ({ name }) => GROUPS.find(({ match }) => match.test(name))
+
+function groupOptions(options) {
+  return GROUP_ORDER.map(id => {
+    const { title, lead, first = [] } = GROUPS.find(group => group.id === id)
+    const members = options.filter(option => groupOf(option).id === id)
+    // The others keep the order of action.yml.
+    const rank = ({ name }) => (first.includes(name) ? first.indexOf(name) : 99)
+    members.sort((a, b) => rank(a) - rank(b))
+    return { id, title, lead, options: members }
+  }).filter(group => group.options.length > 0)
+}
+
+// The part of the card that starts with this heading, if any.
+function groupOfHeading(text) {
+  return GROUPS.find(({ heading }) => heading?.test(text.trim()))?.id
+}
+
+// The action writes these values in a link of the user's file. A shared link must
+// not be able to close it and add its own HTML or Markdown.
+function checkNoMarkup(value) {
+  if (/["'<>()[\]`\\]/.test(value)) {
+    throw new Error('Do not use quotes, brackets, backticks or backslashes.')
+  }
+}
+
+// The action refuses a path that leaves the repository. With a scheme or an HTML
+// entity, the link to the images could lead to another site.
+function checkRepositoryPath(value) {
+  let depth = 0
+  for (const part of value.split('/')) {
+    if (part === '..') depth -= 1
+    else if (part !== '' && part !== '.') depth += 1
+    if (depth < 0) throw new Error('Use a path inside your repository.')
+  }
+}
+
+function checkImageFolder(value) {
+  checkNoMarkup(value)
+  if (/[:&]/.test(value)) throw new Error('Do not use ":" or "&".')
+  // The action writes the path as it is in the link: these would break it, and a
+  // comma in a `srcset` starts another image.
+  if (/[\s,#?%]/.test(value)) {
+    throw new Error('Do not use spaces, commas, "#", "?" or "%".')
+  }
+  if (value.startsWith('/')) {
+    throw new Error('Use a folder of your repository, without a "/" first.')
+  }
+  checkRepositoryPath(value)
+}
+
+// Checks on one input, beyond its type. They throw, or can give the value to
+// keep. The validators are those of the action.
+const TEXT_CHECKS = {
+  [USERNAME]: checkNoMarkup,
+  'card-path': checkImageFolder,
+  'display-file': checkRepositoryPath,
+  branch: value => validateBranchNameField(value, 'The branch'),
+  locale: value => validateOptionalLocaleField(value, 'The format'),
+  'show-counter-list': value => validateCounterListField(value, 'It'),
+  'commit-message': value =>
+    validateSingleLineField(value, 'The message', MAX_LENGTH)
+}
+
+function cleanText(option, raw) {
+  let value = raw
+  if (option.name === USERNAME) {
+    // People paste the address of their profile.
+    const url = value.match(
+      /^(?:https?:\/\/)?(?:www\.)?(?:salesforce\.com\/trailblazer|trailblazer\.me\/id)\/([^/?#]+)/i
+    )
+    if (url) value = url[1]
+  }
+  return TEXT_CHECKS[option.name]?.(value) ?? value
+}
+
+function findChoice(choices, value) {
+  const choice = choices.find(item => item === value)
+  if (choice === undefined)
+    throw new Error(`Use one of: ${choices.join(', ')}.`)
+  return choice
+}
+
+// The value to keep for what was typed or found in a link. Throws, with a
+// message for the user, when the action would refuse it.
+function cleanValue(option, raw) {
+  const value = String(raw).trim()
+  if (value === '') return option.default
+  if (value.length > MAX_LENGTH) {
+    throw new Error(`Use at most ${MAX_LENGTH} characters.`)
+  }
+  // Line breaks, control characters and invisible direction marks.
+  if (/[\p{Cc}\p{Cs}\u2028\u2029\u202a-\u202e\u2066-\u2069]/u.test(value)) {
+    throw new Error('Use a single line of plain text.')
+  }
+  // GitHub would run it: a shared link could leak a secret into a commit.
+  if (value.includes('${{')) {
+    throw new Error('GitHub expressions are not allowed here.')
+  }
+  switch (option.kind) {
+    // The value of the list, never the text of the link.
+    case 'choice':
+      return findChoice(option.choices, value)
+    case 'boolean':
+      return findChoice(['true', 'false'], value)
+    case 'integer':
+      if (/^\d{1,4}$/.test(value) && Number(value) >= option.min) {
+        return String(Number(value))
+      }
+      throw new Error(`Use a whole number, ${option.min} or more.`)
+    case 'color':
+      if (/^#?([\da-f]{6}|[\da-f]{3})$/i.test(value)) {
+        return `#${value.replace('#', '')}`
+      }
+      throw new Error('Use a hexadecimal color, like #c23934.')
+    default:
+      return cleanText(option, value)
+  }
+}
+
+function startValues(options) {
+  return Object.fromEntries(
+    options.map(option => [option.name, START[option.name] ?? option.default])
+  )
+}
+
+// The values of a link. What the action does not know or would refuse is left
+// out, so an old or a hostile link still opens the page.
+function readParams(options, search) {
+  const params = new URLSearchParams(search)
+  const values = startValues(options)
+  let ignored = 0
+  for (const option of options) {
+    if (!params.has(option.name)) continue
+    try {
+      values[option.name] = cleanValue(option, params.get(option.name))
+    } catch {
+      ignored++
+    }
+  }
+  return { values, ignored }
+}
+
+function toParams(options, values) {
+  const start = startValues(options)
+  const params = new URLSearchParams()
+  for (const { name } of options) {
+    if (values[name] !== start[name]) params.set(name, values[name])
+  }
+  return params.toString()
+}
+
+function presetValues(options, preset, values) {
+  const result = { ...values, ...START }
+  for (const { name, choices, default: value } of options) {
+    if (!/^(show-|certification-|card-layout$)/.test(name)) continue
+    const hide =
+      preset.hidden && name.startsWith('show-') && choices?.includes('hidden')
+    result[name] = preset.values[name] ?? (hide ? 'hidden' : value)
+  }
+  return result
+}
+
+// What the real ActionInputs would build: same names, same types.
+function toActionInputs(options, values, baseInputs) {
+  const inputs = { ...baseInputs }
+  for (const { name, property, kind, default: initial } of options) {
+    const value = values[name]
+    if (value === initial) continue
+    if (kind === 'integer') inputs[property] = Number(value)
+    else if (kind === 'boolean') inputs[property] = value === 'true'
+    else inputs[property] = value
+  }
+  return inputs
+}
+
+// Single quotes: YAML then reads everything but a quote as it is.
+const quote = value => `'${value.replaceAll("'", "''")}'`
+
+function stepLines(options, values, version) {
+  const changed = options.filter(
+    ({ name, required, default: initial }) =>
+      required || (values[name] !== initial && !isIgnored(name, values))
+  )
+  return [
+    `- uses: nabondance/trailhead-stats@v${version.split('.')[0]}`,
+    // A later step reads the stats through this id.
+    ...(values['display-type'] === 'output' ? ['  id: trailhead'] : []),
+    '  with:',
+    ...changed.map(({ name }) => {
+      const value =
+        values[name] || (name === USERNAME ? USERNAME_PLACEHOLDER : '')
+      return `    ${name}: ${quote(value)}`
+    })
+  ]
+}
+
+function stepYaml(options, values, version) {
+  return `${stepLines(options, values, version).join('\n')}\n`
+}
+
+// docs/example-workflow.yml, plus the trigger to run it by hand.
+function workflowYaml(options, values, version) {
+  const access = values['display-type'] === 'output' ? 'read' : 'write'
+  return `name: Update Trailhead Stats
+
+on:
+  schedule:
+    - cron: '0 0 * * *' # Runs daily
+  workflow_dispatch: # Lets you run it by hand
+
+jobs:
+  update-stats:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: ${access}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+${stepLines(options, values, version)
+  .map(line => `      ${line}\n`)
+  .join('')}`
+}
+
+// `octocat`, `octocat/site` or a GitHub address. A user alone means the profile
+// repository, named like the user. Null when it is none of these.
+function parseRepository(text) {
+  const [owner, name = owner, ...rest] = text
+    .trim()
+    .replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, '')
+    .replace(/^@/, '')
+    .replace(/\/$/, '')
+    .replace(/\.git$/, '')
+    .split('/')
+  const valid =
+    rest.length === 0 &&
+    /^[a-z\d](?:[a-z\d-]{0,38})$/i.test(owner) &&
+    /^(?!\.{1,2}$)[\w.-]{1,100}$/.test(name)
+  return valid ? `${owner}/${name}` : null
+}
+
+// GitHub opens its editor on a new file, with this name and content.
+function newFileUrl(repository, branch, content) {
+  const path = branch.split('/').map(encodeURIComponent).join('/')
+  const query = new URLSearchParams({ filename: WORKFLOW_FILE, value: content })
+  return `https://github.com/${repository}/new/${path}?${query.toString().replaceAll('+', '%20')}`
+}
+
+export {
+  PRESETS,
+  USERNAME,
+  WORKFLOW_FILE,
+  cleanValue,
+  groupOf,
+  groupOfHeading,
+  groupOptions,
+  isIgnored,
+  newFileUrl,
+  parseRepository,
+  presetValues,
+  readParams,
+  startValues,
+  stepYaml,
+  toActionInputs,
+  toParams,
+  workflowYaml
+}
