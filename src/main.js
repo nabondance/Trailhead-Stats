@@ -76,7 +76,7 @@ async function run() {
       signal => fetchTrailblazerCertifsInfo(username, signal),
       signal => fetchTrailblazerSkillsInfo(username, signal),
       signal => fetchTrailblazerEarnedStampsInfo(username, signal),
-      // Optional: never fails, and does nothing unless it is asked for.
+      // Optional: never fails, and does nothing when it is hidden.
       signal => fetchMvpStatus(inputs, signal)
     ])
     core.debug(`All stats received.`)

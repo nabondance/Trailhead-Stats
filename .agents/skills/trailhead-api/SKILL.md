@@ -60,11 +60,11 @@ Checked live, for use in new features. Each new fetch must go through
 `request()` like the others.
 
 - **Community stats** (`community` endpoint). `isMvp` is already fetched by
-  `src/mvpStatus.js` with `show-mvp`, as optional data: one short attempt
-  through `src/optionalFetch.js`, not `request()`, and a failure shows nothing.
-  The community is read-only since 2026-10-30 and this endpoint may disappear.
-  The variable is `userSlug: ID!`, not `slug`, and the response is under
-  `data.profileData`:
+  `src/mvpStatus.js` with `show-mvp`, on by default, as optional data: one short
+  attempt through `src/optionalFetch.js`, not `request()`, and a failure shows
+  nothing. The community is read-only since 2026-10-30 and this endpoint may
+  disappear. The variable is `userSlug: ID!`, not `slug`, and the response is
+  under `data.profileData`:
 
   ```graphql
   query ($userSlug: ID!) {

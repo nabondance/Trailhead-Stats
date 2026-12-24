@@ -40,7 +40,7 @@ describe('Input Validation Tests', () => {
     inputs.showCounterList = 'badges'
     inputs.cardStyle = 'classic'
     inputs.locale = ''
-    inputs.showMvp = 'hidden'
+    inputs.showMvp = 'visible'
     inputs.showAgentblazer = 'hidden'
     inputs.showNextRank = 'hidden'
     inputs.showSkill = 'visible'
@@ -564,12 +564,12 @@ describe('Input Validation Tests', () => {
     })
   })
 
-  // Tests for the opt-in parts of the header
+  // Tests for the optional parts of the header
   describe.each([
-    ['show-mvp', 'showMvp', 'validateShowMvp'],
+    ['show-mvp', 'showMvp', 'validateShowMvp', 'visible'],
     ['show-agentblazer', 'showAgentblazer', 'validateShowAgentblazer'],
     ['show-next-rank', 'showNextRank', 'validateShowNextRank']
-  ])('%s', (name, field, validate) => {
+  ])('%s', (name, field, validate, byDefault = 'hidden') => {
     it.each(['hidden', 'visible'])('accepts %s', value => {
       inputs[field] = value
 
@@ -586,8 +586,8 @@ describe('Input Validation Tests', () => {
       )
     })
 
-    it('is hidden by default', () => {
-      expect(readActionInputs().get(name).default).toBe('hidden')
+    it(`is ${byDefault} by default`, () => {
+      expect(readActionInputs().get(name).default).toBe(byDefault)
     })
   })
 

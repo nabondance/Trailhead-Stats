@@ -64,8 +64,9 @@ release PR.
   that path: never fall back to partial data. There are two exceptions, both
   optional. An error on the Agentblazer levels alone shows no level. The MVP
   status comes from the Trailblazer Community, read-only since 2026-10-30:
-  `src/optionalFetch.js` makes one short attempt, only when its input is on, and
-  a failure shows nothing.
+  `src/optionalFetch.js` makes one short attempt, unless its input is off, and a
+  failure shows nothing. `show-mvp` is on by default, as the owner decided, so
+  its failures are a line in the log, not a warning for every user.
 - `src/card/` and what it imports must also run in a browser: no Node module and
   no package. `card-browser-safe.test.js` checks it.
 - Changing `action.yml` inputs means updating `actionInputs.js`, the README

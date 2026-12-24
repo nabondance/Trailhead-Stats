@@ -67,6 +67,7 @@ describe('fetchMvpStatus', () => {
 
     expect(await fetchMvpStatus(inputs())).toBe(false)
     expect(core.warning).not.toHaveBeenCalled()
+    expect(core.info).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -77,6 +78,7 @@ describe('fetchMvpStatus', () => {
     ['a null answer', () => json(null), 'no status'],
     ['no profile', () => json({ data: { profileData: null } }), 'no status'],
     ['a status as text', () => status('true'), 'no status'],
+    ['a null status', () => status(null), 'no status'],
     [
       'a network error',
       () => {
@@ -84,14 +86,18 @@ describe('fetchMvpStatus', () => {
       },
       'ENOTFOUND'
     ]
-  ])('is false, with one warning, on %s', async (_label, answer, reason) => {
-    fetch.mockImplementation(async () => answer())
+  ])(
+    'is false, with a line in the log, on %s',
+    async (_label, answer, reason) => {
+      fetch.mockImplementation(async () => answer())
 
-    expect(await fetchMvpStatus(inputs())).toBe(false)
-    expect(fetch).toHaveBeenCalledTimes(1)
-    expect(core.warning).toHaveBeenCalledTimes(1)
-    expect(core.warning).toHaveBeenCalledWith(expect.stringContaining(reason))
-  })
+      expect(await fetchMvpStatus(inputs())).toBe(false)
+      expect(fetch).toHaveBeenCalledTimes(1)
+      expect(core.warning).not.toHaveBeenCalled()
+      expect(core.info).toHaveBeenCalledTimes(1)
+      expect(core.info).toHaveBeenCalledWith(expect.stringContaining(reason))
+    }
+  )
 
   it('gives up on a service that does not answer', async () => {
     optionalConfig.timeoutMs = 20
@@ -103,7 +109,7 @@ describe('fetchMvpStatus', () => {
     )
 
     expect(await fetchMvpStatus(inputs())).toBe(false)
-    expect(core.warning).toHaveBeenCalledWith(
+    expect(core.info).toHaveBeenCalledWith(
       'The MVP status could not be read, it is not shown: no answer within 20 ms'
     )
   })

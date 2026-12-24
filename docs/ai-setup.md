@@ -66,7 +66,7 @@ input to get its default.
 | `commit-message`                 | no       | `Update Trailhead Stats in {file}`  | one line, at most 256 characters                                        | `{file}` is the display file path.  |
 | `token`                          | no       |                                     | secret                                                                  | Token used to push.                 |
 | `branch`                         | no       |                                     | name of an existing branch                                              | Commit there instead.               |
-| `show-mvp`                       | no       | `hidden`                            | `hidden`, `visible`                                                     | Salesforce MVP label.               |
+| `show-mvp`                       | no       | `visible`                           | `hidden`, `visible`                                                     | Salesforce MVP label.               |
 | `show-agentblazer`               | no       | `hidden`                            | `hidden`, `visible`                                                     | Current Agentblazer level.          |
 | `show-next-rank`                 | no       | `hidden`                            | `hidden`, `visible`                                                     | Progress to the next rank.          |
 | `show-skill`                     | no       | `visible`                           | `hidden`, `visible`                                                     | Skill bars.                         |
@@ -154,9 +154,9 @@ Card elements:
 - `show-X` and `show-X-latest` are independent. `show-badge` is `hidden` by
   default but the "Last Badge" line still shows. To remove badges entirely, set
   both to `hidden`.
-- `show-mvp` shows nothing for a user who is not a Salesforce MVP, or when the
-  Trailblazer Community does not answer: the run still succeeds, with a warning
-  in the log. It is not in the `stats` output.
+- `show-mvp` is `visible` by default. It shows nothing for a user who is not a
+  Salesforce MVP, or when the Trailblazer Community does not answer: the run
+  still succeeds, with a line in the log. It is not in the `stats` output.
 - `show-agentblazer` shows nothing if no level is earned in the current edition,
   and `show-next-rank` shows nothing at the top rank (All Star Ranger).
 - `show-certification-maintenance: visible` only works with

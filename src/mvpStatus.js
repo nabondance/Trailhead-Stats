@@ -1,5 +1,6 @@
 // The Salesforce MVP status, from the Trailblazer Community. The community is
 // read-only since 2026-10-30 and its API may disappear, so this is optional.
+import * as core from '@actions/core'
 import { fetchOptional, readJson } from './optionalFetch.js'
 import { GET_MVP_STATUS } from './queries.js'
 
@@ -41,14 +42,15 @@ function showsMvp({ showMvp, displayType, cardLayout }) {
   )
 }
 
-// True only for a confirmed MVP: false when it is not asked for or cannot be
-// read.
+// True only for a confirmed MVP: false when it is hidden or cannot be read. It is
+// on by default, so a failure is no warning: most users are not MVPs.
 async function fetchMvpStatus(inputs, signal) {
   if (!showsMvp(inputs)) return false
   const isMvp = await fetchOptional(
     'The MVP status',
     abort => readMvpStatus(inputs.trailheadUsername, abort),
-    signal
+    signal,
+    core.info
   )
   return isMvp === true
 }

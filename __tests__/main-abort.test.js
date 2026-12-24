@@ -85,9 +85,9 @@ it('cancels the other fetches on the first failure and reports it', async () => 
   )
   // The request in flight was cancelled.
   expect(global.fetch.mock.calls[0][1].signal.aborted).toBe(true)
-  // One request per fetch, and only the five warnings logged before the
+  // One request per fetch, the MVP status included, and only the five warnings logged before the
   // failure: no retry after the abort.
-  expect(global.fetch).toHaveBeenCalledTimes(7)
+  expect(global.fetch).toHaveBeenCalledTimes(8)
   expect(core.warning).toHaveBeenCalledTimes(5)
   expect(updateFile.updateStatsOnFile).not.toHaveBeenCalled()
   expect(updateFile.pushUpdatedFile).not.toHaveBeenCalled()

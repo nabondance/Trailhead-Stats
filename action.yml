@@ -99,9 +99,10 @@ inputs:
     required: false
     default: ''
   show-mvp:
-    description: 'Show the Salesforce MVP status: hidden|visible'
+    description:
+      'Show the Salesforce MVP status, nothing if not an MVP: hidden|visible'
     required: false
-    default: 'hidden'
+    default: 'visible'
   show-agentblazer:
     description:
       'Show the Agentblazer level of the current edition: hidden|visible'

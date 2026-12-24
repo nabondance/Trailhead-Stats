@@ -298,7 +298,7 @@ Theses inputs allows you to select what is displayed and how.
 
 | Input Name                       | Description                                           | Options                                       | Default   |
 | -------------------------------- | ----------------------------------------------------- | --------------------------------------------- | --------- |
-| `show-mvp`                       | Display or hide the Salesforce MVP status.            | `hidden`, `visible`                           | `hidden`  |
+| `show-mvp`                       | Display or hide the Salesforce MVP status.            | `hidden`, `visible`                           | `visible` |
 | `show-agentblazer`               | Display or hide the Agentblazer level.                | `hidden`, `visible`                           | `hidden`  |
 | `show-next-rank`                 | Display or hide the next rank progress.               | `hidden`, `visible`                           | `hidden`  |
 | `show-skill`                     | Display or hide the skill bar.                        | `hidden`, `visible`                           | `visible` |
@@ -332,9 +332,9 @@ Theses inputs allows you to select what is displayed and how.
 `text` display:
 
 - `show-mvp` shows an `MVP` label next to your rank if you are a Salesforce MVP,
-  and nothing if you are not. The status comes from the Trailblazer Community,
-  which is read-only since October 30, 2026: if it stops answering, nothing is
-  shown and the rest is updated as usual.
+  and nothing if you are not, so it is on by default. The status comes from the
+  Trailblazer Community, which is read-only since October 30, 2026: if it stops
+  answering, nothing is shown and the rest is updated as usual.
 - `show-agentblazer` shows the highest Agentblazer level earned in the current
   edition, with its medal on the card. Nothing is shown if none is earned yet.
 - `show-next-rank` shows the points and badges still needed for the next rank,
