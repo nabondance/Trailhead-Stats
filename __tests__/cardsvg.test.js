@@ -1,0 +1,233 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as core from '@actions/core'
+import { cardSvg, collectImages, svgHtml } from '../src/cardSvg.js'
+
+vi.mock('@actions/core')
+
+const PNG = 'https://res.cloudinary.com/a.png'
+const SVG = 'https://res.cloudinary.com/b.svg'
+
+function response(url, { type = 'image/png', body = 'png', ...options } = {}) {
+  const request = {
+    url: () => url,
+    resourceType: () => options.resourceType ?? 'image',
+    redirectChain: () => (options.from ? [{ url: () => options.from }] : [])
+  }
+  return {
+    request: () => request,
+    ok: () => options.ok ?? true,
+    headers: () => (type ? { 'content-type': type } : {}),
+    buffer: options.buffer ?? (async () => Buffer.from(body))
+  }
+}
+
+async function collect(...responses) {
+  const on = vi.fn()
+  const images = collectImages({ on })
+  const [event, listener] = on.mock.calls[0]
+  expect(event).toBe('response')
+  responses.forEach(listener)
+  return images()
+}
+
+const icon = (src, options) => ({
+  src,
+  width: 100,
+  height: 100,
+  naturalWidth: 400,
+  naturalHeight: 400,
+  cover: false,
+  ...options
+})
+
+const image = (text, type = 'image/png') => ({
+  type,
+  base64: Buffer.from(text).toString('base64')
+})
+
+// A browser whose card page and encoder page answer like the real ones. Gives
+// what was asked to them.
+function fakeBrowser(
+  icons,
+  { webp = () => 'V0VCUA==', markup, readable } = {}
+) {
+  const asked = { batches: [], uris: undefined }
+  const encoder = {
+    evaluate: vi.fn(async (task, argument) => {
+      if (task.name === 'isReadableSvg') {
+        asked.checked = argument
+        return readable ?? true
+      }
+      asked.batches.push(argument)
+      return argument.map(webp)
+    }),
+    close: vi.fn()
+  }
+  const card = {
+    $$eval: vi.fn(async () => icons),
+    evaluate: vi.fn(async (_task, uris) => {
+      asked.uris = uris
+      return markup ?? '<svg/>'
+    })
+  }
+  return { browser: { newPage: async () => encoder }, card, encoder, asked }
+}
+
+describe('svgHtml', () => {
+  it('lays the card out as the SVG does', () => {
+    const html = svgHtml('<html><head></head><body>$& </head></body></html>')
+    expect(html).toMatch(/^<!DOCTYPE html><html><head><style>/)
+    expect(html).toContain('</style></head><body>$& </head></body></html>')
+  })
+})
+
+describe('collectImages', () => {
+  it('keeps the images under the address the card gives', async () => {
+    const images = await collect(
+      response(PNG, { type: 'image/png; charset=binary' }),
+      response('https://res.cloudinary.com/final.png', {
+        from: 'https://a.salesforce.com/first.png#top',
+        type: undefined
+      })
+    )
+    expect([...images]).toEqual([
+      [PNG, image('png')],
+      ['https://a.salesforce.com/first.png', image('png')]
+    ])
+  })
+
+  it('leaves out what is not a loaded image', async () => {
+    const images = await collect(
+      response(PNG, { ok: false }),
+      response(SVG, { resourceType: 'font' }),
+      response('data:image/png;base64,AAAA'),
+      response('https://res.cloudinary.com/gone.png', {
+        buffer: async () => {
+          throw new Error('page closed')
+        }
+      })
+    )
+    expect(images.size).toBe(0)
+    expect(core.debug).toHaveBeenCalledWith('Card image: page closed')
+  })
+})
+
+describe('cardSvg', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it.each([
+    ['twice the size it is shown at', {}, [200, 200]],
+    [
+      'its own size when it is small',
+      { naturalWidth: 50, naturalHeight: 150 },
+      [50, 150]
+    ],
+    [
+      'the size that fits',
+      { naturalWidth: 800, naturalHeight: 400 },
+      [200, 100]
+    ],
+    [
+      'the size that covers',
+      { naturalWidth: 800, naturalHeight: 400, cover: true },
+      [400, 200]
+    ],
+    ['one pixel at least', { naturalWidth: 9000, naturalHeight: 4 }, [200, 1]]
+  ])('encodes an icon at %s', async (_label, options, [width, height]) => {
+    const { browser, card, asked } = fakeBrowser([icon(PNG, options)])
+    await cardSvg(browser, card, new Map([[PNG, image('long original')]]))
+    expect(asked.batches).toEqual([
+      [{ base64: image('long original').base64, width, height }]
+    ])
+    expect(asked.uris).toEqual({ [PNG]: 'data:image/webp;base64,V0VCUA==' })
+  })
+
+  it('embeds an icon once, at its largest size', async () => {
+    const { browser, card, asked } = fakeBrowser([
+      icon(PNG, { width: 64, height: 64 }),
+      icon(PNG),
+      icon(PNG, { width: 20, height: 20 })
+    ])
+    await cardSvg(browser, card, new Map([[PNG, image('long original')]]))
+    expect(asked.batches.flat()).toHaveLength(1)
+    expect(asked.batches[0][0].width).toBe(200)
+  })
+
+  it('keeps an image that is lighter, embedded or an SVG', async () => {
+    const embedded = 'data:image/svg+xml,%3Csvg/%3E'
+    const { browser, card, asked } = fakeBrowser(
+      [icon(`${PNG}#top`), icon(SVG), icon(embedded)],
+      { webp: () => 'x'.repeat(100) }
+    )
+    const images = new Map([
+      [PNG, image('png')],
+      [SVG, image('<svg/>', 'image/svg+xml')]
+    ])
+    await cardSvg(browser, card, images)
+    expect(asked.batches.flat()).toHaveLength(1)
+    expect(asked.uris).toEqual({
+      [`${PNG}#top`]: `data:image/png;base64,${image('png').base64}`,
+      [SVG]: `data:image/svg+xml;base64,${image('<svg/>').base64}`,
+      [embedded]: embedded
+    })
+  })
+
+  it('never writes a type that is not an image', async () => {
+    const { browser, card, asked } = fakeBrowser([icon(PNG), icon(SVG)], {
+      webp: ({ base64 }) => (base64 === image('ok').base64 ? 'V0VCUA==' : null)
+    })
+    const images = new Map([
+      [PNG, image('ok', 'text/html"><script>')],
+      [SVG, image('broken', 'text/html')]
+    ])
+    await cardSvg(browser, card, images)
+    expect(asked.uris[PNG]).toBe('data:image/webp;base64,V0VCUA==')
+    expect(asked.uris[SVG]).toBeUndefined()
+    expect(core.warning).toHaveBeenCalledWith('Card icons that did not load: 1')
+  })
+
+  it('says how many icons did not load, once each', async () => {
+    const notLoaded = icon(PNG, { naturalWidth: 0, naturalHeight: 0 })
+    const { browser, card, asked } = fakeBrowser([
+      notLoaded,
+      notLoaded,
+      icon(SVG),
+      icon('')
+    ])
+    await cardSvg(browser, card, new Map())
+    expect(asked.uris).toEqual({})
+    expect(core.warning).toHaveBeenCalledExactlyOnceWith(
+      'Card icons that did not load: 2'
+    )
+  })
+
+  it('sends hundreds of icons in batches', async () => {
+    const sources = Array.from({ length: 120 }, (_, i) => `${PNG}?${i}`)
+    const { browser, card, asked } = fakeBrowser(
+      sources.map(source => icon(source))
+    )
+    const images = new Map(sources.map(source => [source, image('original')]))
+    await cardSvg(browser, card, images)
+    expect(asked.batches.map(batch => batch.length)).toEqual([50, 50, 20])
+    expect(Object.keys(asked.uris)).toEqual(sources)
+    expect(core.warning).not.toHaveBeenCalled()
+  })
+
+  it('removes the characters that XML does not allow', async () => {
+    const { browser, card, encoder, asked } = fakeBrowser([], {
+      markup: '<svg>a\u0000\u0008b\ud800\uffff\tc\n</svg>'
+    })
+    const svg = await cardSvg(browser, card, new Map())
+    expect(svg).toBe('<svg>ab\ufffd\tc\n</svg>')
+    expect(asked.checked).toBe(svg)
+    expect(encoder.close).toHaveBeenCalledTimes(1)
+  })
+
+  it('throws when the SVG cannot be shown, and closes its page', async () => {
+    const { browser, card, encoder } = fakeBrowser([], { readable: false })
+    await expect(cardSvg(browser, card, new Map())).rejects.toThrow(
+      'The SVG card is not a readable image'
+    )
+    expect(encoder.close).toHaveBeenCalledTimes(1)
+  })
+})

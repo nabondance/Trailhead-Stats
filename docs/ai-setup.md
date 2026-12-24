@@ -57,7 +57,8 @@ input to get its default.
 | `dark-style`                     | no       | `dimmed`                            | `dimmed`, `dark`, `high-contrast`                                       | Colors of the dark card.            |
 | `card-background`                | no       | `theme`                             | `theme`, `transparent`, `topographic`, `mountains`, `night-sky`         | Background of both cards.           |
 | `card-glow`                      | no       | `hidden`                            | `hidden`, `visible`                                                     | Light behind the icons.             |
-| `card-resolution`                | no       | `standard`                          | `standard`, `high`, `xhigh`                                             | Pixel density of both cards.        |
+| `card-format`                    | no       | `png`                               | `png`, `svg`                                                            | File format of both cards.          |
+| `card-resolution`                | no       | `standard`                          | `standard`, `high`, `xhigh`                                             | Pixel density of both PNG cards.    |
 | `card-layout`                    | no       | `full`                              | `full`, `compact`                                                       | Layout of both cards.               |
 | `card-style`                     | no       | `classic`                           | `classic`, `modern`                                                     | Style of both cards.                |
 | `show-counter`                   | no       | `hidden`                            | `hidden`, `pill`, `stat`, `label`                                       | Style of the header counters.       |
@@ -102,12 +103,13 @@ input to get its default.
 `display-type`:
 
 - `text`: writes a list of stats in `display-file`. `card-path`, `dark-style`,
-  `card-background`, `card-glow`, `card-resolution`, `card-layout`, `card-style`
-  and every `show-*` input have no effect, except `show-mvp`,
-  `show-agentblazer`, `show-sfdx-hardis` and `show-next-rank`, which each add a
-  line.
-- `card`: writes `TScard-light.png` and `TScard-dark.png` in `card-path`, and
-  links them from `display-file`, with paths relative to that file.
+  `card-background`, `card-glow`, `card-format`, `card-resolution`,
+  `card-layout`, `card-style` and every `show-*` input have no effect, except
+  `show-mvp`, `show-agentblazer`, `show-sfdx-hardis` and `show-next-rank`, which
+  each add a line.
+- `card`: writes `TScard-light.png` and `TScard-dark.png` (`.svg` with
+  `card-format: svg`) in `card-path`, and links them from `display-file`, with
+  paths relative to that file.
 - `output`: only sets the `stats` output. No file is written, nothing is
   committed. `display-file`, `file-format`, `card-path`, `commit`,
   `commit-message`, `token` and `branch` have no effect.
@@ -181,18 +183,23 @@ Card elements:
   badges, points, trails, top 3 skills and certification icons. Only these
   inputs still change it: `locale`, `card-style`, `show-counter`,
   `show-counter-list`, `dark-style`, `card-background`, `card-glow`,
-  `card-resolution`, `show-skill` and `show-certification` (`hidden` removes the
-  block, any other value shows it), `show-skill-theme`, the custom colors,
-  `certification-expired`, `certification-retired`, `certification-sort` and
-  `show-certification-limit`. Every other `show-*` input is ignored,
-  `show-skill-number` included. Without a limit, it draws up to 12
-  certifications, or the first 11 and a "+X" tile.
-- `card-resolution` draws both cards with 2 (`high`) or 3 (`xhigh`) times more
-  pixels in each direction, for high density screens. The displayed size stays
-  the same, but the images, committed each time the card changes, get about 2.5
-  or 5 times heavier. Suggest `high` when the card looks blurry, and `xhigh`
-  only on request. A card above 6000 px (`high`) or 4000 px (`xhigh`) of height
-  gets a lower resolution, with a warning in the log.
+  `card-format`, `card-resolution`, `show-skill` and `show-certification`
+  (`hidden` removes the block, any other value shows it), `show-skill-theme`,
+  the custom colors, `certification-expired`, `certification-retired`,
+  `certification-sort` and `show-certification-limit`. Every other `show-*`
+  input is ignored, `show-skill-number` included. Without a limit, it draws up
+  to 12 certifications, or the first 11 and a "+X" tile.
+- `card-format: svg` writes both cards as SVG images, sharp at every size and
+  much lighter than a PNG with `card-resolution: xhigh`. `card-resolution` then
+  has no effect. The old PNG cards stay in the repository: suggest deleting
+  them. Suggest `card-style: modern` with it, because only that style embeds its
+  font.
+- `card-resolution` draws both PNG cards with 2 (`high`) or 3 (`xhigh`) times
+  more pixels in each direction, for high density screens. The displayed size
+  stays the same, but the images, committed each time the card changes, get
+  about 2.5 or 5 times heavier. Suggest `high` when the card looks blurry, and
+  `xhigh` only on request. A card above 6000 px (`high`) or 4000 px (`xhigh`) of
+  height gets a lower resolution, with a warning in the log.
 - `card-style: modern` changes the look of both cards, with an embedded font. On
   the full card, "Latest Achievements" becomes a grid with icons, and with dates
   for certifications and stamps. Section titles lose their colon, and `detail`
@@ -405,6 +412,7 @@ jobs:
 | To commit themselves or upload an artifact | `commit: false`                                                                            |
 | Their commit convention                    | `commit-message`                                                                           |
 | A newer look, with icons and dates         | `card-style: modern`                                                                       |
+| A sharp card that stays light              | `card-format: svg`                                                                         |
 | A compact card                             | `show-*` and `show-*-latest` set to `hidden`                                               |
 | More or fewer skills                       | `show-skill-number`                                                                        |
 
@@ -446,6 +454,6 @@ jobs:
 1. The run is green.
 1. A commit by `Trailhead-Stats` appears on the target branch.
 1. The display file shows the stats between the markers. For a card,
-   `TScard-light.png` and `TScard-dark.png` are in `card-path`.
+   `TScard-light.png` and `TScard-dark.png` (or `.svg`) are in `card-path`.
 
 With `display-type: output`, there is no commit: check the later step's log.

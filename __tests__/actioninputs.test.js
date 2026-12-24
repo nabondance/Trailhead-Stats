@@ -34,6 +34,7 @@ describe('Input Validation Tests', () => {
     inputs.darkStyle = 'dimmed'
     inputs.cardBackground = 'theme'
     inputs.cardGlow = 'hidden'
+    inputs.cardFormat = 'png'
     inputs.cardResolution = 'standard'
     inputs.cardLayout = 'full'
     inputs.showCounter = 'hidden'
@@ -678,6 +679,7 @@ describe('Input Validation Tests', () => {
       ['default', 'newest', 'oldest']
     ],
     ['card-glow', 'cardGlow', ['hidden', 'visible']],
+    ['card-format', 'cardFormat', ['png', 'svg']],
     ['card-resolution', 'cardResolution', ['standard', 'high', 'xhigh']],
     ['show-counter', 'showCounter', ['hidden', 'pill', 'stat', 'label']],
     ['card-style', 'cardStyle', ['classic', 'modern']],

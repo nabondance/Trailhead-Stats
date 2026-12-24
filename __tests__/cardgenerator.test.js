@@ -1,3 +1,6 @@
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   generateCard,
@@ -283,6 +286,59 @@ describe('cardGenerator Tests', () => {
       }
       fill(style, css)
       expect(style.textContent).toBe(css)
+    })
+
+    it('writes an SVG card, without a screenshot or a resolution', async () => {
+      const cardPath = fs.mkdtempSync(path.join(os.tmpdir(), 'th-svg-'))
+      const setViewport = vi.fn()
+      const setContent = vi.fn()
+      const screenshot = vi.fn()
+      const page = {
+        setJavaScriptEnabled: vi.fn(),
+        setRequestInterception: vi.fn(),
+        on: vi.fn(),
+        setViewport,
+        setContent,
+        $: vi.fn().mockResolvedValue({
+          $$eval: vi.fn().mockResolvedValue([]),
+          evaluate: vi.fn().mockResolvedValue('<svg/>'),
+          screenshot
+        })
+      }
+      const encoder = {
+        evaluate: vi.fn().mockResolvedValue(true),
+        close: vi.fn()
+      }
+      const close = vi.fn()
+      puppeteer.launch.mockResolvedValueOnce({
+        newPage: vi
+          .fn()
+          .mockResolvedValueOnce(page)
+          .mockResolvedValueOnce(encoder),
+        close
+      })
+
+      try {
+        const file = await generateCard(
+          mockData,
+          {
+            ...mockInputs,
+            cardPath,
+            cardFormat: 'svg',
+            cardResolution: 'xhigh'
+          },
+          'dark'
+        )
+        expect(file).toBe(path.join(cardPath, 'TScard-dark.svg'))
+        expect(fs.readFileSync(file, 'utf8')).toBe('<svg/>')
+      } finally {
+        fs.rmSync(cardPath, { recursive: true, force: true })
+      }
+      expect(setContent.mock.calls[0][0]).toMatch(/^<!DOCTYPE html>/)
+      expect(page.setJavaScriptEnabled).toHaveBeenCalledWith(false)
+      expect(setViewport).toHaveBeenCalledTimes(1)
+      expect(screenshot).not.toHaveBeenCalled()
+      expect(close).toHaveBeenCalledTimes(1)
     })
 
     describe('card-resolution', () => {
@@ -710,6 +766,7 @@ describe('cardGenerator Tests', () => {
         'dark-style': 'dimmed',
         'card-background': 'theme',
         'card-glow': 'hidden',
+        'card-format': 'png',
         'card-resolution': 'standard',
         'card-layout': 'full',
         'show-counter': 'hidden',

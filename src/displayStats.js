@@ -381,7 +381,7 @@ async function displayStatsCard(inputs, dataToFormat) {
     const cardLinks = {}
     const targets = {}
     for (const theme of CARD_THEMES) {
-      const file = cardFilePath(inputs.cardPath, theme)
+      const file = cardFilePath(inputs.cardPath, theme, inputs.cardFormat)
       targets[theme] = cardTarget(inputs, file)
       cardLinks[theme] = cardLink(inputs, file, targets[theme])
     }
@@ -391,8 +391,11 @@ async function displayStatsCard(inputs, dataToFormat) {
     const fullPathDark = cardLinks.dark
 
     // Above `standard`, the PNG has more pixels than the card is wide. Markdown
-    // has no width, so its images are then HTML tags, which GitHub accepts.
-    const isStandard = (inputs.cardResolution ?? 'standard') === 'standard'
+    // has no width, so its images are then HTML tags, which GitHub accepts. An
+    // SVG is always as wide as the card.
+    const isStandard =
+      inputs.cardFormat === 'svg' ||
+      (inputs.cardResolution ?? 'standard') === 'standard'
     const width = isStandard ? '' : ' width="840"'
 
     // Construct the image display depending on the file format
