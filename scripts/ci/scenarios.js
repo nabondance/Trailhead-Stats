@@ -249,6 +249,39 @@ const SCENARIOS = [
     }
   },
   {
+    id: 'locale-de',
+    title: 'German numbers and dates',
+    profile: 'certifications',
+    theme: 'light',
+    inputs: { locale: 'de', 'show-certification-maintenance': 'visible' }
+  },
+  {
+    id: 'locale-compact',
+    title: 'Compact layout, US numbers',
+    profile: 'busy',
+    theme: 'light',
+    inputs: { locale: 'en-US', 'card-layout': 'compact' }
+  },
+  {
+    id: 'glow-light',
+    title: 'Icon glow, light',
+    profile: 'climbing',
+    theme: 'light',
+    inputs: { 'card-glow': 'visible', 'show-agentblazer': 'visible' }
+  },
+  {
+    id: 'glow-compact',
+    title: 'Icon glow, compact layout, dark',
+    profile: 'certifications',
+    theme: 'dark',
+    inputs: {
+      'card-glow': 'visible',
+      'card-layout': 'compact',
+      'certification-expired': 'dimmed',
+      'certification-retired': 'dimmed'
+    }
+  },
+  {
     id: 'resolution-high',
     title: 'Double resolution, compact layout, dark',
     profile: 'certifications',

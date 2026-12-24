@@ -116,10 +116,12 @@ daily. It is also available as a file to copy:
 | `trailhead-username` | Required   | The username on Trailhead.                                                                                              |                                    |
 | `display-file`       | Config     | The file to update for displaying the Trailhead stats.                                                                  | `README.md`                        |
 | `file-format`        | Config     | Format of the file. Options: `md`, `html`.                                                                              | `md`                               |
+| `locale`             | Preference | Format of numbers and dates, such as `en-US`, `de` or `pt-BR`. See Locale.                                              |                                    |
 | `card-path`          | Config     | Folder path to save the card                                                                                            | `images`                           |
 | `display-type`       | Preference | The type of display output. Options: `text`, `card`, `output`.                                                          | `text`                             |
 | `dark-style`         | Preference | The kind of dark theme. Options: `dimmed`, `dark`, `high-contrast`                                                      | `dimmed`                           |
 | `card-background`    | Preference | The background of both cards. Options: `theme`, `transparent`, `topographic`, `mountains`, `night-sky`. See Card theme. | `theme`                            |
+| `card-glow`          | Preference | A soft light behind the icons of both cards. Options: `hidden`, `visible`. See Card theme.                              | `hidden`                           |
 | `card-resolution`    | Preference | Pixel density of both cards. Options: `standard`, `high`, `xhigh`. See Card resolution.                                 | `standard`                         |
 | `card-layout`        | Preference | The layout of both cards. Options: `full`, `compact`. See Compact layout.                                               | `full`                             |
 | `show-*`             | Preference | On a card, customize the element. See Card Display customization.                                                       |                                    |
@@ -127,6 +129,23 @@ daily. It is also available as a file to copy:
 | `token`              | Config     | Token used to push. Empty uses the `actions/checkout` credentials; set a PAT for a protected branch.                    |                                    |
 | `commit-message`     | Config     | Message of the commit. `{file}` is replaced with the display file path. See Commit message.                             | `Update Trailhead Stats in {file}` |
 | `branch`             | Config     | Existing branch to commit to, instead of the checked out one. See Writing to another branch.                            |                                    |
+
+### Locale
+
+`locale` sets the format of numbers and dates with a
+[BCP 47](https://www.rfc-editor.org/info/bcp47) tag such as `en-US`, `de` or
+`pt-BR`. It applies to both card layouts and to the text display. The labels
+stay in English, and the `stats` output does not change.
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  locale: 'de'
+```
+
+Left empty, numbers use the French format (`12 345`), dates use the US format
+(`March 3, 2027`), and the counts and points of the text display are written
+without separators (`12345`).
 
 ### Commit message
 
@@ -393,7 +412,8 @@ These inputs still change the compact card:
 
 | Input Name                                                             | Effect on the compact card                        |
 | ---------------------------------------------------------------------- | ------------------------------------------------- |
-| `dark-style`, `card-background`, `card-resolution`                     | Same as on the full card.                         |
+| `dark-style`, `card-background`, `card-glow`, `card-resolution`        | Same as on the full card.                         |
+| `locale`                                                               | Same as on the full card.                         |
 | `show-skill`                                                           | `hidden` removes the skills.                      |
 | `show-skill-theme`, `show-skill-custom-color-*`                        | Same as on the full card.                         |
 | `show-certification`                                                   | `hidden` removes the certifications.              |
@@ -461,6 +481,22 @@ through:
 - Keep the two images that the action writes, one per GitHub theme: a
   transparent light card is not readable on a dark page, and the other way
   around.
+
+#### Icon glow
+
+Set `card-glow: visible` to put a soft light behind the icons of both cards:
+rank logo, Agentblazer medal, certifications, badges, superbadges and stamps. It
+has the color of your Trailhead rank.
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  display-type: 'card'
+  card-glow: 'visible'
+```
+
+- With the `icon` and `table` displays, each list glows as one group.
+- With the `detail` display, a `dimmed` logo can lose its glow.
 
 #### Generative Backgrounds
 

@@ -6,7 +6,8 @@ function superBadgesSection(data, inputs) {
     data.superBadgeDetails,
     'Superbadge',
     inputs.showSuperBadgeLimit,
-    'superbadge'
+    'superbadge',
+    inputs
   )
 }
 

@@ -5,6 +5,7 @@ import {
   validateSecretStringField,
   validateIntegerField,
   validateOptionalPositiveIntegerField,
+  validateOptionalLocaleField,
   validateStringInListField,
   validateHexadecimalField,
   validateBranchNameField,
@@ -64,6 +65,7 @@ class ActionInputs {
     this.displayFile = core.getInput('display-file', { required: false })
     this.displayType = core.getInput('display-type', { required: false })
     this.fileFormat = core.getInput('file-format', { required: false })
+    this.locale = core.getInput('locale', { required: false })
     this.cardPath = core.getInput('card-path', { required: false })
     this.showSkillNumber = core.getInput('show-skill-number', {
       required: false
@@ -96,6 +98,7 @@ class ActionInputs {
     this.branch = core.getInput('branch', { required: false })
     this.darkStyle = core.getInput('dark-style', { required: false })
     this.cardBackground = core.getInput('card-background', { required: false })
+    this.cardGlow = core.getInput('card-glow', { required: false })
     this.cardResolution = core.getInput('card-resolution', { required: false })
     this.cardLayout = core.getInput('card-layout', { required: false })
     this.showAgentblazer = core.getInput('show-agentblazer', {
@@ -167,6 +170,7 @@ class ActionInputs {
       this.validateDisplayFile()
       this.validateDisplayType()
       this.validateFileFormat()
+      this.validateLocale()
       this.validateCardPath()
       this.validateShowSkillNumber()
       this.validateShowSkillTheme()
@@ -178,6 +182,7 @@ class ActionInputs {
       this.validateBranch()
       this.validateDarkStyle()
       this.validateCardBackground()
+      this.validateCardGlow()
       this.validateCardResolution()
       this.validateCardLayout()
       this.validateShowAgentblazer()
@@ -258,6 +263,10 @@ class ActionInputs {
     }
   }
 
+  validateLocale() {
+    this.locale = validateOptionalLocaleField(this.locale, 'locale')
+  }
+
   validateCardPath() {
     validateRequiredField(this.cardPath, 'card-path')
     validateStringField(this.cardPath, 'card-path')
@@ -333,6 +342,11 @@ class ActionInputs {
       'card-background',
       validCardBackground
     )
+  }
+
+  validateCardGlow() {
+    validateStringField(this.cardGlow, 'card-glow')
+    validateStringInListField(this.cardGlow, 'card-glow', validHiddenVisible)
   }
 
   validateCardResolution() {

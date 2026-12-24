@@ -709,6 +709,7 @@ describe('cardGenerator Tests', () => {
         'commit-message': 'Update Trailhead Stats in {file}',
         'dark-style': 'dimmed',
         'card-background': 'theme',
+        'card-glow': 'hidden',
         'card-resolution': 'standard',
         'card-layout': 'full',
         'show-agentblazer': 'hidden',

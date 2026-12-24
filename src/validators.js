@@ -40,6 +40,26 @@ function validateOptionalPositiveIntegerField(field, fieldName) {
   return Number(value)
 }
 
+// Returns the canonical BCP 47 tag, or '' when empty.
+function validateOptionalLocaleField(field, fieldName) {
+  const value = String(field ?? '').trim()
+  if (value === '') return ''
+  let locale
+  try {
+    ;[locale] = Intl.getCanonicalLocales(value)
+  } catch {
+    // Not a well-formed tag, such as en_US: reported below.
+  }
+  // A well-formed tag can still name no language, and Intl would then use the
+  // locale of the runner.
+  if (!locale || Intl.NumberFormat.supportedLocalesOf(locale).length === 0) {
+    throw new Error(
+      `${fieldName} must be a known locale such as en-US, de or pt-BR, or empty, got: ${JSON.stringify(value)}`
+    )
+  }
+  return locale
+}
+
 function validateStringInListField(field, fieldName, validValues) {
   if (!validValues.includes(field)) {
     throw new Error(
@@ -126,6 +146,7 @@ export {
   validateSecretStringField,
   validateIntegerField,
   validateOptionalPositiveIntegerField,
+  validateOptionalLocaleField,
   validateStringInListField,
   validateHexadecimalField,
   validateBranchNameField

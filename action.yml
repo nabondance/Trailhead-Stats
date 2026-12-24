@@ -19,6 +19,12 @@ inputs:
     description: 'Format of the file: md|html'
     required: false
     default: md
+  locale:
+    description:
+      'Format of the numbers and dates, as a BCP 47 tag such as en-US, de or
+      pt-BR. Empty keeps the default formats'
+    required: false
+    default: ''
   display-file:
     description: File to update to display
     required: false
@@ -37,6 +43,10 @@ inputs:
       theme|transparent|topographic|mountains|night-sky'
     required: false
     default: 'theme'
+  card-glow:
+    description: 'Light behind the icons of both cards: hidden|visible'
+    required: false
+    default: 'hidden'
   card-resolution:
     description: 'Pixel density of both cards: standard|high|xhigh'
     required: false
