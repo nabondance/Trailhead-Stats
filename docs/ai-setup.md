@@ -394,6 +394,7 @@ jobs:
 | Only the data                              | `display-type: output`                                                                     |
 | To commit themselves or upload an artifact | `commit: false`                                                                            |
 | Their commit convention                    | `commit-message`                                                                           |
+| A newer look, with icons and dates         | `card-style: modern`                                                                       |
 | A compact card                             | `show-*` and `show-*-latest` set to `hidden`                                               |
 | More or fewer skills                       | `show-skill-number`                                                                        |
 
