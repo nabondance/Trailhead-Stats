@@ -272,6 +272,53 @@ function displayStatsText(inputs, data) {
   return content
 }
 
+// The profile a click on the card opens, or undefined without a link.
+function profileUrl({ cardLink, trailheadUsername }) {
+  if (cardLink === 'none') return undefined
+  return `https://www.salesforce.com/trailblazer/${encodeURIComponent(trailheadUsername)}`
+}
+
+// Above `standard`, the PNG has more pixels than the card is wide, so its width
+// has to be set. An SVG is always as wide as the card.
+function needsWidth({ cardFormat, cardResolution = 'standard' }) {
+  return cardFormat !== 'svg' && cardResolution !== 'standard'
+}
+
+const CARD_MARKUP = {
+  // GitHub hides the image of the other theme by the end of the address of the
+  // link around it, not of the image. It adds that link to an image without one.
+  // So each image has its own link, with the same end, and no empty link stays.
+  md: (inputs, files) => {
+    const url = profileUrl(inputs)
+    const images = CARD_THEMES.map(theme => {
+      const alt = `Trailhead-Stats-${theme === 'light' ? 'Light' : 'Dark'}`
+      const only = `#gh-${theme}-mode-only`
+      const src = `${files[theme]}${only}`
+      // Markdown has no width, so the images are then HTML tags, which GitHub
+      // accepts.
+      if (needsWidth(inputs)) {
+        const image = `<img alt="${alt}" src="${src}" width="840">`
+        return url ? `<a href="${url}${only}">${image}</a>` : image
+      }
+      const image = `![${alt}](${src})`
+      return url ? `[${image}](${url}${only})` : image
+    })
+    // The blank line after the tags ends the HTML: without it, a heading right
+    // after the end tag would show as plain text.
+    return `\n${images.join('\n')}${needsWidth(inputs) ? '\n' : ''}`
+  },
+  html: (inputs, files) => {
+    const url = profileUrl(inputs)
+    const width = needsWidth(inputs) ? ' width="840"' : ''
+    const picture = `<picture>
+    <source media="(prefers-color-scheme: light)" srcset="${files.light}">
+    <source media="(prefers-color-scheme: dark)" srcset="${files.dark}">
+    <img alt="Shows the Trailhead Stats card in either light or dark theme." src="${files.light}"${width}>
+</picture>`
+    return url ? `\n<a href="${url}">\n${picture}\n</a>` : `\n${picture}`
+  }
+}
+
 async function displayStatsCard(inputs, dataToFormat) {
   const staging = mkdtempSync(path.join(os.tmpdir(), 'th-cards-'))
   try {
@@ -302,43 +349,7 @@ async function displayStatsCard(inputs, dataToFormat) {
     }
     replaceCards(staged, targets)
     core.debug(`Card images saved in ${inputs.cardPath}`)
-    const fullPathLight = cardLinks.light
-    const fullPathDark = cardLinks.dark
-
-    // Above `standard`, the PNG has more pixels than the card is wide. Markdown
-    // has no width, so its images are then HTML tags, which GitHub accepts. The
-    // blank line after them ends the HTML: without it, a heading right after the
-    // end tag would show as plain text. An SVG is always as wide as the card.
-    const isStandard =
-      inputs.cardFormat === 'svg' ||
-      (inputs.cardResolution ?? 'standard') === 'standard'
-    const width = isStandard ? '' : ' width="840"'
-
-    // Construct the image display depending on the file format
-    let dataContent = ''
-    switch (inputs.fileFormat) {
-      case 'md':
-        dataContent = isStandard
-          ? `
-![Trailhead-Stats-Light](${fullPathLight}#gh-light-mode-only)
-![Trailhead-Stats-Dark](${fullPathDark}#gh-dark-mode-only)`
-          : `
-<img alt="Trailhead-Stats-Light" src="${fullPathLight}#gh-light-mode-only"${width}>
-<img alt="Trailhead-Stats-Dark" src="${fullPathDark}#gh-dark-mode-only"${width}>
-`
-        break
-      case 'html':
-        dataContent = `
-<a href="https://www.salesforce.com/trailblazer/${inputs.trailheadUsername}">
-<picture>
-    <source media="(prefers-color-scheme: light)" srcset="${fullPathLight}">
-    <source media="(prefers-color-scheme: dark)" srcset="${fullPathDark}">
-    <img alt="Shows the Trailhead Stats card in either light or dark theme." src="${fullPathLight}"${width}>
-</picture>
-</a>`
-        break
-    }
-    return dataContent
+    return CARD_MARKUP[inputs.fileFormat]?.(inputs, cardLinks)
   } catch (err) {
     // A failed or timed-out render must stop the run before any file is
     // written or committed.
