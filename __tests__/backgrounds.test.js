@@ -92,6 +92,12 @@ describe.each(CASES)('%s background, %s', (style, theme) => {
     expect(at(60000)).toBe(at(16384))
   })
 
+  it('draws the whole height of an SVG card', () => {
+    const svgCard = { cardFormat: 'svg' }
+    const css = render(style, theme, undefined, svgCard, 60000)
+    expect(svg(css)).toContain("height='60000'")
+  })
+
   it('is always the same for the same username and stats', () => {
     const random = vi.spyOn(Math, 'random')
     const now = vi.spyOn(Date, 'now')

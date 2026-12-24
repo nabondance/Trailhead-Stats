@@ -28,7 +28,8 @@ const GROUPS = [
       'card-background',
       'dark-style',
       'card-glow',
-      'locale'
+      'locale',
+      'card-format'
     ]
   },
   {

@@ -173,17 +173,24 @@ describe('cardSvg', () => {
   })
 
   it('never writes a type that is not an image', async () => {
-    const { browser, card, asked } = fakeBrowser([icon(PNG), icon(SVG)], {
-      webp: ({ base64 }) => (base64 === image('ok').base64 ? 'V0VCUA==' : null)
-    })
-    const images = new Map([
-      [PNG, image('ok', 'text/html"><script>')],
-      [SVG, image('broken', 'text/html')]
-    ])
+    const { browser, card, asked } = fakeBrowser([icon(PNG)])
+    const images = new Map([[PNG, image('ok', 'text/html"><script>')]])
     await cardSvg(browser, card, images)
     expect(asked.uris[PNG]).toBe('data:image/webp;base64,V0VCUA==')
-    expect(asked.uris[SVG]).toBeUndefined()
-    expect(core.warning).toHaveBeenCalledWith('Card icons that did not load: 1')
+  })
+
+  it.each([
+    ['encoded', new Map([[PNG, image('broken', 'text/html')]])],
+    ['captured', new Map()]
+  ])('throws when a visible icon cannot be %s', async (_label, images) => {
+    const { browser, card, encoder } = fakeBrowser([icon(PNG), icon(PNG)], {
+      webp: () => null
+    })
+    await expect(cardSvg(browser, card, images)).rejects.toThrow(
+      'Card icons that could not be embedded: 1'
+    )
+    expect(card.evaluate).not.toHaveBeenCalled()
+    expect(encoder.close).toHaveBeenCalledTimes(1)
   })
 
   it('says how many icons did not load, once each', async () => {
@@ -191,7 +198,7 @@ describe('cardSvg', () => {
     const { browser, card, asked } = fakeBrowser([
       notLoaded,
       notLoaded,
-      icon(SVG),
+      { ...notLoaded, src: SVG },
       icon('')
     ])
     await cardSvg(browser, card, new Map())

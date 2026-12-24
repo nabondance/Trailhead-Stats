@@ -198,11 +198,16 @@ async function embedIcons(encoder, icons, images) {
       uris[src] = iconUri(image, encoded[index])
     })
   }
-  const missing = new Set(
-    icons.map(({ src }) => src).filter(src => src && !uris[src])
-  )
-  if (missing.size > 0) {
-    core.warning(`Card icons that did not load: ${missing.size}`)
+  const missing = icons.filter(({ src }) => src && !uris[src])
+  const count = list => new Set(list.map(({ src }) => src)).size
+  // An icon that shows on the page must be in the file: the last good card is
+  // better than one without it. One that did not load is missing in a PNG too.
+  const lost = missing.filter(({ naturalWidth }) => naturalWidth > 0)
+  if (lost.length > 0) {
+    throw new Error(`Card icons that could not be embedded: ${count(lost)}`)
+  }
+  if (missing.length > 0) {
+    core.warning(`Card icons that did not load: ${count(missing)}`)
   }
   return uris
 }
