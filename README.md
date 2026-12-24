@@ -639,10 +639,10 @@ The card is rendered by a headless Chrome or Chromium found on the runner. On
 
 1. the `PUPPETEER_EXECUTABLE_PATH` environment variable,
 2. the `CHROME_PATH` environment variable,
-3. the first existing usual install path: `/usr/bin/chromium-browser`,
-   `/usr/bin/chromium`, `/usr/bin/google-chrome`,
-   `/usr/bin/google-chrome-stable`, then the default macOS (Chrome or Homebrew
-   Chromium) and Windows Chrome locations.
+3. the first existing usual install path: `/usr/bin/google-chrome`,
+   `/usr/bin/google-chrome-stable`, `/usr/bin/chromium-browser`,
+   `/usr/bin/chromium`, then the default macOS (Chrome or Homebrew Chromium) and
+   Windows Chrome locations.
 
 A variable pointing at a missing file, a folder or a non-executable file is
 skipped. If no browser is found, the step fails with the list of paths tried. On
