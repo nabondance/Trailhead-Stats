@@ -1,3 +1,4 @@
+import { formatDay } from '../format.js'
 import { selectHtmlDisplay } from './display.js'
 
 const DIMMED_STYLES = {
@@ -21,7 +22,7 @@ function certificationList(data, inputs, displayType) {
     const group = certificationGroup(cert)
     const dueStatus =
       inputs.showCertificationMaintenance === 'visible' &&
-      maintenanceStatus(cert)
+      maintenanceStatus(cert, inputs.locale)
     return {
       ...cert,
       ...(dueStatus && { status: dueStatus, longStatus: true }),
@@ -37,7 +38,8 @@ function certificationsSection(data, inputs) {
     certificationList(data, inputs, inputs.showCertification),
     'Certification',
     inputs.showCertificationLimit,
-    'certification'
+    'certification',
+    inputs
   )
 }
 
@@ -87,18 +89,13 @@ function sortCertifications(certifications, order) {
 
 // Active and retired certifications have a maintenance date too, so only the
 // status tells that it is due. Null when there is no due date to show.
-function maintenanceStatus(cert) {
+function maintenanceStatus(cert, locale) {
   if (cert.status !== 'Maintenance Due') return null
   const time = dayTime(cert.maintenanceDueDate)
   if (time === null) return null
-  const date = new Date(time).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC'
-  })
+  const date = formatDay(time, locale)
   // Non-breaking spaces keep the date on one line.
-  return `Maintenance due by ${date.replaceAll(' ', '\u00a0')}`
+  return `Maintenance due by ${date.replace(/\s/g, '\u00a0')}`
 }
 
 // The UTC time of a Trailhead day, or null without a valid one. Trailhead does

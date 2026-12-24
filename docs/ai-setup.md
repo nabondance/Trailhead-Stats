@@ -51,6 +51,7 @@ input to get its default.
 | `trailhead-username`             | yes      |                                    | string                                                                  | Profile to fetch.                   |
 | `display-type`                   | no       | `text`                             | `text`, `card`, `output`                                                | What to produce.                    |
 | `file-format`                    | no       | `md`                               | `md`, `html`                                                            | Markup written in the file.         |
+| `locale`                         | no       |                                    | empty, or a BCP 47 tag such as `en-US`, `de`, `pt-BR`                   | Format of numbers and dates.        |
 | `display-file`                   | no       | `README.md`                        | path in the repository                                                  | File that holds the markers.        |
 | `card-path`                      | no       | `images`                           | folder path                                                             | Where the card images are written.  |
 | `dark-style`                     | no       | `dimmed`                           | `dimmed`, `dark`, `high-contrast`                                       | Colors of the dark card.            |
@@ -123,6 +124,15 @@ input to get its default.
 - `card` with `md`: two images, shown by GitHub theme, without a link. With
   `html`: a `<picture>` element that links to the Trailhead profile.
 
+`locale` (with `text` or `card`):
+
+- Empty: numbers in the French format (`12 345`), the maintenance due date in
+  the US format (`March 3, 2027`), and raw counts and points in the text display
+  (`12345`).
+- Set: numbers and dates use it, on both card layouts and in the text display.
+  Labels stay in English. The `stats` output does not change.
+- Write it with a hyphen (`en-US`, not `en_US`). An unknown tag fails the step.
+
 Card elements:
 
 - `show-X` and `show-X-latest` are independent. `show-badge` is `hidden` by
@@ -144,12 +154,13 @@ Card elements:
   `show-stamp-group: category`.
 - `card-layout: compact` draws a landscape card with a fixed content: rank,
   badges, points, trails, top 3 skills and certification icons. Only these
-  inputs still change it: `dark-style`, `card-background`, `show-skill` and
-  `show-certification` (`hidden` removes the block, any other value shows it),
-  `show-skill-theme`, the custom colors, `certification-expired`,
-  `certification-retired`, `certification-sort` and `show-certification-limit`.
-  Every other `show-*` input is ignored, `show-skill-number` included. Without a
-  limit, it draws up to 12 certifications, or the first 11 and a "+X" tile.
+  inputs still change it: `locale`, `dark-style`, `card-background`,
+  `show-skill` and `show-certification` (`hidden` removes the block, any other
+  value shows it), `show-skill-theme`, the custom colors,
+  `certification-expired`, `certification-retired`, `certification-sort` and
+  `show-certification-limit`. Every other `show-*` input is ignored,
+  `show-skill-number` included. Without a limit, it draws up to 12
+  certifications, or the first 11 and a "+X" tile.
 - `show-skill: hidden` makes `show-skill-number`, `show-skill-theme` and the
   custom colors useless.
 - `show-skill-theme: rank` derives the colors from the Trailhead rank of the
