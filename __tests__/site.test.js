@@ -708,6 +708,9 @@ describe('link', () => {
     ['commit-message', 'x'.repeat(257)],
     ['branch', '--force'],
     ['display-file', 'a\u202eb'],
+    ['display-file', 'README\u200b.md'],
+    ['commit-message', 'Update \u{e0049}\u{e0067}\u{e006e}'],
+    ['commit-message', 'Update \u{e0101}'],
     ['card-path', "x'\n      - run: evil"],
     ['card-path', 'https://example.com/x'],
     ['card-path', 'http:example.com/x'],
@@ -735,7 +738,8 @@ describe('link', () => {
     ['card-path', './images/my-cards'],
     ['card-path', 'images/../cards'],
     ['display-file', '/README.md'],
-    ['display-file', 'docs/profile.md']
+    ['display-file', 'docs/profile.md'],
+    ['commit-message', 'docs: my stats \u2764\ufe0f \u{1f469}\u200d\u{1f4bb}']
   ])('accepts %s: %j', (name, value) => {
     const search = `?${new URLSearchParams({ [name]: value })}`
     expect(readParams(options, search).values[name]).toBe(value)

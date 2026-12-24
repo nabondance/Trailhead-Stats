@@ -260,8 +260,14 @@ function cleanValue(option, raw) {
   if (value.length > MAX_LENGTH) {
     throw new Error(`Use at most ${MAX_LENGTH} characters.`)
   }
-  // Line breaks, control characters and invisible direction marks.
-  if (/[\p{Cc}\p{Cs}\u2028\u2029\u202a-\u202e\u2066-\u2069]/u.test(value)) {
+  // Line breaks, control characters and invisible ones: a shared link could hide
+  // a text from the user, in what they commit or give to an AI assistant. Two of
+  // them are part of emojis.
+  if (
+    /(?![\u200d\ufe0f])[\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}\u2028\u2029]/u.test(
+      value
+    )
+  ) {
     throw new Error('Use a single line of plain text.')
   }
   // GitHub would run it: a shared link could leak a secret into a commit.
