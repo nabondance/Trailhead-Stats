@@ -1,15 +1,18 @@
 // Finds the Chrome or Chromium binary that renders the card. puppeteer-core
 // ships no browser, so the path comes from the environment or from the usual
-// install locations, the GitHub ubuntu runner's one first.
+// install locations.
 import fs from 'fs'
 
 const BROWSER_ENV_VARS = ['PUPPETEER_EXECUTABLE_PATH', 'CHROME_PATH']
 
+// Chrome before Chromium: the GitHub ubuntu runners have both, they render the
+// same card, but the first start of Chromium takes about 10 s there, and the one
+// of Chrome 1 s.
 const BROWSER_CANDIDATES = [
-  '/usr/bin/chromium-browser',
-  '/usr/bin/chromium',
   '/usr/bin/google-chrome',
   '/usr/bin/google-chrome-stable',
+  '/usr/bin/chromium-browser',
+  '/usr/bin/chromium',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   '/opt/homebrew/bin/chromium',
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
