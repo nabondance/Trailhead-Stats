@@ -154,16 +154,21 @@ jobs:
             file-format: md
             dark-style: high-contrast
             show-badge: detail
+            show-sfdx-hardis: hidden
           - label: text html
             display-type: text
             file-format: html
             dark-style: dimmed
             show-badge: hidden
+            # A real request to the training site. This user has no badge, and a
+            # site that does not answer only gives a warning.
+            show-sfdx-hardis: visible
           - label: output only
             display-type: output
             file-format: md
             dark-style: dimmed
             show-badge: hidden
+            show-sfdx-hardis: hidden
 
     steps:
       - name: Checkout
@@ -196,6 +201,7 @@ jobs:
           card-path: './output/images'
           dark-style: ${{ matrix.dark-style }}
           show-badge: ${{ matrix.show-badge }}
+          show-sfdx-hardis: ${{ matrix.show-sfdx-hardis }}
           commit: false
 
       - name: Check Output

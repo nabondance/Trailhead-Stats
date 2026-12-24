@@ -17,6 +17,9 @@ const AWARD_PAGE_SIZE = 50
 const AWARD_PAGES_AT_ONCE = 6
 // 5,000 badges. Above it, the announced total is not trusted.
 const MAX_AWARD_PAGES = 100
+// Every `award.type` seen so far. The superbadges and the event badges are
+// sorted out of the full list by type.
+const AWARD_TYPES = ['MODULE', 'PROJECT', 'SUPERBADGE', 'EVENT']
 
 // Every fetch fails closed: an error or an incomplete response is retried, then
 // thrown, so a broken card is never rendered or committed. Mutable so tests can
@@ -231,19 +234,27 @@ function hasPage(connection) {
 }
 
 // Follows `pageInfo` until the last page. Any failed page fails the whole
-// fetch, so counts are never silently low. `firstPage` is the first page, when
-// it is already fetched.
-async function fetchAllPages(fetchPage, firstPage) {
+// fetch, so counts are never silently low. Null when a page repeats an item of
+// an earlier one: the list moved during the read. The API then gives page 1
+// again, because the last item of page 1 is now on page 2.
+async function readPages(fetchPage, firstPage) {
   let edges = []
   let pageInfo = null
   let first = null
   const seen = new Set()
+  const seenIds = new Set()
   do {
     const page =
       first || !firstPage
         ? await fetchPage(pageInfo ? pageInfo.endCursor : null)
         : firstPage
     first = first || page
+    // Stamps have no id, and their cursors do not depend on a page number.
+    const ids = page.connection.edges
+      .map(edge => edge?.node?.id)
+      .filter(Boolean)
+    if (ids.some(id => seenIds.has(id))) return null
+    ids.forEach(id => seenIds.add(id))
     edges = edges.concat(page.connection.edges)
     pageInfo = page.connection.pageInfo
     if (pageInfo.hasNextPage) {
@@ -254,6 +265,22 @@ async function fetchAllPages(fetchPage, firstPage) {
     }
   } while (pageInfo.hasNextPage)
   return { first, edges, pageInfo }
+}
+
+// The first read of a list, and two more when it moves meanwhile.
+const MAX_LIST_READS = 3
+
+// Every page of a list, read again from a new page 1 when the list moved.
+// `firstPage` is the first page, when it is already fetched.
+async function fetchAllPages(fetchPage, firstPage) {
+  for (let read = 1; read <= MAX_LIST_READS; read++) {
+    const list = await readPages(fetchPage, read === 1 ? firstPage : undefined)
+    if (list) return list
+    core.debug(`The list moved during read ${read}/${MAX_LIST_READS}`)
+  }
+  throw new Error(
+    `The Trailhead list kept changing during ${MAX_LIST_READS} reads, run the action again`
+  )
 }
 
 // The cursors of the award pages 2 to `count`, built from the one that ends page
@@ -409,6 +436,47 @@ async function fetchTrailblazerEventBadgesInfo(trailheadUsername, signal) {
   return fetchAwards(trailheadUsername, 'event badges', 'EVENT', signal)
 }
 
+// The badges, the superbadges and the event badges, from the full list alone. The
+// API filters the last two itself when the types cannot be trusted: one that is
+// not known (it could be a new name for these), or a number of superbadges that
+// is not the one of the profile.
+async function fetchTrailblazerBadgeLists(trailheadUsername, signal) {
+  const badges = await fetchTrailblazerBadgesInfo(trailheadUsername, signal)
+  const { trailheadStats, earnedAwards } = badges.data.profile
+  const typeOf = edge => edge?.node?.award?.type
+  const ofType = type => ({
+    data: {
+      profile: {
+        ...badges.data.profile,
+        earnedAwards: {
+          ...earnedAwards,
+          edges: earnedAwards.edges.filter(edge => typeOf(edge) === type)
+        }
+      }
+    }
+  })
+  const superBadges = ofType('SUPERBADGE')
+  const unknown = earnedAwards.edges.find(
+    edge => !AWARD_TYPES.includes(typeOf(edge))
+  )
+  const count = superBadges.data.profile.earnedAwards.edges.length
+  if (!unknown && count === trailheadStats.superbadgeCount) {
+    return [badges, superBadges, ofType('EVENT')]
+  }
+  core.debug(
+    unknown
+      ? `Badge lists: unknown award type ${typeOf(unknown)}`
+      : `Badge lists: ${count} superbadges, ${trailheadStats.superbadgeCount} expected`
+  )
+  return [
+    badges,
+    ...(await Promise.all([
+      fetchTrailblazerSuperBadgesInfo(trailheadUsername, signal),
+      fetchTrailblazerEventBadgesInfo(trailheadUsername, signal)
+    ]))
+  ]
+}
+
 async function fetchTrailblazerCertifsInfo(trailheadUsername, signal) {
   const profile = await request(
     'certifications',
@@ -496,6 +564,7 @@ export {
   ensureProxy,
   fetchTrailblazerRankInfo,
   fetchTrailblazerBadgesInfo,
+  fetchTrailblazerBadgeLists,
   fetchTrailblazerSuperBadgesInfo,
   fetchTrailblazerEventBadgesInfo,
   fetchTrailblazerCertifsInfo,

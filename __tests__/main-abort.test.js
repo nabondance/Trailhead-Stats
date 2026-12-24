@@ -52,7 +52,7 @@ beforeEach(() => {
 it('cancels the other fetches on the first failure and reports it', async () => {
   // The first request (rank) never answers on its own, like a slow one still
   // in flight. The other profile requests fail with a retryable 503, so those
-  // five fetches sit in a retry wait. Stamps fails for good once they all do.
+  // three fetches sit in a retry wait. Stamps fails for good once they all do.
   let failStamps
   const stampsFailed = new Promise(resolve => {
     failStamps = resolve
@@ -70,7 +70,7 @@ it('cancels the other fetches on the first failure and reports it', async () => 
     return json({ message: 'unavailable' }, 503)
   })
   core.warning.mockImplementation(() => {
-    if (core.warning.mock.calls.length === 5) failStamps()
+    if (core.warning.mock.calls.length === 3) failStamps()
   })
 
   const start = Date.now()
@@ -85,10 +85,10 @@ it('cancels the other fetches on the first failure and reports it', async () => 
   )
   // The request in flight was cancelled.
   expect(global.fetch.mock.calls[0][1].signal.aborted).toBe(true)
-  // One request per fetch, the MVP status included, and only the five warnings logged before the
-  // failure: no retry after the abort.
-  expect(global.fetch).toHaveBeenCalledTimes(8)
-  expect(core.warning).toHaveBeenCalledTimes(5)
+  // One request per fetch, the MVP status included, and only the three warnings
+  // logged before the failure: no retry after the abort.
+  expect(global.fetch).toHaveBeenCalledTimes(6)
+  expect(core.warning).toHaveBeenCalledTimes(3)
   expect(updateFile.updateStatsOnFile).not.toHaveBeenCalled()
   expect(updateFile.pushUpdatedFile).not.toHaveBeenCalled()
   expect(core.setOutput).not.toHaveBeenCalled()

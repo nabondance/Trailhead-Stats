@@ -127,7 +127,7 @@ describe('compact certifications', () => {
     })
     expect(figures(html)).toContain('3 Certifications')
     expect(colors(html)).toEqual(['9050e9', '2e844a', '0176d3'])
-    expect(html.match(/style="opacity: 0\.5"/g)).toHaveLength(1)
+    expect(html.match(/opacity: 0\.5"/g)).toHaveLength(1)
   })
 
   it('never draws a certification without a logo, but counts it', () => {

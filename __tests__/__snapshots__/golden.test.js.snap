@@ -634,11 +634,11 @@ exports[`golden output: full profile > renders the dark card html 1`] = `
       </div></div>
                         <h2>2 Certifications:</h2>
       <div class="detail">
-        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230176d3'/%3E%3C/svg%3E" alt="Platform Administrator" class="detail-logo">
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230176d3'/%3E%3C/svg%3E" alt="Platform Administrator" class="detail-logo" style="object-fit: cover; min-height: 97px">
         <b>Platform Administrator</b>&nbsp;-&nbsp;Active
       </div>
       <div class="detail">
-        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23706e6b'/%3E%3C/svg%3E" alt="Platform Developer" class="detail-logo">
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23706e6b'/%3E%3C/svg%3E" alt="Platform Developer" class="detail-logo" style="object-fit: cover; min-height: 97px">
         <b>Platform Developer</b>&nbsp;-&nbsp;Expired
       </div>
                         <h2>2 Badges</h2>
@@ -850,11 +850,11 @@ exports[`golden output: full profile > renders the light card html 1`] = `
       </div></div>
                         <h2>2 Certifications:</h2>
       <div class="detail">
-        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230176d3'/%3E%3C/svg%3E" alt="Platform Administrator" class="detail-logo">
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230176d3'/%3E%3C/svg%3E" alt="Platform Administrator" class="detail-logo" style="object-fit: cover; min-height: 97px">
         <b>Platform Administrator</b>&nbsp;-&nbsp;Active
       </div>
       <div class="detail">
-        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23706e6b'/%3E%3C/svg%3E" alt="Platform Developer" class="detail-logo">
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23706e6b'/%3E%3C/svg%3E" alt="Platform Developer" class="detail-logo" style="object-fit: cover; min-height: 97px">
         <b>Platform Developer</b>&nbsp;-&nbsp;Expired
       </div>
                         <h2>2 Badges</h2>

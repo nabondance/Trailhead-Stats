@@ -115,7 +115,7 @@ describe('glow with dimmed certifications', () => {
     certificationExpired: 'dimmed',
     certificationRetired: 'dimmed'
   }
-  const inlineStyles = html => html.match(/ style="(filter|opacity)[^"]*"/g)
+  const inlineStyles = html => html.match(/(filter|opacity): [^"]*(?=" ?>)/g)
 
   it.each(['icon', 'table', 'detail'])(
     'keeps the logo styles of the %s display',

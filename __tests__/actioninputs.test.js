@@ -42,6 +42,7 @@ describe('Input Validation Tests', () => {
     inputs.locale = ''
     inputs.showMvp = 'visible'
     inputs.showAgentblazer = 'hidden'
+    inputs.showSfdxHardis = 'hidden'
     inputs.showNextRank = 'hidden'
     inputs.showSkill = 'visible'
     inputs.showCertification = 'detail'
@@ -568,6 +569,7 @@ describe('Input Validation Tests', () => {
   describe.each([
     ['show-mvp', 'showMvp', 'validateShowMvp', 'visible'],
     ['show-agentblazer', 'showAgentblazer', 'validateShowAgentblazer'],
+    ['show-sfdx-hardis', 'showSfdxHardis', 'validateShowSfdxHardis'],
     ['show-next-rank', 'showNextRank', 'validateShowNextRank']
   ])('%s', (name, field, validate, byDefault = 'hidden') => {
     it.each(['hidden', 'visible'])('accepts %s', value => {

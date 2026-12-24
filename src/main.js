@@ -10,14 +10,13 @@ import {
 import { cardFiles } from './cardGenerator.js'
 import {
   fetchTrailblazerRankInfo,
-  fetchTrailblazerBadgesInfo,
-  fetchTrailblazerSuperBadgesInfo,
-  fetchTrailblazerEventBadgesInfo,
+  fetchTrailblazerBadgeLists,
   fetchTrailblazerCertifsInfo,
   fetchTrailblazerSkillsInfo,
   fetchTrailblazerEarnedStampsInfo
 } from './getStats.js'
 import { fetchMvpStatus } from './mvpStatus.js'
+import { fetchSfdxHardis } from './sfdxHardis.js'
 
 /**
  * Runs the fetches concurrently with one shared AbortSignal. The first failure
@@ -61,23 +60,21 @@ async function run() {
     const username = inputs.trailheadUsername
     const [
       thRank,
-      thBadges,
-      thSuperBadges,
-      thEventBadges,
+      [thBadges, thSuperBadges, thEventBadges],
       thCertifs,
       thSkills,
       thEarnedStamps,
-      isMvp
+      isMvp,
+      sfdxHardis
     ] = await fetchAllOrNone([
       signal => fetchTrailblazerRankInfo(username, signal),
-      signal => fetchTrailblazerBadgesInfo(username, signal),
-      signal => fetchTrailblazerSuperBadgesInfo(username, signal),
-      signal => fetchTrailblazerEventBadgesInfo(username, signal),
+      signal => fetchTrailblazerBadgeLists(username, signal),
       signal => fetchTrailblazerCertifsInfo(username, signal),
       signal => fetchTrailblazerSkillsInfo(username, signal),
       signal => fetchTrailblazerEarnedStampsInfo(username, signal),
-      // Optional: never fails, and does nothing when it is hidden.
-      signal => fetchMvpStatus(inputs, signal)
+      // Optional: they never fail, and do nothing when they are hidden.
+      signal => fetchMvpStatus(inputs, signal),
+      signal => fetchSfdxHardis(inputs, signal)
     ])
     core.debug(`All stats received.`)
 
@@ -90,7 +87,7 @@ async function run() {
       thCertifs,
       thSkills,
       thEarnedStamps,
-      { isMvp }
+      { isMvp, sfdxHardis }
     )
 
     // The output display type only sets the output: no file, branch or commit.

@@ -8,6 +8,7 @@ import {
   stampsProfile,
   climbingProfile,
   mvpProfile,
+  trainedProfile,
   busyProfile,
   generativeProfile,
   hostileProfile
@@ -20,6 +21,7 @@ const PROFILES = {
   stamps: stampsProfile,
   climbing: climbingProfile,
   mvp: mvpProfile,
+  trained: trainedProfile,
   busy: busyProfile,
   generative: generativeProfile,
   hostile: hostileProfile
@@ -170,6 +172,13 @@ const SCENARIOS = [
     theme: 'dark',
     inputs: { 'show-mvp': 'visible', 'card-style': 'modern' }
   },
+  ...['light', 'dark'].map(theme => ({
+    id: `sfdx-hardis-${theme}`,
+    title: `sfdx-hardis training badge, ${theme}`,
+    profile: 'trained',
+    theme,
+    inputs: { 'show-sfdx-hardis': 'visible', 'show-agentblazer': 'visible' }
+  })),
   ...['light', 'dark'].map(theme => ({
     id: `certifications-dimmed-${theme}`,
     title: `Certification maintenance dates, expired and retired dimmed, ${theme}`,

@@ -68,6 +68,7 @@ input to get its default.
 | `branch`                         | no       |                                     | name of an existing branch                                              | Commit there instead.               |
 | `show-mvp`                       | no       | `visible`                           | `hidden`, `visible`                                                     | Salesforce MVP label.               |
 | `show-agentblazer`               | no       | `hidden`                            | `hidden`, `visible`                                                     | Current Agentblazer level.          |
+| `show-sfdx-hardis`               | no       | `hidden`                            | `hidden`, `visible`                                                     | sfdx-hardis training badge.         |
 | `show-next-rank`                 | no       | `hidden`                            | `hidden`, `visible`                                                     | Progress to the next rank.          |
 | `show-skill`                     | no       | `visible`                           | `hidden`, `visible`                                                     | Skill bars.                         |
 | `show-skill-number`              | no       | `5`                                 | positive integer                                                        | Number of skill bars.               |
@@ -102,8 +103,9 @@ input to get its default.
 
 - `text`: writes a list of stats in `display-file`. `card-path`, `dark-style`,
   `card-background`, `card-glow`, `card-resolution`, `card-layout`, `card-style`
-  and every `show-*` input have no effect, except `show-mvp`, `show-agentblazer`
-  and `show-next-rank`, which each add a line.
+  and every `show-*` input have no effect, except `show-mvp`,
+  `show-agentblazer`, `show-sfdx-hardis` and `show-next-rank`, which each add a
+  line.
 - `card`: writes `TScard-light.png` and `TScard-dark.png` in `card-path`, and
   links them from `display-file`, with paths relative to that file.
 - `output`: only sets the `stats` output. No file is written, nothing is
@@ -159,6 +161,10 @@ Card elements:
   still succeeds, with a line in the log. It is not in the `stats` output.
 - `show-agentblazer` shows nothing if no level is earned in the current edition,
   and `show-next-rank` shows nothing at the top rank (All Star Ranger).
+- `show-sfdx-hardis` shows the highest level of the sfdx-hardis training of
+  Cloudity. It shows nothing for a user without a badge, or when the training
+  site does not answer: the run still succeeds, with a warning in the log. It is
+  not a certification, and it is not in the `stats` output.
 - `show-certification-maintenance: visible` only works with
   `show-certification: detail`. It adds the due date to the certifications whose
   status is `Maintenance Due`.

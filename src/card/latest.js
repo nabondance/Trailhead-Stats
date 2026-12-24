@@ -1,6 +1,10 @@
 import { escapeHtml } from '../escape.js'
 import { dayTime, formatDay, newestFirst } from '../format.js'
-import { latestCertification, lastCertification } from './certifications.js'
+import {
+  CROPPED_LOGOS,
+  latestCertification,
+  lastCertification
+} from './certifications.js'
 import { heading } from './display.js'
 import { isModern } from './modern.js'
 
@@ -12,7 +16,8 @@ function latestRows(data, inputs) {
       show: inputs.showCertificationLatest,
       kind: 'Certification',
       item: latestCertification(data, inputs),
-      dateKey: 'dateCompleted'
+      dateKey: 'dateCompleted',
+      logoStyle: CROPPED_LOGOS.latest
     },
     {
       show: inputs.showBadgeLatest,
@@ -41,14 +46,14 @@ function latestRows(data, inputs) {
       ({ show, item }) =>
         show === 'visible' && item?.title !== null && item?.title !== undefined
     )
-    .map(({ kind, item, dateKey }) => latestRow(kind, item, dateKey, inputs))
+    .map(achievement => latestRow(achievement, inputs))
   if (rows.length === 0) return ''
   return `${heading('Latest achievements', inputs)}
                         <div class="latest">${rows.join('')}
                         </div>`
 }
 
-function latestRow(kind, item, dateKey, { locale }) {
+function latestRow({ kind, item, dateKey, logoStyle }, { locale }) {
   const time = dateKey ? dayTime(item[dateKey]) : null
   const date = time === null ? '' : ` · ${formatDay(time, locale)}`
   // The kind already says it is a superbadge.
@@ -57,7 +62,7 @@ function latestRow(kind, item, dateKey, { locale }) {
     .replace(/^Superbadge: /, '')
   // An empty box keeps the text in line with the other rows.
   const icon = item.iconUrl
-    ? `<img src="${escapeHtml(item.iconUrl)}" alt="" class="latest-icon">`
+    ? `<img src="${escapeHtml(item.iconUrl)}" alt="" class="latest-icon"${logoStyle ? ` style="${logoStyle}"` : ''}>`
     : '<span class="latest-icon"></span>'
   return `
                           <div class="latest-row">${icon}<div><span class="latest-kind">${kind}${escapeHtml(date)}</span><span class="latest-title">${escapeHtml(title)}</span></div></div>`

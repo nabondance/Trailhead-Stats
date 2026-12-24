@@ -716,6 +716,7 @@ describe('cardGenerator Tests', () => {
         'card-style': 'classic',
         'show-mvp': 'visible',
         'show-agentblazer': 'hidden',
+        'show-sfdx-hardis': 'hidden',
         'show-next-rank': 'hidden',
         'show-skill': 'visible',
         'show-certification': 'detail',
