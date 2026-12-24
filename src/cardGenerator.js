@@ -170,7 +170,7 @@ async function createCardAsPng(
   try {
     browser = await puppeteer.launch(launchOptions)
   } catch (error) {
-    core.warning(`Chromium launch failed, retrying once: ${error.message}`)
+    core.warning(`Browser launch failed, retrying once: ${error.message}`)
     browser = await puppeteer.launch(launchOptions)
   }
   // Always close the browser: a live Chromium keeps Node running, so a failed
