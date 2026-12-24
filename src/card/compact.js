@@ -156,8 +156,7 @@ function skillsLine(data, inputs, styleTheme) {
 
 function certificationsLine(data, inputs) {
   if (inputs.showCertification === 'hidden') return ''
-  // The icons do not overlap here, as in the table display.
-  const certifications = certificationList(data, inputs, 'table')
+  const certifications = certificationList(data, inputs, 'compact')
   if (certifications.length === 0) return ''
 
   const drawable = certifications.filter(cert => cert.iconUrl).length

@@ -41,11 +41,20 @@ const DUE = 'Maintenance due by March\u00a03,\u00a02027'
 
 const heading = html => html.match(/<h2>(.*?)<\/h2>/)?.[1]
 const titles = html => [...html.matchAll(/ alt="([^"]*)"/g)].map(m => m[1])
+const allStyles = html =>
+  [...html.matchAll(/<img [^>]*alt="([^"]*)"[^>]*? style="([^"]*)"/g)].map(
+    m => [m[1], m[2]]
+  )
+// Without the crop, which every logo has.
 const styles = html =>
   Object.fromEntries(
-    [...html.matchAll(/<img [^>]*alt="([^"]*)"[^>]*? style="([^"]*)"/g)].map(
-      m => [m[1], m[2]]
-    )
+    allStyles(html)
+      .map(([title, style]) => [
+        title,
+        style.replace(/^object-fit: cover(; [a-z-]*(height|block): [^;]*)+/, '')
+      ])
+      .filter(([, style]) => style)
+      .map(([title, style]) => [title, style.replace(/^; /, '')])
   )
 
 describe('show-certification-maintenance', () => {
@@ -109,6 +118,46 @@ describe('show-certification-maintenance', () => {
   it('escapes a hostile status', () => {
     const html = maintenance('2027-3-3', '<b>Maintenance Due</b>')
     expect(html).toContain('&lt;b&gt;Maintenance Due&lt;/b&gt;')
+  })
+})
+
+describe('logo crop', () => {
+  const crop = options => allStyles(section(options)).map(([, style]) => style)
+
+  it.each([
+    ['icon', {}, 'height: calc(100px * 0.98)'],
+    ['table', {}, 'height: calc(100px * 0.98)'],
+    ['detail', {}, 'min-height: 97px'],
+    ['detail', { cardStyle: 'modern' }, 'min-height: 73.5px']
+  ])('crops every logo in %s %j', (showCertification, options, height) => {
+    const found = crop({ showCertification, ...options })
+    expect(found).toHaveLength(4)
+    for (const style of found) {
+      expect(style).toMatch(/^object-fit: cover; /)
+      expect(style).toContain(height)
+    }
+  })
+
+  it('crops the logo of the latest certification only', () => {
+    const html = generateHtmlContent(
+      prepareData(...fullProfile()),
+      { ...fixtureInputs, cardStyle: 'modern' },
+      'light'
+    )
+    const latest = html.match(/class="latest-icon"[^>]*>/g)
+    expect(latest.length).toBeGreaterThan(1)
+    expect(latest.filter(tag => tag.includes('object-fit'))).toEqual([
+      latest[0]
+    ])
+    expect(latest[0]).toContain('height: calc(64px * 0.98)')
+  })
+
+  it('keeps no room for a missing logo', () => {
+    const [, , , , certifs] = profileWith([cert({ logoUrl: null })])
+    const profile = fullProfile()
+    profile[4] = certifs
+    const html = certificationsSection(prepareData(...profile), fixtureInputs)
+    expect(html).not.toContain('min-height')
   })
 })
 
