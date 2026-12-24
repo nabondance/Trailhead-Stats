@@ -43,6 +43,14 @@ inputs:
       theme|transparent|topographic|mountains|night-sky'
     required: false
     default: 'theme'
+  card-glow:
+    description: 'Light behind the icons of both cards: hidden|visible'
+    required: false
+    default: 'hidden'
+  card-resolution:
+    description: 'Pixel density of both cards: standard|high|xhigh'
+    required: false
+    default: 'standard'
   card-layout:
     description: 'Layout of both cards: full|compact'
     required: false

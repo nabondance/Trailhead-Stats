@@ -73,7 +73,8 @@ async function renderScenario(browser, scenario, outDir, stats) {
   const file = path.join(outDir, pngName(scenario))
   const card = await renderCardPng(browser, html, file, {
     timeout: SET_CONTENT_TIMEOUT_MS,
-    drawArt: artDrawer(data, inputs, scenario.theme)
+    drawArt: artDrawer(data, inputs, scenario.theme),
+    cardResolution: inputs.cardResolution
   })
   return {
     ...card,

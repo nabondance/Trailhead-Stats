@@ -18,6 +18,7 @@ const COMMIT_MESSAGE_MAX_LENGTH = 256
 
 const validDarkStyle = ['dimmed', 'dark', 'high-contrast']
 const validCardBackground = ['theme', 'transparent', ...GENERATIVE_BACKGROUNDS]
+const validCardResolution = ['standard', 'high', 'xhigh']
 const validCounter = ['hidden', 'pill', 'stat', 'label']
 const validCardLayout = ['full', 'compact']
 const validSkillTheme = [
@@ -99,6 +100,8 @@ class ActionInputs {
     this.branch = core.getInput('branch', { required: false })
     this.darkStyle = core.getInput('dark-style', { required: false })
     this.cardBackground = core.getInput('card-background', { required: false })
+    this.cardGlow = core.getInput('card-glow', { required: false })
+    this.cardResolution = core.getInput('card-resolution', { required: false })
     this.cardLayout = core.getInput('card-layout', { required: false })
     this.showCounter = core.getInput('show-counter', { required: false })
     this.showCounterList = core.getInput('show-counter-list', {
@@ -185,6 +188,8 @@ class ActionInputs {
       this.validateBranch()
       this.validateDarkStyle()
       this.validateCardBackground()
+      this.validateCardGlow()
+      this.validateCardResolution()
       this.validateCardLayout()
       this.validateShowCounter()
       this.validateShowCounterList()
@@ -344,6 +349,20 @@ class ActionInputs {
       this.cardBackground,
       'card-background',
       validCardBackground
+    )
+  }
+
+  validateCardGlow() {
+    validateStringField(this.cardGlow, 'card-glow')
+    validateStringInListField(this.cardGlow, 'card-glow', validHiddenVisible)
+  }
+
+  validateCardResolution() {
+    validateStringField(this.cardResolution, 'card-resolution')
+    validateStringInListField(
+      this.cardResolution,
+      'card-resolution',
+      validCardResolution
     )
   }
 

@@ -70,6 +70,37 @@ function cardFiles(cardPath) {
   return CARD_THEMES.map(theme => cardFilePath(cardPath, theme))
 }
 
+// Pixels per CSS pixel.
+const SCALES = { standard: 1, high: 2, xhigh: 3 }
+// The images are committed when they change, and a very tall one can weigh tens
+// of MB.
+const MAX_SCALED_HEIGHT = 12000
+
+// The highest scale, up to the one asked for, at which the image is not too tall.
+function cardScale(height, cardResolution) {
+  let scale = SCALES[cardResolution] ?? 1
+  while (scale > 1 && height * scale > MAX_SCALED_HEIGHT) scale--
+  return scale
+}
+
+// `standard` touches nothing, so the PNG stays as it was before this input.
+async function applyResolution(page, card, cardResolution = 'standard') {
+  if (cardResolution === 'standard') return
+  const height = Math.ceil((await card.boundingBox()).height)
+  const scale = cardScale(height, cardResolution)
+  if (scale < SCALES[cardResolution]) {
+    core.warning(
+      `card-resolution: ${cardResolution} is lowered to ${scale}x, because the card is ${height} px high. The show-*-limit inputs make it shorter`
+    )
+  }
+  if (scale === 1) return
+  await page.setViewport({
+    width: 1000,
+    height: height + 100,
+    deviceScaleFactor: scale
+  })
+}
+
 // Draws a generative background at the exact height of the card, once the card is
 // laid out. `drawArt` comes from artDrawer: without it, nothing changes.
 async function addArt(page, card, drawArt) {
@@ -103,14 +134,20 @@ async function generateCard(dataToFormat, inputs, styleTheme) {
   await createCardAsPng(
     htmlContent,
     cardFullPath,
-    artDrawer(dataToFormat, inputs, styleTheme)
+    artDrawer(dataToFormat, inputs, styleTheme),
+    inputs.cardResolution
   )
 
   // Return the full path of the generated PNG file
   return cardFullPath
 }
 
-async function createCardAsPng(htmlContent, outputPath, drawArt) {
+async function createCardAsPng(
+  htmlContent,
+  outputPath,
+  drawArt,
+  cardResolution
+) {
   // Debug
   core.debug('HTML content:', htmlContent)
   core.debug('Output path:', outputPath)
@@ -160,6 +197,7 @@ async function createCardAsPng(htmlContent, outputPath, drawArt) {
     const cardSelector = '.card'
     const card = await page.$(cardSelector)
     if (!card) throw new Error(`${cardSelector} not found in the card HTML`)
+    await applyResolution(page, card, cardResolution)
     await addArt(page, card, drawArt)
     // Scrolling into view waits on a page script, and scripts are disabled.
     // The page background is transparent and omitted, so the card's rounded
@@ -182,6 +220,7 @@ function hashHtml(htmlContent) {
 export {
   CARD_THEMES,
   addArt,
+  applyResolution,
   cardFilePath,
   cardFiles,
   generateCard,

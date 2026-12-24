@@ -121,6 +121,8 @@ daily. It is also available as a file to copy:
 | `display-type`       | Preference | The type of display output. Options: `text`, `card`, `output`.                                                          | `text`                              |
 | `dark-style`         | Preference | The kind of dark theme. Options: `dimmed`, `dark`, `high-contrast`                                                      | `dimmed`                            |
 | `card-background`    | Preference | The background of both cards. Options: `theme`, `transparent`, `topographic`, `mountains`, `night-sky`. See Card theme. | `theme`                             |
+| `card-glow`          | Preference | A soft light behind the icons of both cards. Options: `hidden`, `visible`. See Card theme.                              | `hidden`                            |
+| `card-resolution`    | Preference | Pixel density of both cards. Options: `standard`, `high`, `xhigh`. See Card resolution.                                 | `standard`                          |
 | `card-layout`        | Preference | The layout of both cards. Options: `full`, `compact`. See Compact layout.                                               | `full`                              |
 | `show-counter`       | Preference | The style of the counters in the header of both cards. Options: `hidden`, `pill`, `stat`, `label`. See Counters.        | `hidden`                            |
 | `show-counter-list`  | Preference | The counters to show, in order. See Counters.                                                                           | `badges,superbadges,certifications` |
@@ -412,7 +414,7 @@ These inputs still change the compact card:
 
 | Input Name                                                             | Effect on the compact card                        |
 | ---------------------------------------------------------------------- | ------------------------------------------------- |
-| `dark-style`, `card-background`                                        | Same as on the full card.                         |
+| `dark-style`, `card-background`, `card-glow`, `card-resolution`        | Same as on the full card.                         |
 | `locale`                                                               | Same as on the full card.                         |
 | `show-counter`, `show-counter-list`                                    | Counters replace the badges, points and trails.   |
 | `show-skill`                                                           | `hidden` removes the skills.                      |
@@ -426,6 +428,36 @@ These inputs still change the compact card:
 - Without a limit, up to 12 certifications are drawn. With more, the first 11
   are followed by a "+X" tile. A limit above 11 can make the card taller.
 - A block without data is not displayed.
+
+### Card resolution
+
+By default, the card images are 840 px wide. On a high density screen, such as a
+Retina display, the browser enlarges them and the texts and icons look blurry.
+Set `card-resolution` to draw more pixels, at the same displayed size:
+
+| `card-resolution` | Image width | Weight of a long card | Weight of a compact card |
+| ----------------- | ----------- | --------------------- | ------------------------ |
+| `standard`        | 840 px      | 1.3 MB                | 90 KB                    |
+| `high`            | 1680 px     | 3.4 MB                | 240 KB                   |
+| `xhigh`           | 2520 px     | 7.3 MB                | 390 KB                   |
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  display-type: 'card'
+  card-resolution: 'high'
+```
+
+- Only the resolution you choose is drawn, as two images: the light card and the
+  dark card. The weights above are for one image of a real profile.
+- The images are committed again only when your card changes, but each version
+  stays in the history of your repository. The `show-*-limit` inputs make the
+  card lighter.
+- `high` is enough for most screens.
+- A very tall card gets a lower resolution, with a warning in the log: `high`
+  stops at 6000 px of card height and `xhigh` at 4000 px.
+- Above `standard`, the images are written as HTML tags with a width of 840 px,
+  with `file-format: md` too.
 
 ### Counters
 
@@ -487,6 +519,22 @@ through:
 - Keep the two images that the action writes, one per GitHub theme: a
   transparent light card is not readable on a dark page, and the other way
   around.
+
+#### Icon glow
+
+Set `card-glow: visible` to put a soft light behind the icons of both cards:
+rank logo, Agentblazer medal, certifications, badges, superbadges and stamps. It
+has the color of your Trailhead rank.
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  display-type: 'card'
+  card-glow: 'visible'
+```
+
+- With the `icon` and `table` displays, each list glows as one group.
+- With the `detail` display, a `dimmed` logo can lose its glow.
 
 #### Generative Backgrounds
 

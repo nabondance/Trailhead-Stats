@@ -33,6 +33,8 @@ describe('Input Validation Tests', () => {
     inputs.commitMessage = 'Update Trailhead Stats in {file}'
     inputs.darkStyle = 'dimmed'
     inputs.cardBackground = 'theme'
+    inputs.cardGlow = 'hidden'
+    inputs.cardResolution = 'standard'
     inputs.cardLayout = 'full'
     inputs.showCounter = 'hidden'
     inputs.showCounterList = 'badges'
@@ -670,6 +672,8 @@ describe('Input Validation Tests', () => {
       'certificationSort',
       ['default', 'newest', 'oldest']
     ],
+    ['card-glow', 'cardGlow', ['hidden', 'visible']],
+    ['card-resolution', 'cardResolution', ['standard', 'high', 'xhigh']],
     ['show-counter', 'showCounter', ['hidden', 'pill', 'stat', 'label']],
     ['card-layout', 'cardLayout', ['full', 'compact']]
   ])('%s', (name, field, values) => {
