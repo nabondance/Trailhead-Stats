@@ -12,6 +12,8 @@ import { displayStats, prepareData } from '../../src/displayStats.js'
 import { generateHtmlContent } from '../../src/card/html.js'
 import { launchBrowser, renderCardPng } from './lib/card-render.js'
 
+// The default look of the action. The CI previews also cover `classic`.
+const cardInputs = { ...fixtureInputs, cardStyle: 'modern' }
 const DARK_STYLES = ['dimmed', 'dark', 'high-contrast']
 
 function parseOutDir(args) {
@@ -48,13 +50,13 @@ async function main() {
       const data = prepareData(...build())
       await screenshot(
         browser,
-        generateHtmlContent(data, fixtureInputs, 'light'),
+        generateHtmlContent(data, cardInputs, 'light'),
         path.join(outDir, `${name}-card-light.png`)
       )
       for (const darkStyle of DARK_STYLES) {
         await screenshot(
           browser,
-          generateHtmlContent(data, { ...fixtureInputs, darkStyle }, 'dark'),
+          generateHtmlContent(data, { ...cardInputs, darkStyle }, 'dark'),
           path.join(outDir, `${name}-card-${darkStyle}.png`)
         )
       }

@@ -17,9 +17,10 @@ file of the user's repository.
    is `false`, it commits and pushes. Use `bash scripts/agent/smoke.sh`, which
    cannot write.
 5. **New work ships as v3 minor releases.** v3.0.0 is out, so nothing may break
-   v3 users: a new input is opt-in and its default keeps the current output. Ask
-   the owner before any breaking change. v2 is frozen, so never propose a v2.x
-   release.
+   v3 users: a new input is opt-in and its default keeps the current output (the
+   only exceptions, decided by the owner: since v3.4, `card-style` is `modern`
+   and `card-resolution` is `high`). Ask the owner before any breaking change.
+   v2 is frozen, so never propose a v2.x release.
 6. **Track work in the private GitHub Project #1** (owner `nabondance`). Never
    create repo issues, labels or milestones. The `Version` field is the roadmap:
    the lowest version with open items is next. `v3.x` items are not planned yet.
