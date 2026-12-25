@@ -318,6 +318,44 @@ describe('wording', () => {
     }
   })
 
+  it('only leaves the names of the user to type', () => {
+    const typed = options.filter(item => {
+      const { items, menu, quick } = describeOption(item)
+      return !item.choices && !isOnOff(item) && !(items ?? menu ?? quick)
+    })
+    expect(typed.map(({ name }) => name).sort()).toEqual([
+      'branch',
+      'card-path',
+      'commit-message',
+      'display-file',
+      // These have a color to pick.
+      'show-skill-custom-color-high',
+      'show-skill-custom-color-low',
+      'show-skill-custom-color-medium',
+      'trailhead-username'
+    ])
+  })
+
+  it('only offers values that the action accepts, with readable names', () => {
+    for (const item of options) {
+      const { items = [], menu = [], quick = [] } = describeOption(item)
+      for (const value of [...items, ...menu, ...quick]) {
+        expect(cleanValue(item, value)).toBe(value)
+        const label = valueLabel(item, value)
+        if (!/^\d+$/.test(label)) expect(label).toMatch(READABLE)
+      }
+    }
+    expect(describeOption(option('show-counter-list')).items).toEqual(
+      expect.arrayContaining(option('show-counter-list').default.split(','))
+    )
+    expect(valueLabel(option('locale'), 'pt-BR')).toBe('Portuguese (Brazil)')
+    expect(valueLabel(option('locale'), '')).toBe('Default')
+    for (const tag of ['ar-u-nu-latn', 'en-x-foo']) {
+      expect(cleanValue(option('locale'), tag)).toBe(tag)
+      expect(valueLabel(option('locale'), tag)).toBe(tag)
+    }
+  })
+
   // Only the friendlier words are optional: the option must still work.
   it('falls back to action.yml for what it does not know', () => {
     const glow = {

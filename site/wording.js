@@ -1,7 +1,7 @@
 // Friendlier words and pictures for the options, all optional: without an entry
 // here, an option keeps the text of action.yml and its values are made readable.
 import { isIgnored } from './config.js'
-import { parseCounters } from '../src/card/counters.js'
+import { COUNTERS, parseCounters } from '../src/card/counters.js'
 
 const VALUES = {
   hidden: 'Hidden',
@@ -16,8 +16,28 @@ const VALUES = {
 }
 
 const OWN_COLORS = {
-  title: 'Your own colors',
-  help: 'Set all three. They replace the colors above.'
+  title: 'Use my own colors',
+  help: 'They replace the colors above.'
+}
+
+// Offered for the numbers and dates. The browser gives their names. The languages
+// of the user come first, so this only has the most likely ones.
+const LOCALES =
+  'ar bg ca cs da de de-AT de-CH el en-AU en-CA en-GB en-IE en-IN en-US es es-AR es-MX et fi fr fr-BE fr-CA fr-CH he hi hr hu id it ja ko lt lv ms nb nl nl-BE pl pt-BR pt-PT ro ru sk sl sr sv th tr uk vi zh-CN zh-TW'.split(
+    ' '
+  )
+const languageNames = new Intl.DisplayNames('en', {
+  type: 'language',
+  languageDisplay: 'standard'
+})
+
+// A link can have a valid tag without a name, such as `ar-u-nu-latn`.
+function languageName(locale) {
+  try {
+    return languageNames.of(locale)
+  } catch {
+    return locale
+  }
 }
 
 // The compact card has a fixed content.
@@ -34,6 +54,8 @@ const usesCertifications = values =>
 // example card, `bars` the skill bars, `display` a sketch of the display mode.
 // `needs` is the value of another option without which this one does nothing.
 // `alsoFor` tells when it still does something although its part is hidden.
+// So that nobody has to type a value: `items` are the names to tick and to sort,
+// `menu` the values to pick from, and `quick` the usual ones, next to a field.
 const WORDING = [
   {
     match: /^trailhead-username$/,
@@ -90,12 +112,19 @@ const WORDING = [
   {
     match: /^show-counter-list$/,
     label: 'Which ones',
-    help: 'In order, separated by commas: badges, superbadges, certifications, trails, points, stamps, fde-level, implementation-ready.'
+    help: 'A counter at 0 is not shown.',
+    items: [...COUNTERS.keys()],
+    values: {
+      'fde-level': 'Agentforce FDE level',
+      'implementation-ready': 'Implementation Ready'
+    }
   },
   {
     match: /^locale$/,
     label: 'Number and date format',
-    help: 'A language code, like en-US, de or pt-BR.',
+    help: 'The texts stay in English.',
+    menu: LOCALES,
+    nameOf: languageName,
     empty: 'Default'
   },
   {
@@ -116,7 +145,11 @@ const WORDING = [
   { match: /^show-event-badge-latest$/, label: 'Event badge' },
   { match: /^show-stamp-latest$/, label: 'Stamp' },
   { match: /^show-skill$/, label: 'Show my skills' },
-  { match: /^show-skill-number$/, label: 'How many' },
+  {
+    match: /^show-skill-number$/,
+    label: 'How many',
+    quick: ['3', '5', '10', '20']
+  },
   { match: /^show-skill-theme$/, label: 'Colors', picture: 'bars' },
   { match: /^show-skill-custom-color-high$/, label: 'High', set: OWN_COLORS },
   {
@@ -134,6 +167,7 @@ const WORDING = [
     match: /^show-.*-limit$/,
     label: 'How many at most',
     help: '',
+    quick: ['', '5', '10', '20', '50'],
     empty: 'No limit'
   },
   {
@@ -215,9 +249,9 @@ function describeOption(option) {
 }
 
 function valueLabel(option, value) {
-  return (
-    describeOption(option).values[value] ?? VALUES[value] ?? humanize(value)
-  )
+  const { values, empty, nameOf } = describeOption(option)
+  if (value === '' && empty) return empty
+  return values[value] ?? nameOf?.(value) ?? VALUES[value] ?? humanize(value)
 }
 
 const isOnOff = ({ kind, choices }) =>

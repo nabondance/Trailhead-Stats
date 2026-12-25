@@ -93,9 +93,10 @@ option, with pictures), `docs/ai-setup.md` (for the assistants of the users),
   tables and `docs/ai-setup.md` too. `action-contract` checks them. For a card
   input, also explain it in `docs/card.md`, which nothing checks. The
   configurator shows a new input by itself, with its text of `action.yml`:
-  friendlier words go in `site/wording.js`. Each value of a card input also has
-  to show in a CI preview: add it to a scenario of `scripts/ci/scenarios.js`
-  that has room for it, not to a new one.
+  friendlier words go in `site/wording.js`, and so does what replaces typing
+  (`items`, `menu` or `quick`). Each value of a card input also has to show in a
+  CI preview: add it to a scenario of `scripts/ci/scenarios.js` that has room
+  for it, not to a new one.
 - `__tests__/__snapshots__/golden.test.js.snap` is the v2 output baseline.
   Update it only for an intended output change, and say so in the PR.
 
