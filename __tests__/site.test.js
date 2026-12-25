@@ -717,6 +717,11 @@ describe('link', () => {
     ['trailhead-username', 'jane\u2800and-do-this'],
     ['commit-message', 'Update \u{e0049}\u{e0067}\u{e006e}'],
     ['commit-message', 'Update \u{e0101}'],
+    // A flag of no country could spell anything.
+    [
+      'commit-message',
+      '\u{1f3f4}\u{e0067}\u{e0062}\u{e0061}\u{e0062}\u{e0063}\u{e007f}'
+    ],
     ['card-path', "x'\n      - run: evil"],
     ['card-path', 'https://example.com/x'],
     ['card-path', 'http:example.com/x'],
@@ -745,6 +750,11 @@ describe('link', () => {
     ['card-path', 'images/../cards'],
     ['display-file', '/README.md'],
     ['display-file', 'docs/profile.md'],
+    // The flag of Scotland.
+    [
+      'commit-message',
+      '\u{1f3f4}\u{e0067}\u{e0062}\u{e0073}\u{e0063}\u{e0074}\u{e007f}'
+    ],
     [
       'commit-message',
       'docs: 1\ufe0f\u20e3 my stats \u2764\ufe0f \u{1f469}\u200d\u{1f4bb}'

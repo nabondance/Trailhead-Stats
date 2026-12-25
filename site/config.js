@@ -19,10 +19,11 @@ const MAX_LENGTH = 256
 // AI assistant.
 const HIDDEN =
   /[\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}\u2028\u2029\u2800]/u
-// An emoji, with the two invisible characters that can be part of one. The first
-// ones are the keys, like 1 in a square.
+// An emoji, with the invisible characters that can be part of one. The first ones
+// are the keys, like 1 in a square, then the flags of England, Scotland and Wales:
+// their letters are invisible, so no other one is accepted.
 const EMOJI =
-  /[\d#*]\ufe0f\u20e3|\p{Extended_Pictographic}\p{Emoji_Modifier}?\ufe0f?\u200d?/gu
+  /[\d#*]\ufe0f\u20e3|\u{1f3f4}\u{e0067}\u{e0062}(?:\u{e0065}\u{e006e}\u{e0067}|\u{e0073}\u{e0063}\u{e0074}|\u{e0077}\u{e006c}\u{e0073})\u{e007f}|\p{Extended_Pictographic}\p{Emoji_Modifier}?\ufe0f?\u200d?/gu
 
 // The parts of the card, in its order, then the file. The first match wins, so
 // `other` takes an input that no part knows. `lead` is the option that shows or
