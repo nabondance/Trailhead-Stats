@@ -186,15 +186,19 @@ function generateCss(styleTheme, darkStyle, cardBackground = 'theme') {
   return style
 }
 
+// They replace the theme only when all three are set.
+const hasCustomSkillColors = inputs =>
+  Boolean(
+    inputs.showSkillCustomColorHigh &&
+    inputs.showSkillCustomColorMedium &&
+    inputs.showSkillCustomColorLow
+  )
+
 // `rank` is only read by the `rank` theme.
 function getSkillColorMap(styleTheme, inputs, rank) {
   let skillColorsMap = new Map()
   // Take custom colors if they are defined
-  if (
-    inputs.showSkillCustomColorHigh &&
-    inputs.showSkillCustomColorMedium &&
-    inputs.showSkillCustomColorLow
-  ) {
+  if (hasCustomSkillColors(inputs)) {
     skillColorsMap.set('high', inputs.showSkillCustomColorHigh)
     skillColorsMap.set('medium', inputs.showSkillCustomColorMedium)
     skillColorsMap.set('low', inputs.showSkillCustomColorLow)
@@ -267,5 +271,6 @@ export {
   generateCss,
   getSkillColorMap,
   getSkillThemeColors,
-  getSkillBackgroundColor
+  getSkillBackgroundColor,
+  hasCustomSkillColors
 }

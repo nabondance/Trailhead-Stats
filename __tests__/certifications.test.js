@@ -149,7 +149,8 @@ describe('logo crop', () => {
     expect(latest.filter(tag => tag.includes('object-fit'))).toEqual([
       latest[0]
     ])
-    expect(latest[0]).toContain('height: calc(64px * 0.98)')
+    // Of the five rows, the first one is larger.
+    expect(latest[0]).toContain('height: calc(104px * 0.98)')
   })
 
   it('keeps no room for a missing logo', () => {

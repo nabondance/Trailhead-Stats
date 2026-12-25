@@ -114,7 +114,36 @@ function rankSkillColors(rank, styleTheme) {
   }
 }
 
+// The accent of the modern card, in the color of the rank.
+// White text stays readable on the light one, and the dark one stands out.
+function accentColor(rank, styleTheme) {
+  const color = rankColor(rank)
+  return styleTheme === 'dark'
+    ? withLuminance(color, Math.max(0.3, luminance(color)))
+    : withWhiteContrast(color, 4.6)
+}
+
+// One color per skill, from the one of the rank to its neighbors on the color
+// wheel. With many skills the steps get smaller, so they never go around it.
+const HUE_STEP = 30
+const HUE_RANGE = 150
+
+function neighborColors(rank, styleTheme, number) {
+  const [hue, saturation] = hexToHsl(rankColor(rank))
+  const step = Math.min(HUE_STEP, HUE_RANGE / Math.max(number - 1, 1))
+  return Array.from({ length: number }, (_, index) => {
+    const color = hslToHex(hue - index * step, Math.min(saturation, 72), 45)
+    // The blues are too dark for the dark card, so there every bar is as light
+    // as white text allows.
+    return styleTheme === 'dark'
+      ? withLuminance(color, 1.05 / 4.8 - 0.05)
+      : withWhiteContrast(color, 4.8)
+  })
+}
+
 export {
+  accentColor,
+  neighborColors,
   RANKS,
   rankColor,
   rankSkillColors,

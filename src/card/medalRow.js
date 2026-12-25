@@ -18,16 +18,30 @@ const css = `
                       }
                     </style>`
 
-// A medal and its name, under the header. The classes keep the name of the first
-// row that used them.
-function medalRow(imageUrl, text) {
+function medalImage(imageUrl) {
   // With an empty alt and no fixed size, a medal that fails to load takes no
   // room instead of showing a broken image.
-  const medal = imageUrl
+  return imageUrl
     ? `<img src="${escapeHtml(imageUrl)}" alt="" class="agentblazer-medal">`
     : ''
-  return `${css}
-                    <div class="agentblazer">${medal}<span>${escapeHtml(text)}</span></div>`
 }
 
-export { medalRow }
+// A medal and its name, under the header, or nothing without a medal. The
+// classes keep the name of the first row that used them.
+function medalRow(medal) {
+  if (!medal) return ''
+  return `${css}
+                    <div class="agentblazer">${medalImage(medal.imageUrl)}<span>${escapeHtml(medal.text)}</span></div>`
+}
+
+// The same medals in the header of the modern card.
+function headerMedals(medals) {
+  if (medals.length === 0) return ''
+  const items = medals.map(
+    ({ imageUrl, text }) =>
+      `<div class="medal">${medalImage(imageUrl)}<span>${escapeHtml(text)}</span></div>`
+  )
+  return `<div class="medals${medals.length === 1 ? ' medals-single' : ''}">${items.join('')}</div>`
+}
+
+export { headerMedals, medalRow }

@@ -3,6 +3,27 @@ import { formatNumber } from '../format.js'
 import { isModern } from './modern.js'
 import { moreTile } from './moreTile.js'
 
+// Without the words that every certification, or superbadge, starts with.
+const shortTitle = title =>
+  String(title)
+    .trim()
+    .replace(/^(Salesforce Certified|Superbadge:) (?=\S)/, '')
+
+const STATUS_COLORS = new Map([
+  ['Active', '#2DA44E'],
+  ['Maintenance Due', '#D4880B'],
+  ['Expired', '#D1383D'],
+  ['Retired', '#8C959F']
+])
+
+// No dot for a status that is not in the list.
+function statusDot(status) {
+  const color = STATUS_COLORS.get(status)
+  return color
+    ? `<span class="status-dot" style="background-color: ${color}"></span>`
+    : ''
+}
+
 // Optional CSS a section sets on the logo of one item.
 function logoStyle(detail) {
   return detail.logoStyle ? ` style="${escapeHtml(detail.logoStyle)}"` : ''
@@ -54,11 +75,13 @@ function detailText(detail) {
 
 // With `modern`, the title has its own line and the rest goes under it.
 function stackedText(detail) {
+  const title = detail?.title && shortTitle(detail.title)
+  const dot = statusDot(detail?.dotStatus ?? detail?.status)
   const rest = [detail?.status, detail?.kind]
     .filter(Boolean)
     .map(value => escapeHtml(value))
     .join(' · ')
-  return `<div class="detail-text"><b>${escapeHtml(detail?.title)}</b>${rest ? `<span class="detail-status">${rest}</span>` : ''}</div>`
+  return `<div class="detail-text"><b>${escapeHtml(title)}</b>${rest ? `<span class="detail-status">${dot}${rest}</span>` : ''}</div>`
 }
 
 function rowText(detail, inputs) {
@@ -68,7 +91,20 @@ function rowText(detail, inputs) {
     : detailText(detail)
 }
 
-function makeDetailDisplay(details, name, limit, inputs) {
+// The last row of a list with a limit. With `modern`, a tile takes the place of
+// one more logo.
+function moreRow(text, shape, inputs) {
+  if (isModern(inputs)) {
+    return `
+      <div class="detail">${moreTile(text, shape, 'detail-logo')}</div>`
+  }
+  return `
+      <div class="detail" style="justify-content: center; padding: 15px 5px">
+        <b>${text}</b>
+      </div>`
+}
+
+function makeDetailDisplay(details, name, limit, shape, inputs) {
   let detailHtml = ''
   const detailsLength = details?.length
   if (detailsLength > 0) {
@@ -78,7 +114,7 @@ function makeDetailDisplay(details, name, limit, inputs) {
       `${formatNumber(detailsLength, inputs.locale)} ${name}`,
       inputs
     )
-    detailHtml += shown
+    const rows = shown
       .map(
         detail => `
       <div class="detail">
@@ -87,12 +123,11 @@ function makeDetailDisplay(details, name, limit, inputs) {
       </div>`
       )
       .join('')
-    if (hidden > 0) {
-      detailHtml += `
-      <div class="detail" style="justify-content: center; padding: 15px 5px">
-        <b>${moreText(hidden, inputs.locale)}</b>
-      </div>`
-    }
+    const more =
+      hidden > 0 ? moreRow(moreText(hidden, inputs.locale), shape, inputs) : ''
+    detailHtml += isModern(inputs)
+      ? `<div class="detail-list">${rows}${more}</div>`
+      : rows + more
   }
 
   return detailHtml
@@ -127,7 +162,7 @@ function selectHtmlDisplay(
     case 'table':
       return makeLogoDisplay(displayType, details, name, limit, shape, inputs)
     case 'detail':
-      return makeDetailDisplay(details, name, limit, inputs)
+      return makeDetailDisplay(details, name, limit, shape, inputs)
     case 'number':
       return makeNumberDisplay(details, name, inputs)
     default:
@@ -135,4 +170,4 @@ function selectHtmlDisplay(
   }
 }
 
-export { selectHtmlDisplay, heading, limitItems, moreText }
+export { selectHtmlDisplay, heading, limitItems, moreText, shortTitle }

@@ -17,6 +17,12 @@ import { stampsSection } from './stamps.js'
 import { compactCard } from './compact.js'
 import { isModern, modernStyles, modernText } from './modern.js'
 
+// The modern card has the medals in its header.
+const medalSections = (data, inputs) =>
+  isModern(inputs)
+    ? ''
+    : agentblazerSection(data, inputs) + sfdxHardisSection(data, inputs)
+
 function generateHtmlContent(data, inputs, styleTheme) {
   const html = `
         <html>
@@ -24,14 +30,14 @@ function generateHtmlContent(data, inputs, styleTheme) {
                 <meta charset="UTF-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
                 <title>Trailhead Stats Card</title>
-                ${generateCss(styleTheme, inputs.darkStyle, inputs.cardBackground)}${backgroundStyles(inputs)}${modernStyles(inputs)}${glowStyles(data, inputs, styleTheme)}
+                ${generateCss(styleTheme, inputs.darkStyle, inputs.cardBackground)}${backgroundStyles(inputs)}${modernStyles(data, inputs, styleTheme)}${glowStyles(data, inputs, styleTheme)}
             </head>
             <body>
                 ${
                   inputs.cardLayout === 'compact'
                     ? compactCard(data, inputs, styleTheme)
                     : `<div class="card${isModern(inputs) ? ' modern' : ''}">
-                    ${headerSection(data, inputs)}${nextRankSection(data, inputs, styleTheme)}${agentblazerSection(data, inputs)}${sfdxHardisSection(data, inputs)}
+                    ${headerSection(data, inputs)}${nextRankSection(data, inputs, styleTheme)}${medalSections(data, inputs)}
                     <div class="card-content">
                         ${latestSection(data, inputs)}
 

@@ -5,6 +5,12 @@ import { prepareData } from '../src/displayStats.js'
 import { generateHtmlContent } from '../src/card/html.js'
 import { generateCss } from '../src/cardCss.js'
 import { modernStyles } from '../src/card/modern.js'
+import {
+  RANKS,
+  accentColor,
+  contrast as ratio,
+  neighborColors
+} from '../src/card/palette.js'
 import { isAllowedRequest } from '../src/cardGenerator.js'
 import { readActionInputs } from '../scripts/agent/lib/action-yml.js'
 import {
@@ -14,7 +20,9 @@ import {
   busyProfile,
   certificationsProfile,
   stampsProfile,
-  hostileProfile
+  hostileProfile,
+  climbingProfile,
+  trainedProfile
 } from './fixtures/trailhead.js'
 
 const modern = { ...fixtureInputs, cardStyle: 'modern' }
@@ -162,7 +170,7 @@ describe('card-style modern', () => {
     const html = card(data, { showCertificationMaintenance: 'visible' })
     expect(html).toContain('<span class="detail-status">A · B</span>')
     expect(html).toMatch(
-      /<div class="detail-text"><b>Platform App Builder<\/b><span class="detail-status">Maintenance due by/
+      /<div class="detail-text"><b>Platform App Builder<\/b><span class="detail-status"><span class="status-dot"[^>]*><\/span>Maintenance due by/
     )
   })
 
@@ -172,11 +180,221 @@ describe('card-style modern', () => {
         .slice(html.indexOf('<body>'))
         .replace(' modern', '')
         .replace(/<style>[\s\S]*?<\/style>|\s+/g, '')
+        // The skills have the colors of the style.
+        .replace(/background-color:#\w+/g, '')
     const data = prepareData(...busyProfile())
     const inputs = { cardLayout: 'compact' }
     expect(strip(card(data, inputs))).toBe(
       strip(card(data, { ...inputs, cardStyle: 'classic' }))
     )
+  })
+})
+
+describe('header of the modern card', () => {
+  const status = {
+    showAgentblazer: 'visible',
+    showSfdxHardis: 'visible',
+    showNextRank: 'visible'
+  }
+  const header = html =>
+    html.slice(html.indexOf('class="card-header"'), html.indexOf('<h2>'))
+
+  it('shows the figures in columns', () => {
+    const html = header(render(fullProfile))
+    expect(html.match(/<div><b>[^<]+<\/b>\w+<\/div>/g)).toEqual([
+      '<div><b>321</b>Badges</div>',
+      '<div><b>123\u00a0456</b>Points</div>',
+      '<div><b>42</b>Trails</div>'
+    ])
+    expect(html).not.toContain('class="medals')
+  })
+
+  it.each(['pill', 'stat', 'label'])('shows the %s counters', showCounter => {
+    const html = header(render(fullProfile, { showCounter }))
+    expect(html).toContain(`class="counters counters-${showCounter}"`)
+    expect(html).not.toContain('class="figures"')
+  })
+
+  it('has one large medal, or two small ones', () => {
+    const one = header(render(climbingProfile, status))
+    expect(one).toContain('class="medals medals-single"')
+    expect(one.match(/class="medal"/g)).toHaveLength(1)
+    const two = header(render(trainedProfile, status))
+    expect(two).toContain('class="medals"')
+    expect(two.match(/class="medal"/g)).toHaveLength(2)
+    expect(two).toContain('sfdx-hardis Release Manager')
+  })
+
+  it.each(['showAgentblazer', 'showSfdxHardis'])('hides %s alone', name => {
+    const html = render(trainedProfile, { ...status, [name]: 'hidden' })
+    expect(html.match(/class="medal"/g)).toHaveLength(1)
+  })
+
+  it('makes the title smaller only when it would wrap', () => {
+    const size = (rank, isMvp, overrides) => {
+      const data = { ...prepareData(...trainedProfile()), rank, isMvp }
+      const html = card(data, { showMvp: 'visible', ...overrides })
+      const [, style] = html.match(/<h1([^>]*)>/)
+      return Number(style.match(/font-size: (\d+)px/)?.[1] ?? 50)
+    }
+    const one = { showAgentblazer: 'visible' }
+    expect(size('Double Star Ranger', true)).toBe(50)
+    expect(size('Double Star Ranger', false, one)).toBe(50)
+    expect(size('Double Star Ranger', true, one)).toBe(43)
+    expect(size('Double Star Ranger', false, status)).toBe(45)
+    expect(size('Double Star Ranger', true, status)).toBe(36)
+    expect(size('Ranger', true, status)).toBe(50)
+    expect(size('A rank with a very long name', true, status)).toBe(32)
+  })
+
+  it('draws the next rank as the background of its text', () => {
+    const html = render(climbingProfile, status)
+    expect(html).toContain(
+      'class="next-rank" style="background-size: 76% 100%"'
+    )
+    expect(html).toContain('Next rank: <b>Double Star Ranger</b>')
+    expect(html).not.toContain('next-rank-bar')
+    expect(render(climbingProfile)).not.toContain('class="next-rank"')
+  })
+})
+
+describe('rows of the modern card', () => {
+  const LATEST = [
+    'showCertificationLatest',
+    'showBadgeLatest',
+    'showSuperBadgeLatest',
+    'showEventBadgeLatest',
+    'showStampLatest'
+  ]
+
+  it.each([1, 2, 3, 4, 5])('leaves no hole with %i latest', count => {
+    const hidden = LATEST.slice(count).map(name => [name, 'hidden'])
+    const html = render(fullProfile, Object.fromEntries(hidden))
+    expect(rows(html)).toHaveLength(count)
+    const large = html.match(/class="latest-row latest-first"/g) ?? []
+    expect(large).toHaveLength(count % 2)
+  })
+
+  it('shortens the titles of the certifications and the superbadges', () => {
+    const data = prepareData(...fullProfile())
+    const [cert] = data.certificationsDetails
+    data.certificationsDetails = [
+      { ...cert, title: 'Salesforce Certified Data 360 Consultant' },
+      { ...cert, title: 'Salesforce Certified' }
+    ]
+    data.superBadgeDetails = [{ title: 'Superbadge: Apex', iconUrl: '' }]
+    const html = card(data, {
+      showCertification: 'detail',
+      showSuperBadge: 'detail'
+    })
+    for (const title of ['Data 360 Consultant', 'Salesforce Certified', 'Apex'])
+      expect(html).toContain(`<div class="detail-text"><b>${title}</b>`)
+  })
+
+  it('puts a dot before a known status only', () => {
+    const data = prepareData(...fullProfile())
+    data.eventBadgeDetails = ['Expired', 'Unknown', '"><i>'].map(status => ({
+      title: 'T',
+      iconUrl: '',
+      status
+    }))
+    const html = card(data, {
+      showEventBadge: 'detail',
+      showCertification: 'hidden'
+    })
+    expect(html.match(/class="status-dot"/g)).toHaveLength(1)
+    expect(html).toContain('background-color: #D1383D"></span>Expired<')
+    expect(html).not.toContain('<i>')
+  })
+
+  it('keeps the dot of a status written as a date', () => {
+    const html = render(certificationsProfile, {
+      showCertificationMaintenance: 'visible'
+    })
+    expect(html).toMatch(/#D4880B"><\/span>Maintenance due by/)
+  })
+
+  it('ends a limited list with a tile', () => {
+    const html = render(certificationsProfile, {
+      showCertification: 'detail',
+      showCertificationLimit: 1
+    })
+    expect(html).toMatch(/<svg [^>]*aria-label="\+3" class="detail-logo"/)
+  })
+})
+
+describe('skill colors of the modern card', () => {
+  const colors = overrides =>
+    [
+      ...render(fullProfile, overrides).matchAll(
+        /class="skill-bar" style="width: [\d.]+px; background-color: ([^;]+);/g
+      )
+    ].map(([, color]) => color)
+
+  it.each(['full', 'compact'])('has one color per skill, %s', cardLayout => {
+    const found = colors({ cardLayout, showSkillTheme: 'default' })
+    expect(found).toEqual(neighborColors('Ranger', 'light', found.length))
+    expect(new Set(found).size).toBe(found.length)
+  })
+
+  it.each(['olympic', 'halloween', 'winter', 'spring', 'summer', 'rank'])(
+    'keeps the %s theme',
+    showSkillTheme => {
+      expect(colors({ showSkillTheme })).toEqual(
+        colors({ showSkillTheme, cardStyle: 'classic' })
+      )
+    }
+  )
+
+  it('keeps the custom colors, only when all three are set', () => {
+    const custom = {
+      showSkillCustomColorHigh: '#111111',
+      showSkillCustomColorMedium: '#222222',
+      showSkillCustomColorLow: '#333333'
+    }
+    expect(colors(custom)[0]).toBe('#111111')
+    expect(colors({ ...custom, showSkillCustomColorLow: '' })).toEqual(colors())
+  })
+
+  const ranks = [...RANKS, 'Unknown'].flatMap(rank =>
+    ['light', 'dark'].map(theme => [rank, theme])
+  )
+
+  it.each(ranks)('%s, %s: white text reads on every bar', (rank, theme) => {
+    for (const number of [1, 5, 20]) {
+      const found = neighborColors(rank, theme, number)
+      expect(found).toHaveLength(number)
+      for (const color of found) {
+        expect(ratio(color, '#FFFFFF')).toBeGreaterThanOrEqual(4.5)
+        // Every bar stands out from the dark cards.
+        if (theme === 'dark')
+          expect(ratio(color, '#202830')).toBeGreaterThan(2.5)
+      }
+    }
+  })
+
+  it.each(ranks)('%s, %s: text reads on the tints', (rank, theme) => {
+    const channels = hex =>
+      [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16))
+    const mix = (over, under, share) =>
+      `#${channels(over)
+        .map((value, i) =>
+          Math.round(value * share + channels(under)[i] * (1 - share))
+            .toString(16)
+            .padStart(2, '0')
+        )
+        .join('')}`
+    const accent = accentColor(rank, theme)
+    const text = theme === 'dark' ? '#FFFFFF' : '#1F2328'
+    const cards =
+      theme === 'dark' ? ['#202830', '#0E1117', '#02040A'] : ['#FFFFFF']
+    for (const background of cards) {
+      // The next rank, then the small gray labels of the header.
+      const fill = mix(accent, mix(text, background, 0.09), 0.38)
+      expect(ratio(text, fill)).toBeGreaterThanOrEqual(4.5)
+      const wash = mix(accent, background, 0.24)
+      expect(ratio(mix(text, wash, 0.68), wash)).toBeGreaterThanOrEqual(4.5)
+    }
   })
 })
 
@@ -199,7 +417,7 @@ describe('muted text contrast', () => {
   const share =
     Number(
       /--color-muted: color-mix\(in srgb, var\(--color-text\) (\d+)%/.exec(
-        modernStyles(modern)
+        modernStyles({ rank: 'Ranger' }, modern, 'light')
       )[1]
     ) / 100
 

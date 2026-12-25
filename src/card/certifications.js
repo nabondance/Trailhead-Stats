@@ -20,7 +20,8 @@ const CROPPED_LOGOS = {
   icon: croppedLogo('100px'),
   table: croppedLogo('100px'),
   compact: croppedLogo('var(--icon-size)'),
-  latest: croppedLogo('64px')
+  latest: croppedLogo('64px'),
+  latestFirst: croppedLogo('104px')
 }
 
 // The box of a `detail` logo follows its image, up to the maximum width of the
@@ -47,7 +48,11 @@ function certificationList(data, inputs, displayType) {
       maintenanceStatus(cert, inputs.locale)
     return {
       ...cert,
-      ...(dueStatus && { status: dueStatus, longStatus: true }),
+      ...(dueStatus && {
+        status: dueStatus,
+        longStatus: true,
+        dotStatus: cert.status
+      }),
       logoStyle: [
         // Without a logo, there is no room to keep for it.
         cert.iconUrl && logoCrop(displayType, inputs),

@@ -1,7 +1,13 @@
-import { getSkillColorMap, getSkillBackgroundColor } from '../cardCss.js'
+import {
+  getSkillColorMap,
+  getSkillBackgroundColor,
+  hasCustomSkillColors
+} from '../cardCss.js'
 import { escapeHtml } from '../escape.js'
 import { formatNumber } from '../format.js'
 import { heading } from './display.js'
+import { isModern } from './modern.js'
+import { neighborColors } from './palette.js'
 
 function skillsSection(data, inputs, styleTheme) {
   const numberTopSkills = inputs.showSkillNumber
@@ -34,6 +40,13 @@ function topSkills(skills, number) {
   return [...skills].sort((a, b) => b.points - a.points).slice(0, number)
 }
 
+// With `modern`, the default theme is one color per skill. Another theme and the
+// custom colors still win.
+const hasOwnColors = inputs =>
+  isModern(inputs) &&
+  !hasCustomSkillColors(inputs) &&
+  [undefined, 'default'].includes(inputs.showSkillTheme)
+
 // One bar per skill, between minWidth and maxWidth pixels.
 function skillBars(skills, inputs, styleTheme, rank, minWidth, maxWidth) {
   // Find the maximum and minimum skill points
@@ -51,8 +64,12 @@ function skillBars(skills, inputs, styleTheme, rank, minWidth, maxWidth) {
   // Get the skill color map
   const skillColorsMap = getSkillColorMap(styleTheme, inputs, rank)
 
+  const ownColors = hasOwnColors(inputs)
+    ? neighborColors(rank, styleTheme, skills.length)
+    : []
+
   return skills
-    .map(skill => {
+    .map((skill, index) => {
       // With no range (one skill shown, or equal points) every bar is a
       // top skill, so it gets the full width.
       const normalizedWidth =
@@ -63,11 +80,9 @@ function skillBars(skills, inputs, styleTheme, rank, minWidth, maxWidth) {
           : maxWidth
 
       // Use dynamic color based on thresholds
-      const skillColor = getSkillBackgroundColor(
-        skill.points,
-        thresholds,
-        skillColorsMap
-      )
+      const skillColor =
+        ownColors[index] ??
+        getSkillBackgroundColor(skill.points, thresholds, skillColorsMap)
       return `
       <div class="skill-container">
         <div class="skill-bar" style="width: ${normalizedWidth}px; background-color: ${skillColor};">
