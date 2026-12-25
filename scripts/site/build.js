@@ -115,10 +115,9 @@ async function buildSite(out) {
   // First, so that the next build can replace one that stopped halfway.
   fs.writeFileSync(path.join(out, 'site', MARKER), JSON.stringify(data))
   fs.copyFileSync(path.join(SITE, 'index.html'), path.join(out, 'index.html'))
-  fs.copyFileSync(
-    path.join(SITE, 'style.css'),
-    path.join(out, 'site/style.css')
-  )
+  for (const name of ['style.css', 'share.jpg']) {
+    fs.copyFileSync(path.join(SITE, name), path.join(out, 'site', name))
+  }
   fs.copyFileSync(LOGO, path.join(out, 'site', 'logo.svg'))
   // Same folders as the repository, so the imports work as they are.
   for (const file of importedFiles(path.join(SITE, 'app.js'))) {

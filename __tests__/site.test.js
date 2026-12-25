@@ -101,6 +101,16 @@ describe('site build', () => {
     expect(fs.existsSync(path.join(out, 'src/card/html.js'))).toBe(true)
   })
 
+  it('has an image for the links to it', () => {
+    const html = fs.readFileSync(path.join(out, 'index.html'), 'utf8')
+    const meta = name =>
+      new RegExp(`property="og:${name}"\\s+content="([^"]+)"`).exec(html)[1]
+    expect(meta('image').startsWith(meta('url'))).toBe(true)
+    const file = path.join(out, meta('image').slice(meta('url').length))
+    // The start of a JPEG file.
+    expect(fs.readFileSync(file).subarray(0, 3).toString('hex')).toBe('ffd8ff')
+  })
+
   it('explains itself when a script does not load', () => {
     const html = fs.readFileSync(path.join(out, 'index.html'), 'utf8')
     const css = fs.readFileSync(path.join(out, 'site/style.css'), 'utf8')
