@@ -20,13 +20,14 @@ import "node:assert";
 import "node:stream/promises";
 import "node:process";
 import { EOL as __WEBPACK_EXTERNAL_MODULE_os_EOL__, default as __WEBPACK_EXTERNAL_MODULE_os_default__ } from "os";
-import { default as __WEBPACK_EXTERNAL_MODULE_crypto_default__, randomUUID as __WEBPACK_EXTERNAL_MODULE_crypto_randomUUID__ } from "crypto";
+import { randomUUID as __WEBPACK_EXTERNAL_MODULE_crypto_randomUUID__ } from "crypto";
 import "http";
 import "https";
 import "string_decoder";
 import { EventEmitter as __WEBPACK_EXTERNAL_MODULE_events_EventEmitter__ } from "events";
 import { default as __WEBPACK_EXTERNAL_MODULE_child_process_default__, spawn as __WEBPACK_EXTERNAL_MODULE_child_process_spawn__ } from "child_process";
 import { setTimeout as __WEBPACK_EXTERNAL_MODULE_timers_setTimeout__ } from "timers";
+import { writeFile as __WEBPACK_EXTERNAL_MODULE_fs_promises_f8dae9d1_writeFile__ } from "fs/promises";
 /******/ var __webpack_modules__ = ({
 
 /***/ 9782
@@ -72232,19 +72233,24 @@ executablePath,
 launch, } = puppeteer;
 /* harmony default export */ const puppeteer_core = (puppeteer);
 //# sourceMappingURL=puppeteer-core.js.map
+;// external "fs/promises"
+
 ;// ./src/browserPath.js
 // Finds the Chrome or Chromium binary that renders the card. puppeteer-core
 // ships no browser, so the path comes from the environment or from the usual
-// install locations, the GitHub ubuntu runner's one first.
+// install locations.
 
 
 const BROWSER_ENV_VARS = ['PUPPETEER_EXECUTABLE_PATH', 'CHROME_PATH']
 
+// Chrome before Chromium: the GitHub ubuntu runners have both, they render the
+// same card, but the first start of Chromium takes about 10 s there, and the one
+// of Chrome 1 s.
 const BROWSER_CANDIDATES = [
-  '/usr/bin/chromium-browser',
-  '/usr/bin/chromium',
   '/usr/bin/google-chrome',
   '/usr/bin/google-chrome-stable',
+  '/usr/bin/chromium-browser',
+  '/usr/bin/chromium',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   '/opt/homebrew/bin/chromium',
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
@@ -72288,6 +72294,487 @@ function resolveBrowserPath(env = process.env, exists = isExecutableFile) {
       'Install one (for example with browser-actions/setup-chrome) and set ' +
       'CHROME_PATH or PUPPETEER_EXECUTABLE_PATH to its binary.'
   )
+}
+
+
+
+;// ./src/cardSvg.js
+// The `card-format: svg` card: the HTML of the PNG card in a foreignObject.
+// A README shows it as an image, which loads nothing: every icon and font is
+// embedded, and the icons are made smaller first, or the file would be huge.
+
+
+// Pixels per CSS pixel of the icons, for sharp screens. Text is always sharp.
+const ICON_SCALE = 2
+const ICON_QUALITY = 0.85
+// Icons sent to the browser at once.
+const BATCH_SIZE = 50
+// The light of `card-glow` is blurred, so half the pixels are enough.
+const GLOW_SCALE = 0.5
+// How far around the icons the light is drawn, in CSS pixels.
+const GLOW_MARGIN = 48
+// Safari decodes a larger image (500 KB of pixels) after it draws the SVG, so
+// the image never shows.
+const MAX_PIXELS = 120000
+
+// An SVG is laid out in standards mode, while the HTML of the card has no
+// doctype. With one, the page measures what the SVG shows. The style undoes the
+// only difference: some space under each icon of a list.
+//
+// Safari draws an element with a position, a filter, an opacity or a clip-path
+// at the wrong place and size when the SVG is scaled, as on a phone (WebKit bug
+// 23113). So the card has none in the SVG: see measureCard and serializeCard.
+const SVG_STYLE = `<style>
+                  body { display: block; height: auto; }
+                  .icon, .table { position: static; }
+                  .icon > *, .table > * { display: block; }
+                </style>`
+
+function svgHtml(htmlContent) {
+  return `<!DOCTYPE html>${htmlContent.replace('</head>', () => `${SVG_STYLE}</head>`)}`
+}
+
+const withoutHash = url => url.split('#')[0]
+
+// Keeps the images the page loads, under the address the card gives. To be
+// called before the card is loaded. Returns a function that gives them all.
+function collectImages(page) {
+  const images = new Map()
+  const pending = []
+  const collect = async response => {
+    const request = response.request()
+    if (request.resourceType() !== 'image') return
+    // A browser shows the image of an error page too, but a redirect has none.
+    if (response.status() >= 300 && response.status() < 400) return
+    if (request.url().startsWith('data:')) return
+    const [first = request] = request.redirectChain()
+    const type = (response.headers()['content-type'] ?? '').split(';')[0].trim()
+    images.set(withoutHash(first.url()), {
+      type,
+      base64: (await response.buffer()).toString('base64')
+    })
+  }
+  page.on('response', response => {
+    pending.push(
+      collect(response).catch(error =>
+        core_debug(`Card image: ${error.message}`)
+      )
+    )
+  })
+  return async () => {
+    await Promise.all(pending)
+    return images
+  }
+}
+
+/* v8 ignore start -- these run in the browser: the card previews cover them */
+
+// The icons of the card, with their size and the effects to draw in them, and
+// the lights around them: the size of each one, its blurs and what it surrounds.
+function measureCard(card) {
+  const icons = [...card.querySelectorAll('img')]
+  const blurs = filter =>
+    [...filter.matchAll(/drop-shadow\((.+?\)) 0px 0px ([\d.]+)px\)/g)]
+      .map(([, color, radius]) => ({ color, radius: Number(radius) }))
+      .filter(({ radius }) => radius > 0)
+  const glows = []
+  card.querySelectorAll('*').forEach((element, index) => {
+    const lights = blurs(getComputedStyle(element).filter)
+    if (lights.length === 0) return
+    const box = element.getBoundingClientRect()
+    const isIcon = element instanceof HTMLImageElement
+    const parts = isIcon ? [element] : [...element.querySelectorAll('img, svg')]
+    glows.push({
+      index,
+      lights,
+      width: box.width,
+      height: box.height,
+      // Nothing shows through a dimmed icon, except in a group.
+      hollow: isIcon && getComputedStyle(element).opacity !== '1',
+      parts: parts.map(part => {
+        const { x, y, width, height } = part.getBoundingClientRect()
+        const place = { x: x - box.x, y: y - box.y, width, height }
+        if (part instanceof HTMLImageElement) {
+          const cover = getComputedStyle(part).objectFit === 'cover'
+          return { ...place, cover, icon: icons.indexOf(part) }
+        }
+        const tile = part.cloneNode(true)
+        tile.setAttribute('width', width)
+        tile.setAttribute('height', height)
+        const markup = new XMLSerializer().serializeToString(tile)
+        const uri = `data:image/svg+xml,${encodeURIComponent(markup)}`
+        return { ...place, uri }
+      })
+    })
+  })
+  return {
+    icons: icons.map(icon => {
+      const { filter, opacity, objectFit } = getComputedStyle(icon)
+      return {
+        src: icon.src,
+        width: icon.clientWidth,
+        height: icon.clientHeight,
+        naturalWidth: icon.naturalWidth,
+        naturalHeight: icon.naturalHeight,
+        cover: objectFit === 'cover',
+        filter: blurs(filter).length > 0 ? 'none' : filter,
+        opacity: Number(opacity)
+      }
+    }),
+    glows
+  }
+}
+
+// Each icon as a WebP of the given size, with its effects, or null when it
+// cannot be decoded.
+function encodeIcons(icons, quality) {
+  const encode = async ({ uri, width, height, filter, opacity }) => {
+    const image = new Image()
+    image.src = uri
+    await image.decode()
+    const canvas = new OffscreenCanvas(width, height)
+    // Drawn without the GPU, so the same icon always gives the same file.
+    const context = canvas.getContext('2d', { willReadFrequently: true })
+    context.imageSmoothingQuality = 'high'
+    context.filter = filter
+    context.globalAlpha = opacity
+    context.drawImage(image, 0, 0, width, height)
+    const blob = await canvas.convertToBlob({ type: 'image/webp', quality })
+    let binary = ''
+    for (const byte of new Uint8Array(await blob.arrayBuffer())) {
+      binary += String.fromCharCode(byte)
+    }
+    return btoa(binary)
+  }
+  return Promise.all(icons.map(icon => encode(icon).catch(() => null)))
+}
+
+// The light around some icons, without them, as the CSS background of a box that
+// goes `margin` past them. In bands, so no image has more than `maxPixels`.
+async function encodeGlow(glow, { margin, maxScale, maxPixels, quality }) {
+  const fullWidth = glow.width + 2 * margin
+  const fullHeight = glow.height + 2 * margin
+  // Chromium draws no canvas above this height.
+  const scale = Math.min(maxScale, 16384 / fullHeight)
+  const canvasWidth = Math.ceil(fullWidth * scale)
+  const canvasHeight = Math.ceil(fullHeight * scale)
+  const layer = (height = canvasHeight) =>
+    new OffscreenCanvas(canvasWidth, height).getContext('2d', {
+      willReadFrequently: true
+    })
+  const shape = layer()
+  shape.imageSmoothingQuality = 'high'
+  const images = await Promise.all(
+    glow.parts.map(async ({ uri }) => {
+      const image = new Image()
+      image.src = uri
+      await image.decode()
+      return image
+    })
+  )
+  glow.parts.forEach(({ x, y, width, height, cover }, index) => {
+    const image = images[index]
+    const fit = Math[cover ? 'max' : 'min'](
+      width / image.naturalWidth,
+      height / image.naturalHeight
+    )
+    const shownWidth = image.naturalWidth * fit
+    const shownHeight = image.naturalHeight * fit
+    shape.save()
+    shape.scale(scale, scale)
+    shape.translate(margin + x, margin + y)
+    shape.beginPath()
+    shape.rect(0, 0, width, height)
+    shape.clip()
+    shape.drawImage(
+      image,
+      (width - shownWidth) / 2,
+      (height - shownHeight) / 2,
+      shownWidth,
+      shownHeight
+    )
+    shape.restore()
+  })
+  // Like the CSS filter: each light is the one of all that is drawn before it.
+  const light = layer()
+  for (const { color, radius } of glow.lights) {
+    const blurred = layer()
+    blurred.filter = `blur(${radius * scale}px)`
+    const drawn = layer()
+    drawn.drawImage(light.canvas, 0, 0)
+    drawn.drawImage(shape.canvas, 0, 0)
+    blurred.drawImage(drawn.canvas, 0, 0)
+    blurred.filter = 'none'
+    blurred.globalCompositeOperation = 'source-in'
+    blurred.fillStyle = color
+    blurred.fillRect(0, 0, blurred.canvas.width, blurred.canvas.height)
+    light.globalCompositeOperation = 'destination-over'
+    light.drawImage(blurred.canvas, 0, 0)
+  }
+  if (glow.hollow) {
+    light.globalCompositeOperation = 'destination-out'
+    // A dimmed icon is translucent: once is not enough.
+    for (let i = 0; i < 6; i++) light.drawImage(shape.canvas, 0, 0)
+  }
+  const dataUri = blob =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(reader.result)
+      reader.onerror = () => reject(reader.error)
+      reader.readAsDataURL(blob)
+    })
+  const bandHeight = Math.floor(maxPixels / canvasWidth)
+  const bands = []
+  for (let top = 0; top < canvasHeight; top += bandHeight) {
+    const height = Math.min(bandHeight, canvasHeight - top)
+    const band = layer(height)
+    band.drawImage(light.canvas, 0, -top)
+    const uri = await dataUri(
+      await band.canvas.convertToBlob({ type: 'image/webp', quality })
+    )
+    bands.push(
+      `url("${uri}") 0 ${top / scale}px / ${canvasWidth / scale}px ${height / scale}px no-repeat`
+    )
+  }
+  return bands.join(', ')
+}
+
+// Runs with the scripts of the page disabled, so it cannot wait for anything.
+function serializeCard(card, uris, glows, glowMargin) {
+  const { width, height: exactHeight } = card.getBoundingClientRect()
+  const height = Math.ceil(exactHeight)
+  // In a document that loads nothing.
+  const target = document.implementation.createHTMLDocument('')
+  const copy = target.importNode(card, true)
+  // The height of a text depends on the font and the browser. Fixed, a text
+  // never moves what follows. Not the blocks around it: a fixed height would
+  // stop their margins from collapsing.
+  const hasText = element =>
+    [...element.childNodes].some(
+      node => node.nodeType === Node.TEXT_NODE && node.data.trim()
+    )
+  const originals = card.querySelectorAll('*')
+  const blocks = copy.querySelectorAll('*')
+  originals.forEach((block, index) => {
+    if (!(block instanceof HTMLElement) || !hasText(block)) return
+    const { height: blockHeight } = getComputedStyle(block)
+    if (blockHeight !== 'auto') blocks[index].style.height = blockHeight
+  })
+  copy.style.boxSizing = 'border-box'
+  copy.style.width = `${width}px`
+  copy.style.height = `${height}px`
+  const sources = card.querySelectorAll('img')
+  copy.querySelectorAll('img').forEach((icon, index) => {
+    if (uris[index]) icon.setAttribute('src', uris[index])
+    else icon.removeAttribute('src')
+    // Already drawn in the icon.
+    const { filter, opacity } = getComputedStyle(sources[index])
+    if (filter !== 'none') icon.style.filter = 'none'
+    if (opacity !== '1') icon.style.opacity = '1'
+  })
+  // The clip of the `stat` counters only hides the separator of the first one of
+  // each line.
+  originals.forEach((block, index) => {
+    if (getComputedStyle(block).clipPath === 'none') return
+    const { left } = block.getBoundingClientRect()
+    blocks[index].style.clipPath = 'none'
+    ;[...block.children].forEach((child, position) => {
+      if (child.getBoundingClientRect().left - left > 1) return
+      blocks[index].children[position].style.borderLeftColor = 'transparent'
+    })
+  })
+  // The light is a background that goes past the element: the margins take back
+  // what the padding adds, so nothing moves.
+  for (const { index, background } of glows) {
+    const { style } = blocks[index]
+    const current = getComputedStyle(originals[index])
+    style.boxSizing = 'content-box'
+    style.width = current.width
+    style.height = current.height
+    style.minWidth = style.minHeight = '0'
+    style.maxWidth = style.maxHeight = 'none'
+    style.flex = 'none'
+    for (const side of ['Top', 'Right', 'Bottom', 'Left']) {
+      const margin = parseFloat(current[`margin${side}`])
+      style[`margin${side}`] = `${margin - glowMargin}px`
+      style[`padding${side}`] = `${glowMargin}px`
+    }
+    style.filter = 'none'
+    style.background = background
+  }
+  // The SVG cuts the corners instead of the card.
+  let clip = ''
+  let clipped = ''
+  if (getComputedStyle(card).clipPath !== 'none') {
+    const radius = parseFloat(getComputedStyle(card).borderTopLeftRadius)
+    clip = `<clipPath id="card"><rect width="${width}" height="${height}" rx="${radius}"/></clipPath>`
+    clipped = ' clip-path="url(#card)"'
+    copy.style.clipPath = 'none'
+  }
+  const serializer = new XMLSerializer()
+  // Some styles are next to the card, not in the head.
+  const styles = [...document.querySelectorAll('style')].filter(
+    style => !card.contains(style)
+  )
+  const content = [...styles, copy]
+    .map(node => serializer.serializeToString(node))
+    .join('')
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${clip}<g${clipped}><foreignObject width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml">${content}</body></foreignObject></g></svg>`
+}
+
+async function isReadableSvg(svg) {
+  const image = new Image()
+  image.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
+  return image.decode().then(
+    () => true,
+    () => false
+  )
+}
+
+/* v8 ignore stop */
+
+// The size an icon is encoded at: never more pixels than it has, or than Safari
+// shows.
+function iconScale({ width, height, naturalWidth, naturalHeight, cover }) {
+  const fit = Math[cover ? 'max' : 'min']
+  const shown = fit(width / naturalWidth, height / naturalHeight)
+  const largest = Math.sqrt(MAX_PIXELS / (naturalWidth * naturalHeight))
+  return Math.min(1, shown * ICON_SCALE, largest)
+}
+
+const hasEffect = ({ filter, opacity }) => filter !== 'none' || opacity !== 1
+
+// The same image with another effect is another icon.
+const iconKey = ({ src, filter, opacity }) =>
+  JSON.stringify([src, filter, opacity])
+
+// Each different icon, with the size to encode it at. The same icon can be on
+// the card at two sizes, so the largest one wins.
+function differentIcons(icons) {
+  const different = new Map()
+  for (const icon of icons) {
+    if (!(icon.naturalWidth > 0 && icon.naturalHeight > 0)) continue
+    const key = iconKey(icon)
+    const scale = iconScale(icon)
+    if (scale <= (different.get(key)?.scale ?? 0)) continue
+    different.set(key, {
+      ...icon,
+      scale,
+      width: Math.max(1, Math.round(icon.naturalWidth * scale)),
+      height: Math.max(1, Math.round(icon.naturalHeight * scale))
+    })
+  }
+  return different
+}
+
+const KEPT_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
+
+const imageUri = ({ type, base64 }) => `data:${type};base64,${base64}`
+
+// The WebP, or the image as it was when that is lighter.
+function iconUri(icon, image, webp) {
+  const keep =
+    !hasEffect(icon) &&
+    icon.naturalWidth * icon.naturalHeight <= MAX_PIXELS &&
+    KEPT_TYPES.includes(image?.type) &&
+    (!webp || image.base64.length <= webp.length)
+  if (keep) return imageUri(image)
+  return webp ? `data:image/webp;base64,${webp}` : undefined
+}
+
+// The data URI of each icon, in the order of the card. An SVG is kept as it is,
+// unless it has an effect.
+async function embedIcons(encoder, icons, images) {
+  const uris = new Map()
+  const toEncode = []
+  for (const [key, icon] of differentIcons(icons)) {
+    const image = images.get(withoutHash(icon.src))
+    const uri = icon.src.startsWith('data:')
+      ? icon.src
+      : image && imageUri(image)
+    if (!uri) continue
+    const isSvg = uri.startsWith('data:image/svg+xml')
+    if (isSvg && !hasEffect(icon)) uris.set(key, uri)
+    else toEncode.push({ key, icon, image, uri })
+  }
+  for (let start = 0; start < toEncode.length; start += BATCH_SIZE) {
+    const batch = toEncode.slice(start, start + BATCH_SIZE)
+    const encoded = await encoder.evaluate(
+      encodeIcons,
+      batch.map(({ uri, icon: { width, height, filter, opacity } }) => ({
+        uri,
+        width,
+        height,
+        filter,
+        opacity
+      })),
+      ICON_QUALITY
+    )
+    batch.forEach(({ key, icon, image }, index) => {
+      uris.set(key, iconUri(icon, image, encoded[index]))
+    })
+  }
+  const missing = icons.filter(icon => icon.src && !uris.get(iconKey(icon)))
+  const count = list => new Set(list.map(({ src }) => src)).size
+  // An icon that shows on the page must be in the file: the last good card is
+  // better than one without it. One that did not load is missing in a PNG too.
+  const lost = missing.filter(({ naturalWidth }) => naturalWidth > 0)
+  if (lost.length > 0) {
+    throw new Error(`Card icons that could not be embedded: ${count(lost)}`)
+  }
+  if (missing.length > 0) {
+    warning(`Card icons that did not load: ${count(missing)}`)
+  }
+  return icons.map(icon => uris.get(iconKey(icon)))
+}
+
+// The image of each light, from the icons as they are in the file.
+async function drawGlows(encoder, glows, uris) {
+  const drawn = []
+  for (const { index, ...glow } of glows) {
+    const parts = glow.parts
+      .map(({ icon, uri = uris[icon], ...part }) => ({ ...part, uri }))
+      .filter(({ uri }) => uri)
+    const background = await encoder.evaluate(
+      encodeGlow,
+      { ...glow, parts },
+      {
+        margin: GLOW_MARGIN,
+        maxScale: GLOW_SCALE,
+        maxPixels: MAX_PIXELS,
+        quality: ICON_QUALITY
+      }
+    )
+    drawn.push({ index, background })
+  }
+  return drawn
+}
+
+// Characters that XML does not allow, even escaped: one makes the whole card
+// unreadable.
+const INVALID_XML = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g
+
+// The SVG of a card that is loaded and laid out. The card page runs no script,
+// so another page, which only gets the bytes of the icons, encodes them.
+async function cardSvg(browser, card, images) {
+  const encoder = await browser.newPage()
+  try {
+    const { icons, glows } = await card.evaluate(measureCard)
+    const uris = await embedIcons(encoder, icons, images)
+    const markup = await card.evaluate(
+      serializeCard,
+      uris,
+      await drawGlows(encoder, glows, uris),
+      GLOW_MARGIN
+    )
+    const svg = markup.toWellFormed().replace(INVALID_XML, '')
+    if (!(await encoder.evaluate(isReadableSvg, svg))) {
+      throw new Error('The SVG card is not a readable image')
+    }
+    return svg
+  } finally {
+    await encoder.close()
+  }
 }
 
 
@@ -73624,8 +74111,9 @@ const HALO = [1, 2, 3, 5]
 // artDrawer gives.
 const ART_STYLE_ID = 'card-art'
 
-// Chromium captures nothing below, so a taller card needs no more art.
-const MAX_HEIGHT = 16384
+// Chromium cannot capture a taller card, so a PNG needs no more art. An SVG is
+// not captured.
+const MAX_PNG_HEIGHT = 16384
 
 // Only emitted with a generative background, so the other cards keep the same
 // CSS.
@@ -73648,8 +74136,9 @@ function backgroundStyles(inputs) {
 function artDrawer(data, inputs, styleTheme) {
   const draw = STYLES.get(inputs.cardBackground)
   if (!draw) return undefined
+  const maxHeight = inputs.cardFormat === 'svg' ? Infinity : MAX_PNG_HEIGHT
   return height => {
-    const artHeight = Math.min(Math.ceil(height), MAX_HEIGHT)
+    const artHeight = Math.min(Math.ceil(height), maxHeight)
     const images = draw(backgroundArt(data, inputs, styleTheme, artHeight))
     return `.card { background-image: ${images.join(', ')}; background-repeat: no-repeat; }`
   }
@@ -75451,6 +75940,7 @@ function generateHtmlContent(data, inputs, styleTheme) {
 
 
 
+
 const CARD_THEMES = ['light', 'dark']
 
 // Where Trailhead serves badge, rank, certification and stamp images. Some
@@ -75464,8 +75954,8 @@ const IMAGE_HOSTS = [
 const IMAGE_HOST_SUFFIXES = ['.salesforce.com', '.force.com']
 
 // Where a card is written, and what gets committed.
-function cardFilePath(cardPath, styleTheme) {
-  return external_path_["default"].join(cardPath, `TScard-${styleTheme}.png`)
+function cardFilePath(cardPath, styleTheme, cardFormat = 'png') {
+  return external_path_["default"].join(cardPath, `TScard-${styleTheme}.${cardFormat}`)
 }
 
 function isAllowedImageUrl(imageUrl) {
@@ -75516,8 +76006,23 @@ async function restrictRequests(page) {
   })
 }
 
-function cardFiles(cardPath) {
-  return CARD_THEMES.map(theme => cardFilePath(cardPath, theme))
+function cardFiles(cardPath, cardFormat) {
+  return CARD_THEMES.map(theme => cardFilePath(cardPath, theme, cardFormat))
+}
+
+// The window the card is drawn in, in CSS pixels.
+const VIEWPORT = { width: 1000, height: 10000 }
+
+// The card is centered in the window, so the top of a taller one would be cut.
+async function fitTallCard(page, card) {
+  const height = Math.ceil((await card.boundingBox()).height)
+  if (height <= VIEWPORT.height) return
+  await page.setViewport({ ...VIEWPORT, height })
+  if (height > MAX_PNG_HEIGHT) {
+    warning(
+      `The card is ${height} px high, and its image is wrong above ${MAX_PNG_HEIGHT} px. The show-*-limit inputs make it shorter, and card-format: svg has no such limit`
+    )
+  }
 }
 
 // Pixels per CSS pixel.
@@ -75569,38 +76074,35 @@ async function addArt(page, card, drawArt) {
 }
 
 async function generateCard(dataToFormat, inputs, styleTheme) {
-  const cardFullPath = cardFilePath(inputs.cardPath, styleTheme)
+  const cardFullPath = cardFilePath(
+    inputs.cardPath,
+    styleTheme,
+    inputs.cardFormat
+  )
   const htmlContent = generateHtmlContent(dataToFormat, inputs, styleTheme)
 
-  // Debugs
-  core_debug('Data to format:', dataToFormat)
-  core_debug('Inputs:', inputs)
-  core_debug('Style theme:', styleTheme)
-  core_debug('Card full path:', cardFullPath)
   core_debug(htmlContent)
-  core_debug('SHA-256 Hash:', hashHtml(htmlContent))
 
-  // Create the card as a PNG image
-  await createCardAsPng(
+  // Create the card as an image
+  await createCard(
     htmlContent,
     cardFullPath,
     artDrawer(dataToFormat, inputs, styleTheme),
-    inputs.cardResolution
+    inputs
   )
 
-  // Return the full path of the generated PNG file
+  // Return the full path of the generated file
   return cardFullPath
 }
 
-async function createCardAsPng(
+async function createCard(
   htmlContent,
   outputPath,
   drawArt,
-  cardResolution
+  { cardFormat, cardResolution }
 ) {
-  // Debug
-  core_debug('HTML content:', htmlContent)
-  core_debug('Output path:', outputPath)
+  const isSvg = cardFormat === 'svg'
+  const cardHtml = isSvg ? svgHtml(htmlContent) : htmlContent
 
   // Launch a headless browser. Cold Chromium starts on shared runners can
   // exceed puppeteer's 30 s default, so allow longer and retry once.
@@ -75615,7 +76117,7 @@ async function createCardAsPng(
   try {
     browser = await puppeteer_core.launch(launchOptions)
   } catch (error) {
-    warning(`Chromium launch failed, retrying once: ${error.message}`)
+    warning(`Browser launch failed, retrying once: ${error.message}`)
     browser = await puppeteer_core.launch(launchOptions)
   }
   // Always close the browser: a live Chromium keeps Node running, so a failed
@@ -75626,6 +76128,7 @@ async function createCardAsPng(
     // The card needs no script, so none can run from its content
     await page.setJavaScriptEnabled(false)
     await restrictRequests(page)
+    const cardImages = isSvg ? collectImages(page) : undefined
 
     // Load the card and wait until every image request has settled, so the
     // screenshot never misses an icon. Big profiles fetch hundreds of icons
@@ -75633,22 +76136,33 @@ async function createCardAsPng(
     // shared runner, so allow longer and retry a timeout once on the same page.
     const contentOptions = { waitUntil: 'networkidle0', timeout: 90000 }
     try {
-      await page.setContent(htmlContent, contentOptions)
+      await page.setContent(cardHtml, contentOptions)
     } catch (error) {
       if (error?.name !== 'TimeoutError') throw error
       warning(`Card render timed out, retrying once: ${error.message}`)
-      await page.setContent(htmlContent, contentOptions)
+      await page.setContent(cardHtml, contentOptions)
     }
 
     // Set viewport size if needed
-    await page.setViewport({ width: 1000, height: 10000 })
+    await page.setViewport(VIEWPORT)
 
     // Take a screenshot of the card element
     const cardSelector = '.card'
     const card = await page.$(cardSelector)
     if (!card) throw new Error(`${cardSelector} not found in the card HTML`)
-    await applyResolution(page, card, cardResolution)
+    // An SVG is not captured, so it has no window to fit in and no resolution.
+    if (!isSvg) {
+      await fitTallCard(page, card)
+      await applyResolution(page, card, cardResolution)
+    }
     await addArt(page, card, drawArt)
+    if (isSvg) {
+      await __WEBPACK_EXTERNAL_MODULE_fs_promises_f8dae9d1_writeFile__(
+        outputPath,
+        await cardSvg(browser, card, await cardImages())
+      )
+      return
+    }
     // Scrolling into view waits on a page script, and scripts are disabled.
     // The page background is transparent and omitted, so the card's rounded
     // corners stay transparent in the PNG.
@@ -75661,10 +76175,6 @@ async function createCardAsPng(
   } finally {
     await browser.close()
   }
-}
-
-function hashHtml(htmlContent) {
-  return __WEBPACK_EXTERNAL_MODULE_crypto_default__.createHash('sha256').update(htmlContent).digest('hex')
 }
 
 
@@ -75982,22 +76492,20 @@ function extraHeaderKey() {
   return `http.${serverUrl()}/.extraheader`
 }
 
-// `git push origin` sends to every push URL, so each one has to qualify.
-function originUrls() {
-  return git('remote', ['remote', 'get-url', '--push', '--all', 'origin'])
+function originUrls(...options) {
+  return git('remote', ['remote', 'get-url', ...options, '--all', 'origin'])
     .split('\n')
     .map(url => url.trim())
     .filter(Boolean)
 }
 
+// `git push origin` sends to every push URL, so each one has to qualify.
+const originPushUrls = () => originUrls('--push')
+
 // `git ls-remote` and `git fetch` use the fetch URLs, which can differ.
-function originFetchAndPushUrls() {
-  const fetchUrls = git('remote', ['remote', 'get-url', '--all', 'origin'])
-    .split('\n')
-    .map(url => url.trim())
-    .filter(Boolean)
-  return [...new Set([...fetchUrls, ...originUrls()])]
-}
+const originFetchAndPushUrls = () => [
+  ...new Set([...originUrls(), ...originPushUrls()])
+]
 
 // Git traces would write the Authorization header to a file or the log.
 function withoutGitTraces(env) {
@@ -76165,7 +76673,7 @@ function pushToken(token, urls) {
 // never shows up in a command line or an error. Hooks are disabled for the
 // whole commit and push, since they could reach the token. Every URL the
 // token may go to is checked: the push URLs by default.
-function pushAuth(inputToken, urls = originUrls()) {
+function pushAuth(inputToken, urls = originPushUrls()) {
   const token = pushToken(inputToken, urls)
   if (!token) return { env: process.env, secrets: [], noHooks: [] }
   assertEnvConfigSupported()
@@ -76540,6 +77048,14 @@ async function displayStats(inputs, dataToFormat) {
   return dataContent
 }
 
+// The badges, superbadges or event badges of one list.
+const awardDetails = profile =>
+  profile.earnedAwards.edges.map(({ node }) => ({
+    title: node.award?.title,
+    iconUrl: node.award?.icon,
+    webUrl: node.award?.content?.webUrl
+  }))
+
 function prepareData(
   thRank,
   thBadges,
@@ -76578,31 +77094,9 @@ function prepareData(
     )
   }
 
-  // Work on data
-  // Badges
-  const badgeDetails = trailheadBadges.earnedAwards.edges.map(edge => ({
-    title: edge.node.award?.title,
-    iconUrl: edge.node.award?.icon,
-    webUrl: edge.node.award?.content?.webUrl
-  }))
-
-  // SuperBadges
-  const superBadgeDetails = trailheadSuperBadges.earnedAwards.edges.map(
-    edge => ({
-      title: edge.node.award?.title,
-      iconUrl: edge.node.award?.icon,
-      webUrl: edge.node.award?.content?.webUrl
-    })
-  )
-
-  // EventBadges
-  const eventBadgeDetails = trailheadEventBadges.earnedAwards.edges.map(
-    edge => ({
-      title: edge.node.award?.title,
-      iconUrl: edge.node.award?.icon,
-      webUrl: edge.node.award?.content?.webUrl
-    })
-  )
+  const badgeDetails = awardDetails(trailheadBadges)
+  const superBadgeDetails = awardDetails(trailheadSuperBadges)
+  const eventBadgeDetails = awardDetails(trailheadEventBadges)
 
   // Certifs
   const certificationsDetails = trailheadCertif.map(cert => ({
@@ -76616,12 +77110,10 @@ function prepareData(
     product: cert.product,
     iconUrl: cert.logoUrl
   }))
-  const sortedCertifications = newestFirst(
+  const [lastCertification] = newestFirst(
     certificationsDetails,
     'dateCompleted'
   )
-  const lastCertification =
-    sortedCertifications.length > 0 ? sortedCertifications[0] : null
 
   // Skills
   const skillPointsDetails = trailheadSkills.map(skill => ({
@@ -76643,12 +77135,9 @@ function prepareData(
     apiName: edge.node.apiName,
     stampKind: edge.node.kind
   }))
-  const sortedEarnedStamps = newestFirst(earnedStampsDetails, 'eventDate')
-  const lastEarnedStamps =
-    sortedEarnedStamps.length > 0 ? sortedEarnedStamps[0] : null
+  const [lastEarnedStamp] = newestFirst(earnedStampsDetails, 'eventDate')
 
-  // Data ready to be used
-  const dataToFormat = {
+  return {
     rank: trailheadStats?.rank.title,
     rankIcon: trailheadStats?.rank.imageUrl,
     isMvp,
@@ -76671,19 +77160,8 @@ function prepareData(
     lastCertif: lastCertification?.title,
     skillPointsDetails,
     nbEarnedStamps: earnedStampsDetails.length,
-    lastEarnedStamp: lastEarnedStamps?.title,
+    lastEarnedStamp: lastEarnedStamp?.title,
     earnedStampsDetails
-  }
-
-  return dataToFormat
-}
-
-function displayStatsText(inputs, dataToFormat) {
-  switch (inputs.fileFormat) {
-    case 'md':
-      return displayStatsTextMd(inputs, dataToFormat)
-    case 'html':
-      return displayStatsTextHtml(inputs, dataToFormat)
   }
 }
 
@@ -76713,100 +77191,92 @@ function textNumber(inputs, value) {
   return inputs.locale ? formatNumber(value, inputs.locale) : value
 }
 
-function displayStatsTextMd(inputs, dataToFormat) {
-  let dataContent = ''
-
-  // Add info to the dataContent
-  dataContent += appDC('Rank', dataToFormat.rank)
-  dataContent += appDC('Salesforce MVP', mvpLine(inputs, dataToFormat))
-  dataContent += appDC('Agentblazer', agentblazerLine(inputs, dataToFormat))
-  dataContent += appDC('Training badge', sfdxHardisLine(inputs, dataToFormat))
-  dataContent += appDC('Next rank', nextRankLine(inputs, dataToFormat))
-  dataContent += appDC('Badges', textNumber(inputs, dataToFormat.nbBadges))
-  dataContent += appDC('Points', textNumber(inputs, dataToFormat.points))
-  dataContent += appDC(
-    'Number of trails completed',
-    textNumber(inputs, dataToFormat.trails)
-  )
-  dataContent += appDC(
-    'Number of Certification',
-    textNumber(inputs, dataToFormat.nbCertifs)
-  )
-  dataContent += appDC('Last Certification earned', dataToFormat.lastCertif)
-  dataContent += appDC(
-    'Number of Superbadges',
-    textNumber(inputs, dataToFormat.nbSuperBadges)
-  )
-  dataContent += appDC('Last Superbadge earned', dataToFormat.lastSuperBadge)
-  dataContent += appDC(
-    'Number of Event Badges',
-    textNumber(inputs, dataToFormat.nbEventBadges)
-  )
-  dataContent += appDC('Last Event Badge earned', dataToFormat.lastEventBadge)
-  dataContent += appDC('Main skill', dataToFormat.skillPointsDetails[0]?.name)
-  dataContent += appDC(
-    'Number of Stamps Earned',
-    textNumber(inputs, dataToFormat.nbEarnedStamps)
-  )
-  dataContent += appDC('Last Stamp earned', dataToFormat.lastEarnedStamp)
-
-  core_debug(`Stats to be displayed:\n${dataContent}`)
-
-  return dataContent
+// Every line of the text display, in order: its label and its value.
+function textLines(inputs, data) {
+  const number = value => textNumber(inputs, value)
+  return [
+    ['Rank', data.rank],
+    ['Salesforce MVP', mvpLine(inputs, data)],
+    ['Agentblazer', agentblazerLine(inputs, data)],
+    ['Training badge', sfdxHardisLine(inputs, data)],
+    ['Next rank', nextRankLine(inputs, data)],
+    ['Badges', number(data.nbBadges)],
+    ['Points', number(data.points)],
+    ['Number of trails completed', number(data.trails)],
+    ['Number of Certification', number(data.nbCertifs)],
+    ['Last Certification earned', data.lastCertif],
+    ['Number of Superbadges', number(data.nbSuperBadges)],
+    ['Last Superbadge earned', data.lastSuperBadge],
+    ['Number of Event Badges', number(data.nbEventBadges)],
+    ['Last Event Badge earned', data.lastEventBadge],
+    ['Main skill', data.skillPointsDetails[0]?.name],
+    ['Number of Stamps Earned', number(data.nbEarnedStamps)],
+    ['Last Stamp earned', data.lastEarnedStamp]
+  ].filter(([, value]) => value !== undefined && value !== null)
 }
 
-function displayStatsTextHtml(inputs, dataToFormat) {
-  let dataContent = `<ul>`
+const TEXT_FORMATS = {
+  md: lines =>
+    lines
+      .map(([label, value]) => ` ${label}: ${escapeMarkdown(value)}  \n`)
+      .join(''),
+  html: lines =>
+    `<ul>${lines
+      .map(([label, value]) => `<li>${label}: ${escapeHtml(value)}</li>\n`)
+      .join('')}</ul>`
+}
 
-  // Add info to the dataContent
-  dataContent += appDChtml('Rank', dataToFormat.rank)
-  dataContent += appDChtml('Salesforce MVP', mvpLine(inputs, dataToFormat))
-  dataContent += appDChtml('Agentblazer', agentblazerLine(inputs, dataToFormat))
-  dataContent += appDChtml(
-    'Training badge',
-    sfdxHardisLine(inputs, dataToFormat)
-  )
-  dataContent += appDChtml('Next rank', nextRankLine(inputs, dataToFormat))
-  dataContent += appDChtml('Badges', textNumber(inputs, dataToFormat.nbBadges))
-  dataContent += appDChtml('Points', textNumber(inputs, dataToFormat.points))
-  dataContent += appDChtml(
-    'Number of trails completed',
-    textNumber(inputs, dataToFormat.trails)
-  )
-  dataContent += appDChtml(
-    'Number of Certification',
-    textNumber(inputs, dataToFormat.nbCertifs)
-  )
-  dataContent += appDChtml('Last Certification earned', dataToFormat.lastCertif)
-  dataContent += appDChtml(
-    'Number of Superbadges',
-    textNumber(inputs, dataToFormat.nbSuperBadges)
-  )
-  dataContent += appDChtml(
-    'Last Superbadge earned',
-    dataToFormat.lastSuperBadge
-  )
-  dataContent += appDChtml(
-    'Number of Event Badges',
-    textNumber(inputs, dataToFormat.nbEventBadges)
-  )
-  dataContent += appDChtml(
-    'Last Event Badge earned',
-    dataToFormat.lastEventBadge
-  )
-  dataContent += appDChtml(
-    'Main skill',
-    dataToFormat.skillPointsDetails[0]?.name
-  )
-  dataContent += appDChtml(
-    'Number of Stamps Earned',
-    textNumber(inputs, dataToFormat.nbEarnedStamps)
-  )
-  dataContent += appDChtml('Last Stamp earned', dataToFormat.lastEarnedStamp)
-  dataContent += '</ul>'
+function displayStatsText(inputs, data) {
+  const content = TEXT_FORMATS[inputs.fileFormat]?.(textLines(inputs, data))
+  core_debug(`Stats to be displayed:\n${content}`)
+  return content
+}
 
-  core_debug(`Stats to be displayed:\n${dataContent}`)
-  return dataContent
+// The profile a click on the card opens, or undefined without a link.
+function profileUrl({ cardLink, trailheadUsername }) {
+  if (cardLink === 'none') return undefined
+  return `https://www.salesforce.com/trailblazer/${encodeURIComponent(trailheadUsername)}`
+}
+
+// Above `standard`, the PNG has more pixels than the card is wide, so its width
+// has to be set. An SVG is always as wide as the card.
+function needsWidth({ cardFormat, cardResolution = 'standard' }) {
+  return cardFormat !== 'svg' && cardResolution !== 'standard'
+}
+
+const CARD_MARKUP = {
+  // GitHub hides the image of the other theme by the end of the address of the
+  // link around it, not of the image. It adds that link to an image without one.
+  // So each image has its own link, with the same end, and no empty link stays.
+  md: (inputs, files) => {
+    const url = profileUrl(inputs)
+    const images = CARD_THEMES.map(theme => {
+      const alt = `Trailhead-Stats-${theme === 'light' ? 'Light' : 'Dark'}`
+      const only = `#gh-${theme}-mode-only`
+      const src = `${files[theme]}${only}`
+      // Markdown has no width, so the images are then HTML tags, which GitHub
+      // accepts.
+      if (needsWidth(inputs)) {
+        const image = `<img alt="${alt}" src="${src}" width="840">`
+        return url ? `<a href="${url}${only}">${image}</a>` : image
+      }
+      const image = `![${alt}](${src})`
+      return url ? `[${image}](${url}${only})` : image
+    })
+    // The blank line after the tags ends the HTML: without it, a heading right
+    // after the end tag would show as plain text.
+    return `\n${images.join('\n')}${needsWidth(inputs) ? '\n' : ''}`
+  },
+  html: (inputs, files) => {
+    const url = profileUrl(inputs)
+    const width = needsWidth(inputs) ? ' width="840"' : ''
+    const picture = `<picture>
+    <source media="(prefers-color-scheme: light)" srcset="${files.light}">
+    <source media="(prefers-color-scheme: dark)" srcset="${files.dark}">
+    <img alt="Shows the Trailhead Stats card in either light or dark theme." src="${files.light}"${width}>
+</picture>`
+    return url ? `\n<a href="${url}">\n${picture}\n</a>` : `\n${picture}`
+  }
 }
 
 async function displayStatsCard(inputs, dataToFormat) {
@@ -76833,44 +77303,13 @@ async function displayStatsCard(inputs, dataToFormat) {
     const cardLinks = {}
     const targets = {}
     for (const theme of CARD_THEMES) {
-      const file = cardFilePath(inputs.cardPath, theme)
+      const file = cardFilePath(inputs.cardPath, theme, inputs.cardFormat)
       targets[theme] = cardTarget(inputs, file)
       cardLinks[theme] = cardLink(inputs, file, targets[theme])
     }
     replaceCards(staged, targets)
     core_debug(`Card images saved in ${inputs.cardPath}`)
-    const fullPathLight = cardLinks.light
-    const fullPathDark = cardLinks.dark
-
-    // Above `standard`, the PNG has more pixels than the card is wide. Markdown
-    // has no width, so its images are then HTML tags, which GitHub accepts.
-    const isStandard = (inputs.cardResolution ?? 'standard') === 'standard'
-    const width = isStandard ? '' : ' width="840"'
-
-    // Construct the image display depending on the file format
-    let dataContent = ''
-    switch (inputs.fileFormat) {
-      case 'md':
-        dataContent = isStandard
-          ? `
-![Trailhead-Stats-Light](${fullPathLight}#gh-light-mode-only)
-![Trailhead-Stats-Dark](${fullPathDark}#gh-dark-mode-only)`
-          : `
-<img alt="Trailhead-Stats-Light" src="${fullPathLight}#gh-light-mode-only"${width}>
-<img alt="Trailhead-Stats-Dark" src="${fullPathDark}#gh-dark-mode-only"${width}>`
-        break
-      case 'html':
-        dataContent = `
-<a href="https://www.salesforce.com/trailblazer/${inputs.trailheadUsername}">
-<picture>
-    <source media="(prefers-color-scheme: light)" srcset="${fullPathLight}">
-    <source media="(prefers-color-scheme: dark)" srcset="${fullPathDark}">
-    <img alt="Shows the Trailhead Stats card in either light or dark theme." src="${fullPathLight}"${width}>
-</picture>
-</a>`
-        break
-    }
-    return dataContent
+    return CARD_MARKUP[inputs.fileFormat]?.(inputs, cardLinks)
   } catch (err) {
     // A failed or timed-out render must stop the run before any file is
     // written or committed.
@@ -76878,20 +77317,6 @@ async function displayStatsCard(inputs, dataToFormat) {
   } finally {
     (0,external_fs_.rmSync)(staging, { recursive: true, force: true })
   }
-}
-
-function appDC(propertyLabel, propertyValue) {
-  if (propertyValue !== undefined && propertyValue !== null) {
-    return ` ${propertyLabel}: ${escapeMarkdown(propertyValue)}  \n`
-  }
-  return ''
-}
-
-function appDChtml(propertyLabel, propertyValue) {
-  if (propertyValue !== undefined && propertyValue !== null) {
-    return `<li>${propertyLabel}: ${escapeHtml(propertyValue)}</li>\n`
-  }
-  return ''
 }
 
 
@@ -76986,12 +77411,16 @@ function toStatsOutput(username, data) {
 
 const COMMIT_MESSAGE_MAX_LENGTH = 256
 
+const validDisplayType = ['text', 'card', 'output']
+const validFileFormat = ['md', 'html']
 const validDarkStyle = ['dimmed', 'dark', 'high-contrast']
 const validCardBackground = ['theme', 'transparent', ...GENERATIVE_BACKGROUNDS]
+const validCardFormat = ['png', 'svg']
 const validCardResolution = ['standard', 'high', 'xhigh']
+const validCardLink = ['none', 'profile']
 const validCounter = ['hidden', 'pill', 'stat', 'label']
 const validCardLayout = ['full', 'compact']
-const validCardStyle = ['classic', 'modern']
+const validCardStyle = ['modern', 'classic']
 const validSkillTheme = [
   'default',
   'olympic',
@@ -77035,541 +77464,278 @@ class ActionInputs {
     this.trailheadUsername = getInput('trailhead-username', {
       required: true
     })
-    this.displayFile = getInput('display-file', { required: false })
-    this.displayType = getInput('display-type', { required: false })
-    this.fileFormat = getInput('file-format', { required: false })
-    this.locale = getInput('locale', { required: false })
-    this.cardPath = getInput('card-path', { required: false })
-    this.showSkillNumber = getInput('show-skill-number', {
-      required: false
-    })
+    this.displayFile = getInput('display-file')
+    this.displayType = getInput('display-type')
+    this.fileFormat = getInput('file-format')
+    this.locale = getInput('locale')
+    this.cardPath = getInput('card-path')
+    this.showSkillNumber = getInput('show-skill-number')
     this.showSkillCustomColorHigh = getInput(
-      'show-skill-custom-color-high',
-      {
-        required: false
-      }
+      'show-skill-custom-color-high'
     )
     this.showSkillCustomColorMedium = getInput(
-      'show-skill-custom-color-medium',
-      {
-        required: false
-      }
+      'show-skill-custom-color-medium'
     )
-    this.showSkillCustomColorLow = getInput(
-      'show-skill-custom-color-low',
-      {
-        required: false
-      }
-    )
-    this.showSkillTheme = getInput('show-skill-theme', { required: false })
-    this.commit = getBooleanInput('commit', { required: false })
-    this.commitMessage = getInput('commit-message', { required: false })
-    this.token = getInput('token', { required: false })
+    this.showSkillCustomColorLow = getInput('show-skill-custom-color-low')
+    this.showSkillTheme = getInput('show-skill-theme')
+    this.commit = getBooleanInput('commit')
+    this.commitMessage = getInput('commit-message')
+    this.token = getInput('token')
     // Mask it and keep it out of the environment child processes inherit.
     if (this.token) core_setSecret(this.token)
     delete process.env.INPUT_TOKEN
-    this.branch = getInput('branch', { required: false })
-    this.darkStyle = getInput('dark-style', { required: false })
-    this.cardBackground = getInput('card-background', { required: false })
-    this.cardGlow = getInput('card-glow', { required: false })
-    this.cardResolution = getInput('card-resolution', { required: false })
-    this.cardLayout = getInput('card-layout', { required: false })
-    this.showCounter = getInput('show-counter', { required: false })
-    this.showCounterList = getInput('show-counter-list', {
-      required: false
-    })
-    this.cardStyle = getInput('card-style', { required: false })
-    this.showMvp = getInput('show-mvp', { required: false })
-    this.showAgentblazer = getInput('show-agentblazer', {
-      required: false
-    })
-    this.showSfdxHardis = getInput('show-sfdx-hardis', {
-      required: false
-    })
-    this.showNextRank = getInput('show-next-rank', { required: false })
-    this.showSkill = getInput('show-skill', { required: false })
-    this.showCertification = getInput('show-certification', {
-      required: false
-    })
-    this.showCertificationLatest = getInput('show-certification-latest', {
-      required: false
-    })
+    this.branch = getInput('branch')
+    this.darkStyle = getInput('dark-style')
+    this.cardBackground = getInput('card-background')
+    this.cardGlow = getInput('card-glow')
+    this.cardFormat = getInput('card-format')
+    this.cardResolution = getInput('card-resolution')
+    this.cardLink = getInput('card-link')
+    this.cardLayout = getInput('card-layout')
+    this.showCounter = getInput('show-counter')
+    this.showCounterList = getInput('show-counter-list')
+    this.cardStyle = getInput('card-style')
+    this.showMvp = getInput('show-mvp')
+    this.showAgentblazer = getInput('show-agentblazer')
+    this.showSfdxHardis = getInput('show-sfdx-hardis')
+    this.showNextRank = getInput('show-next-rank')
+    this.showSkill = getInput('show-skill')
+    this.showCertification = getInput('show-certification')
+    this.showCertificationLatest = getInput('show-certification-latest')
     this.showCertificationMaintenance = getInput(
-      'show-certification-maintenance',
-      {
-        required: false
-      }
+      'show-certification-maintenance'
     )
-    this.certificationExpired = getInput('certification-expired', {
-      required: false
-    })
-    this.certificationRetired = getInput('certification-retired', {
-      required: false
-    })
-    this.certificationSort = getInput('certification-sort', {
-      required: false
-    })
-    this.showCertificationLimit = getInput('show-certification-limit', {
-      required: false
-    })
-    this.showBadge = getInput('show-badge', { required: false })
-    this.showBadgeLatest = getInput('show-badge-latest', {
-      required: false
-    })
-    this.showBadgeLimit = getInput('show-badge-limit', { required: false })
-    this.showSuperBadge = getInput('show-superbadge', { required: false })
-    this.showSuperBadgeLatest = getInput('show-superbadge-latest', {
-      required: false
-    })
-    this.showSuperBadgeLimit = getInput('show-superbadge-limit', {
-      required: false
-    })
-    this.showEventBadge = getInput('show-event-badge', { required: false })
-    this.showEventBadgeLatest = getInput('show-event-badge-latest', {
-      required: false
-    })
-    this.showEventBadgeLimit = getInput('show-event-badge-limit', {
-      required: false
-    })
-    this.showStamp = getInput('show-stamp', { required: false })
-    this.showStampLatest = getInput('show-stamp-latest', {
-      required: false
-    })
-    this.showStampGroup = getInput('show-stamp-group', { required: false })
-    this.showStampLimit = getInput('show-stamp-limit', { required: false })
+    this.certificationExpired = getInput('certification-expired')
+    this.certificationRetired = getInput('certification-retired')
+    this.certificationSort = getInput('certification-sort')
+    this.showCertificationLimit = getInput('show-certification-limit')
+    this.showBadge = getInput('show-badge')
+    this.showBadgeLatest = getInput('show-badge-latest')
+    this.showBadgeLimit = getInput('show-badge-limit')
+    this.showSuperBadge = getInput('show-superbadge')
+    this.showSuperBadgeLatest = getInput('show-superbadge-latest')
+    this.showSuperBadgeLimit = getInput('show-superbadge-limit')
+    this.showEventBadge = getInput('show-event-badge')
+    this.showEventBadgeLatest = getInput('show-event-badge-latest')
+    this.showEventBadgeLimit = getInput('show-event-badge-limit')
+    this.showStamp = getInput('show-stamp')
+    this.showStampLatest = getInput('show-stamp-latest')
+    this.showStampGroup = getInput('show-stamp-group')
+    this.showStampLimit = getInput('show-stamp-limit')
 
-    // Debug
-    core_debug('Action inputs:', this)
-
-    // Validate inputs
     this.validateInputs()
   }
 
+  // Also normalizes some values, such as the numbers and the colors.
   validateInputs() {
     try {
-      // Validate inputs
-      this.validateTrailheadUsername()
-      this.validateDisplayFile()
-      this.validateDisplayType()
-      this.validateFileFormat()
-      this.validateLocale()
-      this.validateCardPath()
-      this.validateShowSkillNumber()
-      this.validateShowSkillTheme()
-      this.validateShowSkillCustomColorHigh()
-      this.validateShowSkillCustomColorMedium()
-      this.validateShowSkillCustomColorLow()
-      this.validateCommitMessage()
-      this.validateToken()
-      this.validateBranch()
-      this.validateDarkStyle()
-      this.validateCardBackground()
-      this.validateCardGlow()
-      this.validateCardResolution()
-      this.validateCardLayout()
-      this.validateShowCounter()
-      this.validateShowCounterList()
-      this.validateCardStyle()
-      this.validateShowMvp()
-      this.validateShowAgentblazer()
-      this.validateShowSfdxHardis()
-      this.validateShowNextRank()
-      this.validateShowSkill()
-      this.validateShowCertification()
-      this.validateShowCertificationLatest()
-      this.validateShowCertificationMaintenance()
-      this.validateCertificationExpired()
-      this.validateCertificationRetired()
-      this.validateCertificationSort()
-      this.validateShowCertificationLimit()
-      this.validateShowBadge()
-      this.validateShowBadgeLatest()
-      this.validateShowBadgeLimit()
-      this.validateShowSuperBadge()
-      this.validateShowSuperBadgeLatest()
-      this.validateShowSuperBadgeLimit()
-      this.validateShowEventBadge()
-      this.validateShowEventBadgeLatest()
-      this.validateShowEventBadgeLimit()
-      this.validateShowStamp()
-      this.validateShowStampLatest()
-      this.validateShowStampGroup()
-      this.validateShowStampLimit()
+      validateRequiredField(this.trailheadUsername, 'trailhead-username')
+      validateStringField(this.trailheadUsername, 'trailhead-username')
+      validateRequiredField(this.displayFile, 'display-file')
+      validateStringField(this.displayFile, 'display-file')
+
+      validateRequiredField(this.displayType, 'display-type')
+      validateStringField(this.displayType, 'display-type')
+      if (!validDisplayType.includes(this.displayType)) {
+        throw new Error(
+          `Invalid display-type '${this.displayType}'. Allowed types are: ${validDisplayType.join(', ')}`
+        )
+      }
+
+      validateRequiredField(this.fileFormat, 'file-format')
+      validateStringField(this.fileFormat, 'file-format')
+      if (!validFileFormat.includes(this.fileFormat)) {
+        throw new Error(
+          `Invalid file-format '${this.fileFormat}'. Allowed types are: ${validFileFormat.join(', ')}`
+        )
+      }
+
+      this.locale = validateOptionalLocaleField(this.locale, 'locale')
+      validateRequiredField(this.cardPath, 'card-path')
+      validateStringField(this.cardPath, 'card-path')
+
+      const parsed = parseInt(this.showSkillNumber)
+      if (!isNaN(parsed)) {
+        this.showSkillNumber = parsed
+      }
+      validateIntegerField(this.showSkillNumber, 'show-skill-number')
+
+      validateStringInListField(
+        this.showSkillTheme,
+        'show-skill-theme',
+        validSkillTheme
+      )
+      this.showSkillCustomColorHigh = validateHexadecimalField(
+        this.showSkillCustomColorHigh,
+        'show-skill-custom-color-high'
+      )
+      this.showSkillCustomColorMedium = validateHexadecimalField(
+        this.showSkillCustomColorMedium,
+        'show-skill-custom-color-medium'
+      )
+      this.showSkillCustomColorLow = validateHexadecimalField(
+        this.showSkillCustomColorLow,
+        'show-skill-custom-color-low'
+      )
+
+      this.commitMessage = validateSingleLineField(
+        this.commitMessage,
+        'commit-message',
+        COMMIT_MESSAGE_MAX_LENGTH
+      )
+      // Empty is allowed: the push then uses the credentials persisted by
+      // actions/checkout.
+      validateSecretStringField(this.token, 'token')
+      // Empty keeps the branch that actions/checkout checked out.
+      validateStringField(this.branch, 'branch')
+      validateBranchNameField(this.branch, 'branch')
+
+      validateStringInListField(this.darkStyle, 'dark-style', validDarkStyle)
+      validateStringInListField(
+        this.cardBackground,
+        'card-background',
+        validCardBackground
+      )
+      validateStringInListField(this.cardGlow, 'card-glow', validHiddenVisible)
+      validateStringInListField(this.cardFormat, 'card-format', validCardFormat)
+      validateStringInListField(
+        this.cardResolution,
+        'card-resolution',
+        validCardResolution
+      )
+      validateStringInListField(this.cardLink, 'card-link', validCardLink)
+      validateStringInListField(this.cardLayout, 'card-layout', validCardLayout)
+      validateStringInListField(this.showCounter, 'show-counter', validCounter)
+      this.showCounterList = validateCounterListField(
+        this.showCounterList,
+        'show-counter-list'
+      )
+      validateStringInListField(this.cardStyle, 'card-style', validCardStyle)
+
+      validateStringInListField(this.showMvp, 'show-mvp', validHiddenVisible)
+      validateStringInListField(
+        this.showAgentblazer,
+        'show-agentblazer',
+        validHiddenVisible
+      )
+      validateStringInListField(
+        this.showSfdxHardis,
+        'show-sfdx-hardis',
+        validHiddenVisible
+      )
+      validateStringInListField(
+        this.showNextRank,
+        'show-next-rank',
+        validHiddenVisible
+      )
+      validateStringInListField(
+        this.showSkill,
+        'show-skill',
+        validHiddenVisible
+      )
+
+      validateStringInListField(
+        this.showCertification,
+        'show-certification',
+        validDisplayChoice
+      )
+      validateStringInListField(
+        this.showCertificationLatest,
+        'show-certification-latest',
+        validHiddenVisible
+      )
+      validateStringInListField(
+        this.showCertificationMaintenance,
+        'show-certification-maintenance',
+        validHiddenVisible
+      )
+      validateStringInListField(
+        this.certificationExpired,
+        'certification-expired',
+        validCertificationGroup
+      )
+      validateStringInListField(
+        this.certificationRetired,
+        'certification-retired',
+        validCertificationGroup
+      )
+      validateStringInListField(
+        this.certificationSort,
+        'certification-sort',
+        validCertificationSort
+      )
+      this.showCertificationLimit = validateOptionalPositiveIntegerField(
+        this.showCertificationLimit,
+        'show-certification-limit'
+      )
+
+      validateStringInListField(
+        this.showBadge,
+        'show-badge',
+        validDisplayChoice
+      )
+      validateStringInListField(
+        this.showBadgeLatest,
+        'show-badge-latest',
+        validHiddenVisible
+      )
+      this.showBadgeLimit = validateOptionalPositiveIntegerField(
+        this.showBadgeLimit,
+        'show-badge-limit'
+      )
+
+      validateStringInListField(
+        this.showSuperBadge,
+        'show-superbadge',
+        validDisplayChoice
+      )
+      validateStringInListField(
+        this.showSuperBadgeLatest,
+        'show-superbadge-latest',
+        validHiddenVisible
+      )
+      this.showSuperBadgeLimit = validateOptionalPositiveIntegerField(
+        this.showSuperBadgeLimit,
+        'show-superbadge-limit'
+      )
+
+      validateStringInListField(
+        this.showEventBadge,
+        'show-event-badge',
+        validDisplayChoice
+      )
+      validateStringInListField(
+        this.showEventBadgeLatest,
+        'show-event-badge-latest',
+        validHiddenVisible
+      )
+      this.showEventBadgeLimit = validateOptionalPositiveIntegerField(
+        this.showEventBadgeLimit,
+        'show-event-badge-limit'
+      )
+
+      validateStringInListField(
+        this.showStamp,
+        'show-stamp',
+        validDisplayChoice
+      )
+      validateStringInListField(
+        this.showStampLatest,
+        'show-stamp-latest',
+        validHiddenVisible
+      )
+      validateStringInListField(
+        this.showStampGroup,
+        'show-stamp-group',
+        validStampGroup
+      )
+      this.showStampLimit = validateOptionalPositiveIntegerField(
+        this.showStampLimit,
+        'show-stamp-limit'
+      )
     } catch (error) {
       throw new Error(`Error during inputs validation: ${error.message}`)
     }
-  }
-
-  validateTrailheadUsername() {
-    validateRequiredField(this.trailheadUsername, 'trailhead-username')
-    validateStringField(this.trailheadUsername, 'trailhead-username')
-  }
-
-  validateToken() {
-    // Empty is allowed: the push then uses the credentials persisted by
-    // actions/checkout.
-    validateSecretStringField(this.token, 'token')
-  }
-
-  validateBranch() {
-    // Empty keeps the branch that actions/checkout checked out.
-    validateStringField(this.branch, 'branch')
-    validateBranchNameField(this.branch, 'branch')
-  }
-
-  validateDisplayType() {
-    validateRequiredField(this.displayType, 'display-type')
-    validateStringField(this.displayType, 'display-type')
-
-    const allowedTypes = ['text', 'card', 'output']
-    if (!allowedTypes.includes(this.displayType)) {
-      throw new Error(
-        `Invalid display-type '${
-          this.displayType
-        }'. Allowed types are: ${allowedTypes.join(', ')}`
-      )
-    }
-  }
-
-  validateDisplayFile() {
-    validateRequiredField(this.displayFile, 'display-file')
-    validateStringField(this.displayFile, 'display-file')
-  }
-
-  validateFileFormat() {
-    validateRequiredField(this.fileFormat, 'file-format')
-    validateStringField(this.fileFormat, 'file-format')
-
-    const allowedFormats = ['md', 'html']
-    if (!allowedFormats.includes(this.fileFormat)) {
-      throw new Error(
-        `Invalid file-format '${
-          this.fileFormat
-        }'. Allowed types are: ${allowedFormats.join(', ')}`
-      )
-    }
-  }
-
-  validateLocale() {
-    this.locale = validateOptionalLocaleField(this.locale, 'locale')
-  }
-
-  validateCardPath() {
-    validateRequiredField(this.cardPath, 'card-path')
-    validateStringField(this.cardPath, 'card-path')
-  }
-
-  validateShowSkillNumber() {
-    const parsed = parseInt(this.showSkillNumber)
-    if (!isNaN(parsed)) {
-      this.showSkillNumber = parsed
-    }
-    validateIntegerField(this.showSkillNumber, 'show-skill-number')
-  }
-
-  validateShowSkillTheme() {
-    validateStringField(this.showSkillTheme, 'show-skill-theme')
-    validateStringInListField(
-      this.showSkillTheme,
-      'show-skill-theme',
-      validSkillTheme
-    )
-  }
-
-  validateShowSkillCustomColorHigh() {
-    validateStringField(
-      this.showSkillCustomColorHigh,
-      'show-skill-custom-color-high'
-    )
-    this.showSkillCustomColorHigh = validateHexadecimalField(
-      this.showSkillCustomColorHigh,
-      'show-skill-custom-color-high'
-    )
-  }
-
-  validateShowSkillCustomColorMedium() {
-    validateStringField(
-      this.showSkillCustomColorMedium,
-      'show-skill-custom-color-medium'
-    )
-    this.showSkillCustomColorMedium = validateHexadecimalField(
-      this.showSkillCustomColorMedium,
-      'show-skill-custom-color-medium'
-    )
-  }
-
-  validateShowSkillCustomColorLow() {
-    validateStringField(
-      this.showSkillCustomColorLow,
-      'show-skill-custom-color-low'
-    )
-    this.showSkillCustomColorLow = validateHexadecimalField(
-      this.showSkillCustomColorLow,
-      'show-skill-custom-color-low'
-    )
-  }
-
-  validateCommitMessage() {
-    this.commitMessage = validateSingleLineField(
-      this.commitMessage,
-      'commit-message',
-      COMMIT_MESSAGE_MAX_LENGTH
-    )
-  }
-
-  validateDarkStyle() {
-    validateStringField(this.darkStyle, 'dark-style')
-    validateStringInListField(this.darkStyle, 'dark-style', validDarkStyle)
-  }
-
-  validateCardBackground() {
-    validateStringField(this.cardBackground, 'card-background')
-    validateStringInListField(
-      this.cardBackground,
-      'card-background',
-      validCardBackground
-    )
-  }
-
-  validateCardGlow() {
-    validateStringField(this.cardGlow, 'card-glow')
-    validateStringInListField(this.cardGlow, 'card-glow', validHiddenVisible)
-  }
-
-  validateCardResolution() {
-    validateStringField(this.cardResolution, 'card-resolution')
-    validateStringInListField(
-      this.cardResolution,
-      'card-resolution',
-      validCardResolution
-    )
-  }
-
-  validateCardLayout() {
-    validateStringField(this.cardLayout, 'card-layout')
-    validateStringInListField(this.cardLayout, 'card-layout', validCardLayout)
-  }
-
-  validateShowCounter() {
-    validateStringField(this.showCounter, 'show-counter')
-    validateStringInListField(this.showCounter, 'show-counter', validCounter)
-  }
-
-  validateShowCounterList() {
-    this.showCounterList = validateCounterListField(
-      this.showCounterList,
-      'show-counter-list'
-    )
-  }
-
-  validateCardStyle() {
-    validateStringField(this.cardStyle, 'card-style')
-    validateStringInListField(this.cardStyle, 'card-style', validCardStyle)
-  }
-
-  validateShowMvp() {
-    validateStringField(this.showMvp, 'show-mvp')
-    validateStringInListField(this.showMvp, 'show-mvp', validHiddenVisible)
-  }
-
-  validateShowAgentblazer() {
-    validateStringField(this.showAgentblazer, 'show-agentblazer')
-    validateStringInListField(
-      this.showAgentblazer,
-      'show-agentblazer',
-      validHiddenVisible
-    )
-  }
-
-  validateShowSfdxHardis() {
-    validateStringField(this.showSfdxHardis, 'show-sfdx-hardis')
-    validateStringInListField(
-      this.showSfdxHardis,
-      'show-sfdx-hardis',
-      validHiddenVisible
-    )
-  }
-
-  validateShowNextRank() {
-    validateStringField(this.showNextRank, 'show-next-rank')
-    validateStringInListField(
-      this.showNextRank,
-      'show-next-rank',
-      validHiddenVisible
-    )
-  }
-
-  validateShowSkill() {
-    validateStringField(this.showSkill, 'show-skill')
-    validateStringInListField(this.showSkill, 'show-skill', validHiddenVisible)
-  }
-
-  validateShowCertification() {
-    validateStringField(this.showCertification, 'show-certification')
-    validateStringInListField(
-      this.showCertification,
-      'show-certification',
-      validDisplayChoice
-    )
-  }
-
-  validateShowCertificationLatest() {
-    validateStringField(
-      this.showCertificationLatest,
-      'show-certification-latest'
-    )
-    validateStringInListField(
-      this.showCertificationLatest,
-      'show-certification-latest',
-      validHiddenVisible
-    )
-  }
-
-  validateShowCertificationMaintenance() {
-    validateStringField(
-      this.showCertificationMaintenance,
-      'show-certification-maintenance'
-    )
-    validateStringInListField(
-      this.showCertificationMaintenance,
-      'show-certification-maintenance',
-      validHiddenVisible
-    )
-  }
-
-  validateCertificationExpired() {
-    validateStringField(this.certificationExpired, 'certification-expired')
-    validateStringInListField(
-      this.certificationExpired,
-      'certification-expired',
-      validCertificationGroup
-    )
-  }
-
-  validateCertificationRetired() {
-    validateStringField(this.certificationRetired, 'certification-retired')
-    validateStringInListField(
-      this.certificationRetired,
-      'certification-retired',
-      validCertificationGroup
-    )
-  }
-
-  validateCertificationSort() {
-    validateStringField(this.certificationSort, 'certification-sort')
-    validateStringInListField(
-      this.certificationSort,
-      'certification-sort',
-      validCertificationSort
-    )
-  }
-
-  validateShowCertificationLimit() {
-    this.showCertificationLimit = validateOptionalPositiveIntegerField(
-      this.showCertificationLimit,
-      'show-certification-limit'
-    )
-  }
-
-  validateShowBadge() {
-    validateStringField(this.showBadge, 'show-badge')
-    validateStringInListField(this.showBadge, 'show-badge', validDisplayChoice)
-  }
-
-  validateShowBadgeLatest() {
-    validateStringField(this.showBadgeLatest, 'show-badge-latest')
-    validateStringInListField(
-      this.showBadgeLatest,
-      'show-badge-latest',
-      validHiddenVisible
-    )
-  }
-
-  validateShowBadgeLimit() {
-    this.showBadgeLimit = validateOptionalPositiveIntegerField(
-      this.showBadgeLimit,
-      'show-badge-limit'
-    )
-  }
-
-  validateShowSuperBadge() {
-    validateStringField(this.showSuperBadge, 'show-superbadge')
-    validateStringInListField(
-      this.showSuperBadge,
-      'show-superbadge',
-      validDisplayChoice
-    )
-  }
-
-  validateShowSuperBadgeLatest() {
-    validateStringField(this.showSuperBadgeLatest, 'show-superbadge-latest')
-    validateStringInListField(
-      this.showSuperBadgeLatest,
-      'show-superbadge-latest',
-      validHiddenVisible
-    )
-  }
-
-  validateShowSuperBadgeLimit() {
-    this.showSuperBadgeLimit = validateOptionalPositiveIntegerField(
-      this.showSuperBadgeLimit,
-      'show-superbadge-limit'
-    )
-  }
-
-  validateShowEventBadge() {
-    validateStringField(this.showEventBadge, 'show-event-badge')
-    validateStringInListField(
-      this.showEventBadge,
-      'show-event-badge',
-      validDisplayChoice
-    )
-  }
-
-  validateShowEventBadgeLatest() {
-    validateStringField(this.showEventBadgeLatest, 'show-event-badge-latest')
-    validateStringInListField(
-      this.showEventBadgeLatest,
-      'show-event-badge-latest',
-      validHiddenVisible
-    )
-  }
-
-  validateShowEventBadgeLimit() {
-    this.showEventBadgeLimit = validateOptionalPositiveIntegerField(
-      this.showEventBadgeLimit,
-      'show-event-badge-limit'
-    )
-  }
-
-  validateShowStamp() {
-    validateStringField(this.showStamp, 'show-stamp')
-    validateStringInListField(this.showStamp, 'show-stamp', validDisplayChoice)
-  }
-
-  validateShowStampLatest() {
-    validateStringField(this.showStampLatest, 'show-stamp-latest')
-    validateStringInListField(
-      this.showStampLatest,
-      'show-stamp-latest',
-      validHiddenVisible
-    )
-  }
-
-  validateShowStampGroup() {
-    validateStringField(this.showStampGroup, 'show-stamp-group')
-    validateStringInListField(
-      this.showStampGroup,
-      'show-stamp-group',
-      validStampGroup
-    )
-  }
-
-  validateShowStampLimit() {
-    this.showStampLimit = validateOptionalPositiveIntegerField(
-      this.showStampLimit,
-      'show-stamp-limit'
-    )
   }
 }
 
@@ -78448,6 +78614,16 @@ async function fetchOptional(label, load, signal, log = warning) {
   }
 }
 
+// Whether this run draws an optional line. The compact card has a fixed content,
+// and the `stats` output only holds Trailhead data.
+function isDrawn(show, { displayType, cardLayout }) {
+  if (show !== 'visible') return false
+  return (
+    displayType === 'text' ||
+    (displayType === 'card' && cardLayout !== 'compact')
+  )
+}
+
 // The answers expected here weigh a few KB.
 const MAX_BYTES = 100000
 
@@ -78502,20 +78678,10 @@ async function readMvpStatus(username, signal) {
   return isMvp
 }
 
-// The compact card has a fixed content, and the `stats` output only holds
-// Trailhead data.
-function showsMvp({ showMvp, displayType, cardLayout }) {
-  if (showMvp !== 'visible') return false
-  return (
-    displayType === 'text' ||
-    (displayType === 'card' && cardLayout !== 'compact')
-  )
-}
-
 // True only for a confirmed MVP: false when it is hidden or cannot be read. It is
 // on by default, so a failure is no warning: most users are not MVPs.
 async function fetchMvpStatus(inputs, signal) {
-  if (!showsMvp(inputs)) return false
+  if (!isDrawn(inputs.showMvp, inputs)) return false
   const isMvp = await fetchOptional(
     'The MVP status',
     abort => readMvpStatus(inputs.trailheadUsername, abort),
@@ -78604,20 +78770,10 @@ async function fetchImage(level, signal) {
   return `data:image/svg+xml;base64,${bytes.toString('base64')}`
 }
 
-// The compact card has a fixed content, and the `stats` output only holds
-// Trailhead data.
-function showsSfdxHardis({ showSfdxHardis, displayType, cardLayout }) {
-  if (showSfdxHardis !== 'visible') return false
-  return (
-    displayType === 'text' ||
-    (displayType === 'card' && cardLayout !== 'compact')
-  )
-}
-
 // Null when it is not asked for, when there is no badge and when it cannot be
 // read. Without its image, the badge still has its name.
 async function fetchSfdxHardis(inputs, signal) {
-  if (!showsSfdxHardis(inputs)) return null
+  if (!isDrawn(inputs.showSfdxHardis, inputs)) return null
   const username = inputs.trailheadUsername.trim().toLowerCase()
   if (!USERNAME.test(username)) return null
   const badge = await fetchOptional(
@@ -78739,7 +78895,9 @@ async function run() {
         // Commit the display file and, for a card, only the two card images.
         pushUpdatedFile(
           inputs.displayFile,
-          inputs.displayType === 'card' ? cardFiles(inputs.cardPath) : [],
+          inputs.displayType === 'card'
+            ? cardFiles(inputs.cardPath, inputs.cardFormat)
+            : [],
           inputs.token,
           inputs.commitMessage
         )
