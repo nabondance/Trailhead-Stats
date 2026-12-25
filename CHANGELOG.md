@@ -1,5 +1,27 @@
 # Changelog
 
+## [3.4.0](https://github.com/nabondance/Trailhead-Stats/compare/v3.3.0...v3.4.0) (2026-12-25)
+
+
+### Features
+
+* **ui:** add a visual configurator site ([#312](https://github.com/nabondance/Trailhead-Stats/issues/312)) ([40b84d0](https://github.com/nabondance/Trailhead-Stats/commit/40b84d004c4552cffe8501d34f97f15acf2ad856))
+* **ui:** add an AI assistant prompt to the site and lead the README with it ([#339](https://github.com/nabondance/Trailhead-Stats/issues/339)) ([543beb8](https://github.com/nabondance/Trailhead-Stats/commit/543beb819bf5818da3b878545a73dda7117f30b3))
+* **ui:** add SVG cards with card-format ([#335](https://github.com/nabondance/Trailhead-Stats/issues/335)) ([d9710c4](https://github.com/nabondance/Trailhead-Stats/commit/d9710c4be105af32e636955c36feadcb49ea0e4e))
+* **ui:** make modern and high resolution the card defaults ([#336](https://github.com/nabondance/Trailhead-Stats/issues/336)) ([fa2b8b0](https://github.com/nabondance/Trailhead-Stats/commit/fa2b8b082441210ea2c95c28d5aa2addf918e9a3))
+* **ui:** open the Trailhead profile from the card in Markdown ([#338](https://github.com/nabondance/Trailhead-Stats/issues/338)) ([9906637](https://github.com/nabondance/Trailhead-Stats/commit/99066372736de69deda759d525384de68f1ad116))
+
+
+### Bug Fixes
+
+* **ui:** accept the flags of England, Scotland and Wales in a shared link ([#340](https://github.com/nabondance/Trailhead-Stats/issues/340)) ([e65b137](https://github.com/nabondance/Trailhead-Stats/commit/e65b1371029679873d9e7ee896a65b4b38e74d14))
+* **ui:** keep the header of a tall card ([#334](https://github.com/nabondance/Trailhead-Stats/issues/334)) ([a98b867](https://github.com/nabondance/Trailhead-Stats/commit/a98b8677b7162119f982b6a647268b51ffc83147))
+
+
+### Performance Improvements
+
+* **core:** prefer Chrome over Chromium to render the card ([#331](https://github.com/nabondance/Trailhead-Stats/issues/331)) ([ae97cbc](https://github.com/nabondance/Trailhead-Stats/commit/ae97cbc626e1326510b664d853b70345178b656e))
+
 ## [3.3.0](https://github.com/nabondance/Trailhead-Stats/compare/v3.2.0...v3.3.0) (2026-12-24)
 
 
