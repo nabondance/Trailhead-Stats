@@ -1,5 +1,6 @@
 import { escapeHtml } from '../escape.js'
 import { nextRankRemaining } from '../rankStatus.js'
+import { isModern } from './modern.js'
 
 // Only emitted with the block, so the default card keeps the same CSS. The
 // outline keeps an empty bar visible on every background.
@@ -35,11 +36,19 @@ function nextRankSection(data, inputs, styleTheme) {
   const { title, progress } = data.nextRank
   // Rounded down: only a reached rank fills the bar.
   const width = Math.floor(progress * 1000) / 10
+  const texts = `<span>Next rank: <b>${escapeHtml(title)}</b></span>
+                            <span>${escapeHtml(nextRankRemaining(data.nextRank, inputs.locale))}</span>`
+  // The bar is the background of the texts.
+  if (isModern(inputs)) {
+    return `
+                    <div class="next-rank" style="background-size: ${width}% 100%">
+                            ${texts}
+                    </div>`
+  }
   return `${css(styleTheme === 'dark' ? '#54AEFF' : '#0969DA')}
                     <div class="next-rank">
                         <div class="next-rank-text">
-                            <span>Next rank: <b>${escapeHtml(title)}</b></span>
-                            <span>${escapeHtml(nextRankRemaining(data.nextRank, inputs.locale))}</span>
+                            ${texts}
                         </div>
                         <div class="next-rank-bar"><div class="next-rank-fill" style="width: ${width}%;"></div></div>
                     </div>`

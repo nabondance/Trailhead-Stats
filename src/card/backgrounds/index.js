@@ -4,6 +4,7 @@ import { backgroundArt } from './art.js'
 import { topographic } from './topographic.js'
 import { mountains } from './mountains.js'
 import { nightSky } from './nightSky.js'
+import { isModern } from '../modern.js'
 
 const STYLES = new Map([
   ['topographic', topographic],
@@ -13,7 +14,8 @@ const STYLES = new Map([
 const GENERATIVE_BACKGROUNDS = [...STYLES.keys()]
 
 // Text sits on the art, so it gets a halo in the card color, like the labels of
-// a map. The skill bars and the detail blocks have their own background.
+// a map. The skill bars have their own background, and so do the detail blocks
+// of the classic card.
 const HALO = [1, 2, 3, 5]
   .map(blur => `0 0 ${blur}px var(--color-background)`)
   .join(', ')
@@ -37,7 +39,7 @@ function backgroundStyles(inputs) {
                   .card {
                     text-shadow: ${HALO};
                   }
-                  .skill-bar, .detail {
+                  .skill-bar${isModern(inputs) ? '' : ', .detail'} {
                     text-shadow: none;
                   }
                 </style>

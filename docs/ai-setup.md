@@ -189,9 +189,9 @@ Card elements:
   others. It works with `icon`, `table` and `detail`, not with `number` or
   `hidden`. The title keeps the full count. The certification limit applies
   after the filters and the sort, and the stamp limit applies to each list of
-  `show-stamp-group: category`. A PNG card above 16,384 px of height (about 110
-  `detail` rows) is not drawn correctly, with a warning in the log: set a limit,
-  or use `card-format: svg`.
+  `show-stamp-group: category`. A PNG card above 16,384 px of height (about 340
+  `detail` items, 110 with `classic`) is not drawn correctly, with a warning in
+  the log: set a limit, or use `card-format: svg`.
 - `card-layout: compact` draws a landscape card with a fixed content: rank,
   badges, points, trails, top 3 skills and certification icons. Only these
   inputs still change it: `locale`, `card-style`, `show-counter`,
@@ -219,12 +219,17 @@ Card elements:
   Suggest `standard` for a lighter repository, and `xhigh` only on request. A
   card above 6000 px (`high`) or 4000 px (`xhigh`) of height gets a lower
   resolution, with a warning in the log.
-- `card-style` is `modern` by default, with an embedded font. On the full card,
-  "Latest achievements" is a grid with icons, and with dates for certifications
-  and stamps, and `detail` rows show the status under the title. `show-X-latest`
-  picks the grid items. `classic` is the look before v3.4: Arial, one text line
-  per latest achievement and the status next to the title. On the compact card,
-  only the type changes.
+- `card-style` is `modern` by default, with an embedded font and the color of
+  the Trailhead rank. On the full card, the header has the figures in columns
+  and the Agentblazer and sfdx-hardis medals, "Latest achievements" is a grid
+  with icons, and with dates for certifications and stamps, and `detail` lists
+  have two columns with the status under the title. `show-X-latest` picks the
+  grid items. `classic` is the look before v3.4: Arial, one text line per latest
+  achievement and the status next to the title. On the compact card, only the
+  type and the skill colors change.
+- `show-skill-theme: default` gives one color per skill with
+  `card-style: modern`, from the one of the rank, and three fixed colors with
+  `classic`.
 - `show-skill: hidden` makes `show-skill-number`, `show-skill-theme` and the
   custom colors useless.
 - `show-skill-theme: rank` derives the colors from the Trailhead rank of the
@@ -233,9 +238,9 @@ Card elements:
   `show-skill-theme` on both cards. With one or two, the theme is used.
 - `dark-style` changes the dark card only. Both cards are always generated.
 - `card-background: transparent` applies to both cards. `dark-style` then only
-  changes the blocks of the `detail` display, which keep their background. Keep
-  the two images that the action writes: a transparent card is not readable on a
-  page of the other theme.
+  changes the "+X" tiles, and the blocks of the `detail` display with
+  `card-style: classic`. Keep the two images that the action writes: a
+  transparent card is not readable on a page of the other theme.
 - `card-glow: visible` applies to both cards. It puts a light in the color of
   the Trailhead rank behind the rank logo, the Agentblazer medal and the icons
   of every list. A `dimmed` logo of the `detail` display can lose it.

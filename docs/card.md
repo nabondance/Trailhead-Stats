@@ -90,13 +90,13 @@ with:
   that is after `certification-expired`, `certification-retired` and
   `certification-sort`.
 - A "+X" tile, in the shape of the icons, follows them for the other ones. It is
-  a "+X" row with `detail`. The title keeps the full count: "42 Badges" with 10
-  icons ends with "+32".
+  a "+X" row with `detail` and `card-style: classic`. The title keeps the full
+  count: "42 Badges" with 10 icons ends with "+32".
 - With `icon`, 11 icons and the tile fill one line.
 - With `show-stamp-group: category`, `show-stamp-limit` applies to each list.
-- A PNG card above 16,384 px of height, about 110 rows with `detail`, is not
-  drawn correctly. The log then has a warning: set a limit, or use
-  `card-format: svg`.
+- A PNG card above 16,384 px of height, about 340 items with `detail`, or 110
+  with `card-style: classic`, is not drawn correctly. The log then has a
+  warning: set a limit, or use `card-format: svg`.
 - The limits have no effect on the `number` and `hidden` displays, the text
   display and the `stats` output.
 
@@ -204,11 +204,18 @@ with:
 
 With `modern`:
 
+- The header has the color of your Trailhead rank, your figures in columns, and
+  the Agentblazer and sfdx-hardis medals on the right.
+- The progress to the next rank fills the block that names it.
 - "Latest achievements" shows each item with its icon, and certifications and
-  stamps with their date. The `show-*-latest` inputs still pick the items.
-- Section titles have no colon, and `detail` rows show the status under the
-  title.
-- On the compact card, only the type changes.
+  stamps with their date. The `show-*-latest` inputs still pick the items. With
+  an odd number of items, the first one is larger.
+- Each skill bar has its own color, next to the one of your rank. Another
+  [skill theme](#skill-colors), or your own colors, replace them.
+- `detail` lists have two columns, with the status under the title and a dot in
+  its color. The titles leave out "Salesforce Certified" and "Superbadge:".
+- Section titles have no colon.
+- On the compact card, only the type and the skill colors change.
 - The font is [Figtree](https://github.com/erikdkennedy/figtree), embedded in
   the card under the [SIL Open Font License 1.1](../src/card/fonts/OFL.txt).
 
@@ -231,8 +238,9 @@ By default, each card has the background color of its theme. Set
 through:
 
 - Text, lines and skill bars keep the colors of the theme.
-- The blocks of the `detail` display keep their own background. On the dark
-  card, they are the only thing that `dark-style` still changes.
+- The tint of the header and the "+X" tiles stay, and so do the blocks of the
+  `detail` display with `card-style: classic`. On the dark card, those tiles and
+  blocks are the only thing that `dark-style` still changes.
 - Keep the two images that the action writes, one per GitHub theme: a
   transparent light card is not readable on a dark page, and the other way
   around.
@@ -283,16 +291,21 @@ with:
 
 `show-skill-theme` sets the colors of the skill bars:
 
-| Skill Theme             | Example                                                                                                      |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `default` (light theme) | <img src="../images/readme/skill-theme-default-light.png" alt="Skill Theme default" height="50" width="50"/> |
-| `default` (dark theme)  | <img src="../images/readme/skill-theme-default-dark.png" alt="Skill Theme default" height="50" width="50"/>  |
-| `olympic`               | <img src="../images/readme/skill-theme-olympic.png" alt="Skill Theme olympic" height="50" width="50"/>       |
-| `halloween`             | <img src="../images/readme/skill-theme-halloween.png" alt="Skill Theme halloween" height="50" width="50"/>   |
-| `winter`                | <img src="../images/readme/skill-theme-winter.png" alt="Skill Theme winter" height="50" width="50"/>         |
-| `spring`                | <img src="../images/readme/skill-theme-spring.png" alt="Skill Theme spring" height="50" width="50"/>         |
-| `summer`                | <img src="../images/readme/skill-theme-summer.png" alt="Skill Theme summer" height="50" width="50"/>         |
-| `rank`                  | <img src="../images/readme/skill-theme-rank.png" alt="Skill Theme rank" height="50" width="50"/>             |
+| Skill Theme                  | Example                                                                                                                     |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `default` (`modern`)         | <img src="../images/readme/skill-theme-default-modern.png" alt="Skill Theme default, modern style" height="50" width="50"/> |
+| `default` (`classic`, light) | <img src="../images/readme/skill-theme-default-light.png" alt="Skill Theme default" height="50" width="50"/>                |
+| `default` (`classic`, dark)  | <img src="../images/readme/skill-theme-default-dark.png" alt="Skill Theme default" height="50" width="50"/>                 |
+| `olympic`                    | <img src="../images/readme/skill-theme-olympic.png" alt="Skill Theme olympic" height="50" width="50"/>                      |
+| `halloween`                  | <img src="../images/readme/skill-theme-halloween.png" alt="Skill Theme halloween" height="50" width="50"/>                  |
+| `winter`                     | <img src="../images/readme/skill-theme-winter.png" alt="Skill Theme winter" height="50" width="50"/>                        |
+| `spring`                     | <img src="../images/readme/skill-theme-spring.png" alt="Skill Theme spring" height="50" width="50"/>                        |
+| `summer`                     | <img src="../images/readme/skill-theme-summer.png" alt="Skill Theme summer" height="50" width="50"/>                        |
+| `rank`                       | <img src="../images/readme/skill-theme-rank.png" alt="Skill Theme rank" height="50" width="50"/>                            |
+
+With `card-style: modern`, `default` gives one color per skill, from the one of
+your Trailhead rank to its neighbors. With `classic`, it has the three colors of
+the light or the dark theme.
 
 `rank` derives the three colors from your Trailhead rank, for example blue for a
 Ranger and magenta for an All Star Ranger (shown here). White text stays

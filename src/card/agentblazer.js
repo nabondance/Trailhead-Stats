@@ -1,13 +1,16 @@
 import { agentblazerLabel } from '../rankStatus.js'
 import { medalRow } from './medalRow.js'
 
-function agentblazerSection(data, inputs) {
-  if (inputs.showAgentblazer !== 'visible' || !data.agentblazer) return ''
-  const { agentblazer } = data
-  return medalRow(
-    agentblazer.imageUrl,
-    `Agentblazer ${agentblazerLabel(agentblazer)}`
-  )
+// Its medal and its name, or null when the card does not show it.
+function agentblazerMedal({ agentblazer }, inputs) {
+  if (inputs.showAgentblazer !== 'visible' || !agentblazer) return null
+  return {
+    imageUrl: agentblazer.imageUrl,
+    text: `Agentblazer ${agentblazerLabel(agentblazer)}`
+  }
 }
 
-export { agentblazerSection }
+const agentblazerSection = (data, inputs) =>
+  medalRow(agentblazerMedal(data, inputs))
+
+export { agentblazerMedal, agentblazerSection }

@@ -5,7 +5,7 @@ import {
   latestCertification,
   lastCertification
 } from './certifications.js'
-import { heading } from './display.js'
+import { heading, shortTitle } from './display.js'
 import { isModern } from './modern.js'
 
 // The `modern` rows: the same achievements as the classic lines, with their icon
@@ -17,7 +17,7 @@ function latestRows(data, inputs) {
       kind: 'Certification',
       item: latestCertification(data, inputs),
       dateKey: 'dateCompleted',
-      logoStyle: CROPPED_LOGOS.latest
+      isCropped: true
     },
     {
       show: inputs.showBadgeLatest,
@@ -46,26 +46,25 @@ function latestRows(data, inputs) {
       ({ show, item }) =>
         show === 'visible' && item?.title !== null && item?.title !== undefined
     )
-    .map(achievement => latestRow(achievement, inputs))
+    .map((achievement, index, { length }) =>
+      // An odd number of rows would leave a hole: the first one takes two places.
+      latestRow(achievement, inputs, index === 0 && length % 2 === 1)
+    )
   if (rows.length === 0) return ''
   return `${heading('Latest achievements', inputs)}
                         <div class="latest">${rows.join('')}
                         </div>`
 }
 
-function latestRow({ kind, item, dateKey, logoStyle }, { locale }) {
+function latestRow({ kind, item, dateKey, isCropped }, inputs, isFirst) {
   const time = dateKey ? dayTime(item[dateKey]) : null
-  const date = time === null ? '' : ` · ${formatDay(time, locale)}`
-  // The kind already says it is a superbadge.
-  const title = String(item.title)
-    .trim()
-    .replace(/^Superbadge: /, '')
+  const date = time === null ? '' : ` · ${formatDay(time, inputs.locale)}`
   // An empty box keeps the text in line with the other rows.
   const icon = item.iconUrl
-    ? `<img src="${escapeHtml(item.iconUrl)}" alt="" class="latest-icon"${logoStyle ? ` style="${logoStyle}"` : ''}>`
+    ? `<img src="${escapeHtml(item.iconUrl)}" alt="" class="latest-icon"${isCropped ? ` style="${CROPPED_LOGOS[isFirst ? 'latestFirst' : 'latest']}"` : ''}>`
     : '<span class="latest-icon"></span>'
   return `
-                          <div class="latest-row">${icon}<div><span class="latest-kind">${kind}${escapeHtml(date)}</span><span class="latest-title">${escapeHtml(title)}</span></div></div>`
+                          <div class="latest-row${isFirst ? ' latest-first' : ''}">${icon}<div><span class="latest-kind">${kind}${escapeHtml(date)}</span><span class="latest-title">${escapeHtml(shortTitle(item.title))}</span></div></div>`
 }
 
 function latestSection(data, inputs) {

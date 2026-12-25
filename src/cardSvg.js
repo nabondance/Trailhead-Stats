@@ -82,7 +82,10 @@ function measureCard(card) {
     if (lights.length === 0) return
     const box = element.getBoundingClientRect()
     const isIcon = element instanceof HTMLImageElement
-    const parts = isIcon ? [element] : [...element.querySelectorAll('img, svg')]
+    // A "+X" tile of the `detail` display has its own light, like an icon.
+    const parts = element.matches('img, svg')
+      ? [element]
+      : [...element.querySelectorAll('img, svg')]
     glows.push({
       index,
       lights,
