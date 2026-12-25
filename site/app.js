@@ -2,6 +2,7 @@
 // The cards come from the same code as the real ones.
 import { artDrawer } from '../src/card/backgrounds/index.js'
 import { generateHtmlContent } from '../src/card/html.js'
+import { getSkillThemeColors } from '../src/cardCss.js'
 import { validateBranchNameField } from '../src/validators.js'
 import {
   PRESETS,
@@ -88,7 +89,7 @@ function start({ version, options, baseInputs, profiles, text }) {
   const parts = new WeakMap()
 
   const pictures = createPictures(profiles[0].data)
-  const form = createForm({ change: setValue, drawChoice })
+  const form = createForm({ change: setValue, drawChoice, startColor })
   buildForm()
   buildPresets()
   buildPreview()
@@ -232,6 +233,14 @@ function start({ version, options, baseInputs, profiles, text }) {
       ),
       theme: name === 'dark-style' ? 'dark' : theme
     }))
+  }
+
+  // The color of the skills that the card has now, to start from.
+  function startColor({ name }) {
+    const { rank } = profiles.find(({ id }) => id === $('example').value).data
+    const inputs = toActionInputs(options, values, baseInputs)
+    const colors = getSkillThemeColors(theme, inputs.showSkillTheme, rank)
+    return colors.get(name.split('-').at(-1))
   }
 
   function buildPresets() {
