@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.5.0](https://github.com/nabondance/Trailhead-Stats/compare/v3.4.0...v3.5.0) (2026-12-25)
+
+
+### Features
+
+* **ui:** redesign the modern card ([#344](https://github.com/nabondance/Trailhead-Stats/issues/344)) ([d20d1c1](https://github.com/nabondance/Trailhead-Stats/commit/d20d1c109661891c872be54bc0d065b3918f0a5d))
+
+
+### Bug Fixes
+
+* **ui:** pick the options of the configurator instead of typing them ([#341](https://github.com/nabondance/Trailhead-Stats/issues/341)) ([fc3c42f](https://github.com/nabondance/Trailhead-Stats/commit/fc3c42f876c7c8e638e70948d690c1da881f3779))
+* **ui:** show an image for the links to the configurator ([#343](https://github.com/nabondance/Trailhead-Stats/issues/343)) ([4f12c9e](https://github.com/nabondance/Trailhead-Stats/commit/4f12c9e4f57eed8de0c7512399b1697eb05a03d6))
+
 ## [3.4.0](https://github.com/nabondance/Trailhead-Stats/compare/v3.3.0...v3.4.0) (2026-12-25)
 
 
