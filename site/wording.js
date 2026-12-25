@@ -31,6 +31,15 @@ const languageNames = new Intl.DisplayNames('en', {
   languageDisplay: 'standard'
 })
 
+// A link can have a valid tag without a name, such as `ar-u-nu-latn`.
+function languageName(locale) {
+  try {
+    return languageNames.of(locale)
+  } catch {
+    return locale
+  }
+}
+
 // The compact card has a fixed content.
 const isCompact = values => values['card-layout'] === 'compact'
 
@@ -115,7 +124,7 @@ const WORDING = [
     label: 'Number and date format',
     help: 'The texts stay in English.',
     menu: LOCALES,
-    nameOf: locale => languageNames.of(locale),
+    nameOf: languageName,
     empty: 'Default'
   },
   {

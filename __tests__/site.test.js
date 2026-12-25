@@ -350,6 +350,10 @@ describe('wording', () => {
     )
     expect(valueLabel(option('locale'), 'pt-BR')).toBe('Portuguese (Brazil)')
     expect(valueLabel(option('locale'), '')).toBe('Default')
+    for (const tag of ['ar-u-nu-latn', 'en-x-foo']) {
+      expect(cleanValue(option('locale'), tag)).toBe(tag)
+      expect(valueLabel(option('locale'), tag)).toBe(tag)
+    }
   })
 
   // Only the friendlier words are optional: the option must still work.
