@@ -209,6 +209,11 @@ describe('header of the modern card', () => {
     expect(html).not.toContain('class="medals')
   })
 
+  it.each(['nbBadges', 'points', 'trails'])('fails without %s', name => {
+    const data = { ...prepareData(...fullProfile()), [name]: null }
+    expect(() => card(data)).toThrow(TypeError)
+  })
+
   it.each(['pill', 'stat', 'label'])('shows the %s counters', showCounter => {
     const html = header(render(fullProfile, { showCounter }))
     expect(html).toContain(`class="counters counters-${showCounter}"`)

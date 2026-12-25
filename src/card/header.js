@@ -55,17 +55,16 @@ function modernHeader(data, inputs) {
                     </div>`
 }
 
+// A missing figure throws in formatNumber, so the last good card stays.
 function figureColumns(data, { locale }) {
   const figures = [
     [data.nbBadges, data.nbBadges > 1 ? 'Badges' : 'Badge'],
     [data.points, 'Points'],
     [data.trails, data.trails > 1 ? 'Trails' : 'Trail']
-  ]
-    .filter(([value]) => value !== undefined && value !== null)
-    .map(
-      ([value, label]) =>
-        `<div><b>${escapeHtml(formatNumber(value, locale))}</b>${label}</div>`
-    )
+  ].map(
+    ([value, label]) =>
+      `<div><b>${escapeHtml(formatNumber(value, locale))}</b>${label}</div>`
+  )
   return `<div class="figures">${figures.join('')}</div>`
 }
 

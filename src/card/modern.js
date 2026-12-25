@@ -228,8 +228,8 @@ const css = `
                   }
                   .modern .agentblazer-medal {
                     flex: none;
-                    width: 62px;
-                    height: 62px;
+                    max-width: 62px;
+                    max-height: 62px;
                     margin-right: 12px;
                     object-fit: contain;
                   }
@@ -241,8 +241,8 @@ const css = `
                     flex-direction: column;
                   }
                   .modern .medals-single .agentblazer-medal {
-                    width: 92px;
-                    height: 92px;
+                    max-width: 92px;
+                    max-height: 92px;
                     margin: 0 0 8px;
                   }
                   .modern .latest {
