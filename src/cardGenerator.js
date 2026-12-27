@@ -297,6 +297,7 @@ async function createCard(
 export {
   CARD_THEMES,
   VIEWPORT,
+  reloadBrokenIcons,
   addArt,
   applyResolution,
   cardFilePath,
@@ -304,6 +305,5 @@ export {
   fitTallCard,
   generateCard,
   isAllowedImageUrl,
-  isAllowedRequest,
-  reloadBrokenIcons
+  isAllowedRequest
 }
