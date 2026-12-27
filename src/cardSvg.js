@@ -419,13 +419,11 @@ async function embedIcons(encoder, icons, images) {
   const missing = icons.filter(icon => icon.src && !uris.get(iconKey(icon)))
   const count = list => new Set(list.map(({ src }) => src)).size
   // An icon that shows on the page must be in the file: the last good card is
-  // better than one without it. One that did not load is missing in a PNG too.
+  // better than one without it. One that did not load is missing in a PNG too:
+  // reloadBrokenIcons already gave the warning.
   const lost = missing.filter(({ naturalWidth }) => naturalWidth > 0)
   if (lost.length > 0) {
     throw new Error(`Card icons that could not be embedded: ${count(lost)}`)
-  }
-  if (missing.length > 0) {
-    core.warning(`Card icons that did not load: ${count(missing)}`)
   }
   return icons.map(icon => uris.get(iconKey(icon)))
 }

@@ -401,6 +401,8 @@ with:
 - The action always makes two cards, and GitHub shows the light or the dark one
   according to the theme of the visitor.
 - A section without data is not displayed.
+- An icon that does not load is requested again, twice. If it still fails, the
+  card is drawn anyway, with a warning in the log.
 
 ## Card browser
 

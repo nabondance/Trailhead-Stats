@@ -293,7 +293,7 @@ describe('cardSvg', () => {
     expect(encoder.close).toHaveBeenCalledTimes(1)
   })
 
-  it('says how many icons did not load, once each', async () => {
+  it('leaves out the icons that did not load', async () => {
     const notLoaded = icon(PNG, { naturalWidth: 0, naturalHeight: 0 })
     const { browser, card, asked } = fakeBrowser([
       notLoaded,
@@ -303,9 +303,6 @@ describe('cardSvg', () => {
     ])
     await cardSvg(browser, card, new Map())
     expect(asked.uris).toEqual([undefined, undefined, undefined, undefined])
-    expect(core.warning).toHaveBeenCalledExactlyOnceWith(
-      'Card icons that did not load: 2'
-    )
   })
 
   it('sends hundreds of icons in batches', async () => {

@@ -1,8 +1,13 @@
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
+import { setTimeout as sleep } from 'timers/promises'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { generateCard, isAllowedImageUrl } from '../src/cardGenerator.js'
+import {
+  generateCard,
+  isAllowedImageUrl,
+  reloadBrokenIcons
+} from '../src/cardGenerator.js'
 import { generateHtmlContent } from '../src/card/html.js'
 import { selectHtmlDisplay } from '../src/card/display.js'
 import { makeLatestHtml } from '../src/card/latest.js'
@@ -26,6 +31,7 @@ vi.mock('puppeteer-core', () => ({
         setContent: vi.fn().mockResolvedValue(null),
         screenshot: vi.fn().mockResolvedValue('image data'),
         $: vi.fn().mockResolvedValue({
+          $$eval: vi.fn().mockResolvedValue([]),
           boundingBox: vi.fn().mockResolvedValue({ width: 840, height: 1500 }),
           screenshot: vi.fn().mockResolvedValue('element image data')
         })
@@ -35,6 +41,9 @@ vi.mock('puppeteer-core', () => ({
     })
   }
 }))
+
+// No real wait between two requests of an icon
+vi.mock('timers/promises', () => ({ setTimeout: vi.fn() }))
 
 // Mocking @actions/core
 vi.mock('@actions/core')
@@ -62,6 +71,7 @@ function mockBrowser(setContent) {
       setViewport: vi.fn().mockResolvedValue(null),
       setContent,
       $: vi.fn().mockResolvedValue({
+        $$eval: vi.fn().mockResolvedValue([]),
         boundingBox: vi.fn().mockResolvedValue({ width: 840, height: 1500 }),
         screenshot
       })
@@ -229,6 +239,7 @@ describe('cardGenerator Tests', () => {
           setViewport: vi.fn().mockResolvedValue(null),
           setContent: track('setContent'),
           $: vi.fn().mockResolvedValue({
+            $$eval: vi.fn().mockResolvedValue([]),
             boundingBox: vi
               .fn()
               .mockResolvedValue({ width: 840, height: 1500 }),
@@ -263,6 +274,7 @@ describe('cardGenerator Tests', () => {
           waitForNetworkIdle: track('idle'),
           $eval,
           $: vi.fn().mockResolvedValue({
+            $$eval: vi.fn().mockResolvedValue([]),
             boundingBox: track('measure', { width: 840, height: 1234.5 }),
             screenshot
           })
@@ -304,6 +316,7 @@ describe('cardGenerator Tests', () => {
         setViewport,
         setContent,
         $: vi.fn().mockResolvedValue({
+          $$eval: vi.fn().mockResolvedValue([]),
           evaluate: vi
             .fn()
             .mockResolvedValueOnce({ icons: [], glows: [] })
@@ -358,6 +371,7 @@ describe('cardGenerator Tests', () => {
             setViewport,
             setContent: vi.fn(),
             $: vi.fn().mockResolvedValue({
+              $$eval: vi.fn().mockResolvedValue([]),
               boundingBox: vi.fn().mockResolvedValue({ width: 840, height }),
               screenshot: vi.fn()
             })
@@ -438,6 +452,7 @@ describe('cardGenerator Tests', () => {
           setViewport: vi.fn().mockResolvedValue(null),
           setContent: vi.fn().mockResolvedValue(null),
           $: vi.fn().mockResolvedValue({
+            $$eval: vi.fn().mockResolvedValue([]),
             boundingBox: vi
               .fn()
               .mockResolvedValue({ width: 840, height: 1500 }),
@@ -550,6 +565,97 @@ describe('cardGenerator Tests', () => {
       expect(core.warning).toHaveBeenCalledWith(
         'Card render timed out, retrying once: Navigation timeout of 90000 ms exceeded'
       )
+    })
+
+    describe('icons that fail to load', () => {
+      const ICON = 'https://res.cloudinary.com/a.png'
+      const OTHER = 'https://res.cloudinary.com/b.png'
+      const BLOCKED = 'https://example.com/c.png'
+
+      // The real functions run on these icons. `loads(src, count)` tells whether
+      // the request number `count` of an icon works.
+      function fakeCard(sources, loads) {
+        const requests = {}
+        const icons = sources.map(source => ({
+          naturalWidth: 0,
+          get src() {
+            return source
+          },
+          set src(value) {
+            requests[value] = (requests[value] ?? 0) + 1
+            this.naturalWidth = loads(value, requests[value]) ? 64 : 0
+          }
+        }))
+        const page = { waitForNetworkIdle: vi.fn() }
+        const card = {
+          $$eval: vi.fn(async (_, run, ...args) => run(icons, ...args))
+        }
+        return { page, card, icons, requests }
+      }
+
+      beforeEach(() => {
+        core.warning.mockClear()
+        sleep.mockClear()
+      })
+
+      it('waits for nothing when every icon loaded', async () => {
+        const { page, card, icons } = fakeCard([ICON, ''], () => true)
+        icons[0].naturalWidth = 64
+        await reloadBrokenIcons(page, card)
+
+        expect(sleep).not.toHaveBeenCalled()
+        expect(page.waitForNetworkIdle).not.toHaveBeenCalled()
+        expect(core.warning).not.toHaveBeenCalled()
+      })
+
+      it('asks again for the broken ones only', async () => {
+        const { page, card, icons, requests } = fakeCard(
+          [ICON, OTHER, ICON],
+          () => true
+        )
+        icons[1].naturalWidth = 64
+        await reloadBrokenIcons(page, card)
+
+        expect(requests).toEqual({ [ICON]: 2 })
+        expect(sleep.mock.calls).toEqual([[1000]])
+        expect(core.warning).not.toHaveBeenCalled()
+      })
+
+      it('stops after two tries, with a warning', async () => {
+        const { page, card, requests } = fakeCard(
+          [ICON, OTHER, OTHER],
+          source => source === ICON
+        )
+        await reloadBrokenIcons(page, card)
+
+        expect(requests).toEqual({ [ICON]: 1, [OTHER]: 4 })
+        expect(sleep.mock.calls).toEqual([[1000], [3000]])
+        expect(core.warning).toHaveBeenCalledExactlyOnceWith(
+          'Card icons that did not load: 1'
+        )
+      })
+
+      it('does not ask again for a blocked image', async () => {
+        const { page, card, requests } = fakeCard([BLOCKED], () => true)
+        await reloadBrokenIcons(page, card)
+
+        expect(requests).toEqual({})
+        expect(core.warning).toHaveBeenCalledExactlyOnceWith(
+          'Card icons that did not load: 1'
+        )
+      })
+
+      it('goes on when an icon never answers, but not after a crash', async () => {
+        const { page, card } = fakeCard([ICON], () => false)
+        page.waitForNetworkIdle.mockRejectedValue(timeoutError('30000 ms'))
+        await reloadBrokenIcons(page, card)
+        expect(core.warning).toHaveBeenCalledTimes(1)
+
+        page.waitForNetworkIdle.mockRejectedValue(new Error('Target closed'))
+        await expect(reloadBrokenIcons(page, card)).rejects.toThrow(
+          'Target closed'
+        )
+      })
     })
 
     it('screenshots the card without the page background', async () => {

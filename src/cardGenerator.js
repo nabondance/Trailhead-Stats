@@ -2,6 +2,7 @@ import * as core from '@actions/core'
 import puppeteer from 'puppeteer-core'
 import path from 'path'
 import { writeFile } from 'fs/promises'
+import { setTimeout as sleep } from 'timers/promises'
 import { resolveBrowserPath } from './browserPath.js'
 import { cardSvg, collectImages, svgHtml } from './cardSvg.js'
 import { generateHtmlContent } from './card/html.js'
@@ -78,6 +79,47 @@ async function restrictRequests(page) {
 
 function cardFiles(cardPath, cardFormat) {
   return CARD_THEMES.map(theme => cardFilePath(cardPath, theme, cardFormat))
+}
+
+// How long to wait before each new request of the icons that failed.
+const ICON_RETRY_DELAYS = [1000, 3000]
+
+/* v8 ignore start -- these run in the browser */
+
+const brokenIcons = icons =>
+  icons
+    .filter(icon => icon.src && icon.naturalWidth === 0)
+    .map(({ src }) => src)
+
+function requestAgain(icons, addresses) {
+  for (const icon of icons) {
+    // Setting the same address starts a new request.
+    if (addresses.includes(icon.src)) icon.src = String(icon.src)
+  }
+}
+
+/* v8 ignore stop */
+
+// A server can fail for one icon out of hundreds, and the page then shows a
+// broken image. Asks for these icons again. One that is really gone stays
+// broken, with a warning: it must not stop every later update of the card.
+async function reloadBrokenIcons(page, card) {
+  for (const delay of ICON_RETRY_DELAYS) {
+    const broken = await card.$$eval('img', brokenIcons)
+    // Another host is blocked, so it would only fail again.
+    const addresses = [...new Set(broken)].filter(isAllowedImageUrl)
+    if (addresses.length === 0) break
+    core.info(`Card icons to load again: ${addresses.length}`)
+    await sleep(delay)
+    await card.$$eval('img', requestAgain, addresses)
+    try {
+      await page.waitForNetworkIdle({ idleTime: 500, timeout: 30000 })
+    } catch (error) {
+      if (error?.name !== 'TimeoutError') throw error
+    }
+  }
+  const missing = new Set(await card.$$eval('img', brokenIcons)).size
+  if (missing > 0) core.warning(`Card icons that did not load: ${missing}`)
 }
 
 // The window the card is drawn in, in CSS pixels.
@@ -220,6 +262,7 @@ async function createCard(
     const cardSelector = '.card'
     const card = await page.$(cardSelector)
     if (!card) throw new Error(`${cardSelector} not found in the card HTML`)
+    await reloadBrokenIcons(page, card)
     // An SVG is not captured, so it has no window to fit in and no resolution.
     if (!isSvg) {
       await fitTallCard(page, card)
@@ -257,5 +300,6 @@ export {
   fitTallCard,
   generateCard,
   isAllowedImageUrl,
-  isAllowedRequest
+  isAllowedRequest,
+  reloadBrokenIcons
 }
