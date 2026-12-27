@@ -4,25 +4,22 @@ Temporary test branch, not a feature and never merged. It checks how a prototype
 
 Reload a page to replay `intro`. Each page follows your GitHub theme.
 
+## Scenes
+
+| Scene | What happens | `intro` | `loop` |
+| --- | --- | --- | --- |
+| **Aurora** | An aurora crosses the sky, meteors fall, and each constellation is traced star by star. | [open](pages/scene-night-sky-intro.md) | [open](pages/scene-night-sky-loop.md) |
+| **Moonrise** | The moon rises behind the ridges, mist drifts, and hikers carry lanterns along the lit crests. | [open](pages/scene-mountains-intro.md) | [open](pages/scene-mountains-loop.md) |
+| **Fog of war** | A light walks the trail and reveals the map around it. Each summit pops when it is reached. | [open](pages/scene-topographic-intro.md) | [open](pages/scene-topographic-loop.md) |
+| **Winter** | The mountains with snow on the peaks, snowfall, and the real phase of the moon that day. | [open](pages/scene-mountains-winter-intro.md) | [open](pages/scene-mountains-winter-loop.md) |
+| **New achievement** | Confetti bursts from the latest achievement. Meant for the first days only; shown here on an older one. | [open](pages/scene-night-sky-new-badge-intro.md) | [open](pages/scene-night-sky-new-badge-loop.md) |
+
+On every scene: a shine crosses the rank badge, and a spark leads each skill bar.
+
+## First prototype, to compare
+
 | Background | Static | `intro` (stops) | `loop` (keeps going) |
 | --- | --- | --- | --- |
 | `night-sky` | [open](pages/night-sky-none.md) | [open](pages/night-sky-intro.md) | [open](pages/night-sky-loop.md) |
 | `topographic` | [open](pages/topographic-none.md) | [open](pages/topographic-intro.md) | [open](pages/topographic-loop.md) |
 | `mountains` | [open](pages/mountains-none.md) | [open](pages/mountains-intro.md) | [open](pages/mountains-loop.md) |
-
-## Reduced size, `loop`
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="cards/night-sky-dark-loop.svg">
-  <img src="cards/night-sky-light-loop.svg" alt="Trailhead card, night-sky, loop" width="32%">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="cards/topographic-dark-loop.svg">
-  <img src="cards/topographic-light-loop.svg" alt="Trailhead card, topographic, loop" width="32%">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="cards/mountains-dark-loop.svg">
-  <img src="cards/mountains-light-loop.svg" alt="Trailhead card, mountains, loop" width="32%">
-</picture>

@@ -1,0 +1,10 @@
+# New achievement, intro
+
+[Back to the list](../README.md)
+
+Confetti bursts from the latest achievement. Meant for the first days only; shown here on an older one.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../scenes/night-sky-new-badge-dark-intro.svg">
+  <img src="../scenes/night-sky-new-badge-light-intro.svg" alt="Trailhead card, night-sky-new-badge, intro">
+</picture>
