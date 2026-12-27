@@ -14,9 +14,9 @@ Reload a page to replay `intro`. Each page follows your GitHub theme.
 | **Winter** | The mountains with snow on the peaks, snowfall, and the real phase of the moon that day. | [open](pages/scene-mountains-winter-intro.md) | [open](pages/scene-mountains-winter-loop.md) |
 | **New achievement** | Confetti bursts from the latest achievement. Meant for the first days only; shown here on an older one. | [open](pages/scene-night-sky-new-badge-intro.md) | [open](pages/scene-night-sky-new-badge-loop.md) |
 
-On every scene: a shine crosses the rank badge, and a spark leads each skill bar.
+On every scene: a shine crosses the rank badge, and the number of a skill shows once its bar has reached it. Made with the card of v3.5.0.
 
-## First prototype, to compare
+## First prototype, to compare (card of v3.4.0)
 
 | Background | Static | `intro` (stops) | `loop` (keeps going) |
 | --- | --- | --- | --- |
