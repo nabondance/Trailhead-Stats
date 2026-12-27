@@ -28,6 +28,7 @@ import { EventEmitter as __WEBPACK_EXTERNAL_MODULE_events_EventEmitter__ } from 
 import { default as __WEBPACK_EXTERNAL_MODULE_child_process_default__, spawn as __WEBPACK_EXTERNAL_MODULE_child_process_spawn__ } from "child_process";
 import { setTimeout as __WEBPACK_EXTERNAL_MODULE_timers_setTimeout__ } from "timers";
 import { writeFile as __WEBPACK_EXTERNAL_MODULE_fs_promises_f8dae9d1_writeFile__ } from "fs/promises";
+import { setTimeout as __WEBPACK_EXTERNAL_MODULE_timers_promises_a333bee8_setTimeout__ } from "timers/promises";
 /******/ var __webpack_modules__ = ({
 
 /***/ 9782
@@ -72235,6 +72236,8 @@ launch, } = puppeteer;
 //# sourceMappingURL=puppeteer-core.js.map
 ;// external "fs/promises"
 
+;// external "timers/promises"
+
 ;// ./src/browserPath.js
 // Finds the Chrome or Chromium binary that renders the card. puppeteer-core
 // ships no browser, so the path comes from the environment or from the usual
@@ -72720,13 +72723,11 @@ async function embedIcons(encoder, icons, images) {
   const missing = icons.filter(icon => icon.src && !uris.get(iconKey(icon)))
   const count = list => new Set(list.map(({ src }) => src)).size
   // An icon that shows on the page must be in the file: the last good card is
-  // better than one without it. One that did not load is missing in a PNG too.
+  // better than one without it. One that did not load is missing in a PNG too:
+  // reloadBrokenIcons already gave the warning.
   const lost = missing.filter(({ naturalWidth }) => naturalWidth > 0)
   if (lost.length > 0) {
     throw new Error(`Card icons that could not be embedded: ${count(lost)}`)
-  }
-  if (missing.length > 0) {
-    warning(`Card icons that did not load: ${count(missing)}`)
   }
   return icons.map(icon => uris.get(iconKey(icon)))
 }
@@ -76216,6 +76217,7 @@ function generateHtmlContent(data, inputs, styleTheme) {
 
 
 
+
 const CARD_THEMES = ['light', 'dark']
 
 // Where Trailhead serves badge, rank, certification and stamp images. Some
@@ -76231,6 +76233,11 @@ const IMAGE_HOST_SUFFIXES = ['.salesforce.com', '.force.com']
 // Where a card is written, and what gets committed.
 function cardFilePath(cardPath, styleTheme, cardFormat = 'png') {
   return external_path_["default"].join(cardPath, `TScard-${styleTheme}.${cardFormat}`)
+}
+
+// Whether a path is one that cardFilePath gives, whatever the folder.
+function isCardFile(file) {
+  return /(^|\/)TScard-(light|dark)\.(png|svg)$/.test(file)
 }
 
 function isAllowedImageUrl(imageUrl) {
@@ -76283,6 +76290,51 @@ async function restrictRequests(page) {
 
 function cardFiles(cardPath, cardFormat) {
   return CARD_THEMES.map(theme => cardFilePath(cardPath, theme, cardFormat))
+}
+
+// How long to wait before each new request of the icons that failed.
+const ICON_RETRY_DELAYS = [1000, 3000]
+
+/* v8 ignore start -- these run in the browser */
+
+const brokenIcons = icons =>
+  icons
+    .filter(icon => icon.src && icon.naturalWidth === 0)
+    .map(({ src }) => src)
+
+function requestAgain(icons, addresses) {
+  for (const icon of icons) {
+    // Setting the same address starts a new request.
+    if (addresses.includes(icon.src)) icon.src = String(icon.src)
+  }
+}
+
+const stopLoading = () => window.stop()
+
+/* v8 ignore stop */
+
+// A server can fail for one icon out of hundreds, and the page then shows a
+// broken image. Asks for these icons again. One that is really gone stays
+// broken, with a warning: it must not stop every later update of the card.
+async function reloadBrokenIcons(page, card) {
+  for (const delay of ICON_RETRY_DELAYS) {
+    const broken = await card.$$eval('img', brokenIcons)
+    // Another host is blocked, so it would only fail again.
+    const addresses = [...new Set(broken)].filter(isAllowedImageUrl)
+    if (addresses.length === 0) break
+    info(`Card icons to load again: ${addresses.length}`)
+    await __WEBPACK_EXTERNAL_MODULE_timers_promises_a333bee8_setTimeout__(delay)
+    await card.$$eval('img', requestAgain, addresses)
+    try {
+      await page.waitForNetworkIdle({ idleTime: 500, timeout: 30000 })
+    } catch (error) {
+      if (error?.name !== 'TimeoutError') throw error
+      // A request left open would block the next wait for the network.
+      await page.evaluate(stopLoading)
+    }
+  }
+  const missing = new Set(await card.$$eval('img', brokenIcons)).size
+  if (missing > 0) warning(`Card icons that did not load: ${missing}`)
 }
 
 // The window the card is drawn in, in CSS pixels.
@@ -76425,6 +76477,7 @@ async function createCard(
     const cardSelector = '.card'
     const card = await page.$(cardSelector)
     if (!card) throw new Error(`${cardSelector} not found in the card HTML`)
+    await reloadBrokenIcons(page, card)
     // An SVG is not captured, so it has no window to fit in and no resolution.
     if (!isSvg) {
       await fitTallCard(page, card)
@@ -77061,6 +77114,47 @@ function assertNoLocalOnlyCommits(branch, ref, tracking) {
   }
 }
 
+// The checks that `branch` and `card-branch` share, before git uses the name.
+function assertBranchInput(branch, inputName) {
+  // Checked again before git sees it, then git has the last word.
+  if (branch === '') {
+    throw new Error(`${inputName} must be a valid git branch name, got: ""`)
+  }
+  validateBranchNameField(branch, inputName)
+  // Pull request code may have run before this step and changed the git
+  // config the token would then go through.
+  const event = process.env.GITHUB_EVENT_NAME || ''
+  if (event.startsWith('pull_request')) {
+    throw new Error(
+      `the ${inputName} input cannot be used in a ${event} workflow. Run it on schedule, push or workflow_dispatch`
+    )
+  }
+  git('check-ref-format', ['check-ref-format', '--branch', branch])
+}
+
+// Fetches a branch of origin and returns its tracking ref.
+function fetchBranch(branch, auth) {
+  // A shallow checkout stays shallow instead of fetching all the history.
+  const shallow =
+    git('rev-parse', ['rev-parse', '--is-shallow-repository']).trim() === 'true'
+  const tracking = `refs/remotes/origin/${branch}`
+  git(
+    'fetch',
+    [
+      ...auth.noHooks,
+      'fetch',
+      '--quiet',
+      '--no-tags',
+      '--no-recurse-submodules',
+      ...(shallow ? ['--depth=1'] : []),
+      'origin',
+      `+refs/heads/${branch}:${tracking}`
+    ],
+    auth
+  )
+  return tracking
+}
+
 // Checks out the `branch` input, as it is on origin, so the display file and
 // the cards are read, written and committed there. It must already exist:
 // a branch is never created. Returns the function that restores the original
@@ -77068,20 +77162,7 @@ function assertNoLocalOnlyCommits(branch, ref, tracking) {
 // of the job never run the target branch's code.
 function switchToBranch(branch, token = '') {
   try {
-    // Checked again before git sees it, then git has the last word.
-    if (branch === '') {
-      throw new Error('branch must be a valid git branch name, got: ""')
-    }
-    validateBranchNameField(branch, 'branch')
-    // Pull request code may have run before this step and changed the git
-    // config the token would then go through.
-    const event = process.env.GITHUB_EVENT_NAME || ''
-    if (event.startsWith('pull_request')) {
-      throw new Error(
-        `the branch input cannot be used in a ${event} workflow. Run it on schedule, push or workflow_dispatch`
-      )
-    }
-    git('check-ref-format', ['check-ref-format', '--branch', branch])
+    assertBranchInput(branch, 'branch')
     const ref = `refs/heads/${branch}`
     // Keep the checked out branch, and any commit made on it by an earlier
     // step: the push then behaves as without the input.
@@ -77101,25 +77182,7 @@ function switchToBranch(branch, token = '') {
         `branch ${branch} does not exist on origin. Create it first: this action never creates a branch`
       )
     }
-    // A shallow checkout stays shallow instead of fetching all the history.
-    const shallow =
-      git('rev-parse', ['rev-parse', '--is-shallow-repository']).trim() ===
-      'true'
-    const tracking = `refs/remotes/origin/${branch}`
-    git(
-      'fetch',
-      [
-        ...auth.noHooks,
-        'fetch',
-        '--quiet',
-        '--no-tags',
-        '--no-recurse-submodules',
-        ...(shallow ? ['--depth=1'] : []),
-        'origin',
-        `+${ref}:${tracking}`
-      ],
-      auth
-    )
+    const tracking = fetchBranch(branch, auth)
     if (!switching) return () => {}
     assertNoLocalOnlyCommits(branch, ref, tracking)
     const original = checkoutTarget()
@@ -77250,7 +77313,223 @@ function pushUpdatedFile(
 
 
 
+;// ./src/cardBranch.js
+// The `card-branch` input: the card images go to a branch of their own, which
+// always holds a single commit, so the old images never pile up in the history.
+
+
+
+
+
+
+
+// Where a card is until it is published: a folder outside the checkout, with the
+// same tree, so a card-path never leaves it.
+function stagedCard(folder, file) {
+  const target = workspacePath(file, 'card-path')
+  return external_path_["default"].join(folder, external_path_["default"].relative(workspaceRoot(), target))
+}
+
+// Where a card is on the branch: the same path as without the input.
+function pathOnBranch(file) {
+  const target = workspacePath(file, 'card-path')
+  // The card itself is not written there, so only its folder is resolved.
+  return external_path_["default"].join(repoPath(external_path_["default"].dirname(target)), external_path_["default"].basename(target))
+    .split(external_path_["default"].sep)
+    .join('/')
+}
+
+// The address of the repository on GitHub, from origin, which is where the
+// cards are pushed: the workflow can check out another repository than its own.
+function repositoryUrl() {
+  const [url = ''] = originUrls()
+  const isHttp = /^https?:\/\//i.test(url)
+  if (isHttp || isSshUrl(url)) {
+    const name = url.match(/[/:]([\w.-]+\/[\w.-]+?)(\.git)?\/*$/)?.[1]
+    // An SSH host can be an alias, so it says nothing about the web address.
+    if (name) return `${isHttp ? new URL(url).origin : serverUrl()}/${name}`
+  }
+  return `${serverUrl()}/${process.env.GITHUB_REPOSITORY}`
+}
+
+// Also the characters that would end a Markdown link.
+const encodeSegment = text =>
+  encodeURIComponent(text).replace(
+    /[!'()*]/g,
+    char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`
+  )
+
+// The link of a card in the display file. GitHub gives this address to the
+// relative images of a README too, so it also works in a private repository and
+// on GitHub Enterprise Server, unlike raw.githubusercontent.com.
+function cardBranchLink(cardBranch, file) {
+  const target = `${cardBranch}/${pathOnBranch(file)}`
+  return `${repositoryUrl()}/raw/${target.split('/').map(encodeSegment).join('/')}`
+}
+
+const explain = (cardBranch, error) =>
+  new Error(
+    `Error publishing the cards on branch ${cardBranch}: ${error.message}`
+  )
+
+// What can be checked before anything is drawn or written, on the original
+// checkout: the `branch` input replaces it afterwards.
+function assertCardBranch(cardBranch) {
+  try {
+    assertBranchInput(cardBranch, 'card-branch')
+    if (currentBranchRef() === `refs/heads/${cardBranch}`) {
+      throw new Error(
+        'it is the checked out branch, and its content would be replaced. Use a branch for the cards only'
+      )
+    }
+  } catch (error) {
+    throw explain(cardBranch, error)
+  }
+}
+
+// Whether origin has the branch, and whether it is the default one.
+function readRemote(ref, auth) {
+  const lines = git(
+    'ls-remote',
+    ['ls-remote', '--symref', 'origin', 'HEAD', ref],
+    auth
+  )
+    .split('\n')
+    .map(line => line.split('\t'))
+  return {
+    isDefault: lines.some(
+      ([value, name]) => name === 'HEAD' && value === `ref: ${ref}`
+    ),
+    exists: lines.some(([, name]) => name === ref)
+  }
+}
+
+// The files of a branch this action may replace: a single commit, with nothing
+// but cards. Anything else is someone's work.
+function readCards(commit) {
+  const refuse = reason => {
+    throw new Error(
+      `the branch already exists and ${reason}, which would be lost. Use another name, or delete the branch first`
+    )
+  }
+  // The commit itself, not `git log`, which hides the parents that a shallow
+  // checkout does not have.
+  const [header] = git('cat-file', ['cat-file', 'commit', commit]).split('\n\n')
+  if (/^parent /m.test(header)) refuse('has a history')
+  const files = new Map()
+  const entries = git('ls-tree', [
+    'ls-tree',
+    '-r',
+    '-z',
+    '--full-tree',
+    commit
+  ]).split('\0')
+  for (const entry of entries.filter(Boolean)) {
+    const [, mode, id, file] = entry.match(/^(\d+) \w+ (\w+)\t([^]*)$/)
+    if (!mode.startsWith('100') || !isCardFile(file)) {
+      refuse(`holds other files than cards (${JSON.stringify(file)})`)
+    }
+    files.set(file, id)
+  }
+  return files
+}
+
+// Writes a tree with these files, through an index of its own: the checkout and
+// what is staged in it do not change.
+function writeTree(files) {
+  const folder = external_fs_["default"].mkdtempSync(external_path_["default"].join(__WEBPACK_EXTERNAL_MODULE_os_default__.tmpdir(), 'th-index-'))
+  try {
+    const env = { ...process.env, GIT_INDEX_FILE: external_path_["default"].join(folder, 'index') }
+    const entries = [...files].map(([file, id]) => `100644 ${id}\t${file}\0`)
+    git('update-index', ['update-index', '-z', '--add', '--index-info'], {
+      env,
+      input: entries.join('')
+    })
+    return git('write-tree', ['write-tree'], { env }).trim()
+  } finally {
+    external_fs_["default"].rmSync(folder, { recursive: true, force: true })
+  }
+}
+
+/**
+ * Replaces the commit of the branch with one that has these cards, and creates
+ * the branch if needed. The cards of another card-path or format stay, for the
+ * workflows that draw several cards. Nothing is pushed when no card changed.
+ * @param {string[]} cards - The path of each card, in card-path.
+ * @param {{ cardBranch: string, cardFolder: string, token: string,
+ *   commitMessage: string, displayFile: string }} inputs - The inputs, and the
+ *   folder where the cards were drawn.
+ */
+function publishCards(cards, inputs) {
+  const { cardBranch, cardFolder } = inputs
+  try {
+    const ref = `refs/heads/${cardBranch}`
+    const auth = pushAuth(inputs.token, originFetchAndPushUrls())
+    const { isDefault, exists } = readRemote(ref, auth)
+    if (isDefault) {
+      throw new Error(
+        'it is the default branch, and its content would be replaced. Use a branch for the cards only'
+      )
+    }
+
+    let current = ''
+    let files = new Map()
+    if (exists) {
+      const tracking = fetchBranch(cardBranch, auth)
+      current = git('rev-parse', ['rev-parse', '--verify', tracking]).trim()
+      files = readCards(current)
+    }
+    for (const file of cards) {
+      // No filter: the branch has no .gitattributes, so Git LFS or a line
+      // ending conversion set for the checked out branch must not apply.
+      const id = git('hash-object', [
+        'hash-object',
+        '-w',
+        '--no-filters',
+        '--',
+        stagedCard(cardFolder, file)
+      ]).trim()
+      files.set(pathOnBranch(file), id)
+    }
+
+    const tree = writeTree(files)
+    if (
+      current &&
+      git('rev-parse', ['rev-parse', `${current}^{tree}`]).trim() === tree
+    ) {
+      core_debug('No card changed. Skipping the push of the cards.')
+      return
+    }
+    const commit = git('commit-tree', [
+      ...COMMIT_USER,
+      ...COMMIT_EMAIL,
+      'commit-tree',
+      tree,
+      '-m',
+      commitMessage(inputs.commitMessage, inputs.displayFile)
+    ]).trim()
+    git(
+      'push',
+      [
+        ...auth.noHooks,
+        'push',
+        // Only over the commit that was just checked. Empty means no branch.
+        `--force-with-lease=${ref}:${current}`,
+        'origin',
+        `${commit}:${ref}`
+      ],
+      auth
+    )
+    core_debug(`Cards pushed to branch: ${cardBranch}`)
+  } catch (error) {
+    throw explain(cardBranch, error)
+  }
+}
+
+
+
 ;// ./src/displayStats.js
+
 
 
 
@@ -77265,6 +77544,9 @@ function pushUpdatedFile(
 // folder outside it works, e.g. runner.temp for an artifact upload. A path
 // inside it can never escape through a symlink.
 function cardTarget(inputs, file) {
+  // The cards of a card-branch never touch the checkout: a later step that
+  // commits everything would put them back in its history.
+  if (inputs.cardBranch) return stagedCard(inputs.cardFolder, file)
   return inputs.commit || isLexicallyInWorkspace(file)
     ? workspacePath(file, 'card-path')
     : external_path_["default"].resolve(workspaceRoot(), file)
@@ -77274,6 +77556,7 @@ function cardTarget(inputs, file) {
 // from a subfolder. A card outside the repository, only possible without a
 // commit, keeps the path it was given.
 function cardLink(inputs, file, target) {
+  if (inputs.cardBranch) return cardBranchLink(inputs.cardBranch, file)
   if (!isInWorkspace(target)) return file
   return linkFromDisplayFile(inputs.displayFile, target)
 }
@@ -77760,6 +78043,7 @@ class ActionInputs {
     if (this.token) core_setSecret(this.token)
     delete process.env.INPUT_TOKEN
     this.branch = getInput('branch')
+    this.cardBranch = getInput('card-branch')
     this.darkStyle = getInput('dark-style')
     this.cardBackground = getInput('card-background')
     this.cardGlow = getInput('card-glow')
@@ -77864,6 +78148,20 @@ class ActionInputs {
       // Empty keeps the branch that actions/checkout checked out.
       validateStringField(this.branch, 'branch')
       validateBranchNameField(this.branch, 'branch')
+      // Empty commits the cards with the display file.
+      validateStringField(this.cardBranch, 'card-branch')
+      validateBranchNameField(this.cardBranch, 'card-branch')
+      // It has no effect without a card or without a commit.
+      if (
+        this.displayType === 'card' &&
+        this.commit &&
+        this.cardBranch !== '' &&
+        this.cardBranch === this.branch
+      ) {
+        throw new Error(
+          'card-branch and branch must be different: the content of card-branch is replaced at each update'
+        )
+      }
 
       validateStringInListField(this.darkStyle, 'dark-style', validDarkStyle)
       validateStringInListField(
@@ -79078,6 +79376,10 @@ async function fetchSfdxHardis(inputs, signal) {
 
 
 
+
+
+
+
 /**
  * Runs the fetches concurrently with one shared AbortSignal. The first failure
  * aborts the others, so they stop retrying and paging, and it is the error
@@ -79110,6 +79412,8 @@ async function fetchAllOrNone(fetches) {
 async function run() {
   // Undoes the branch switch, whatever happens after it.
   let restoreCheckout = () => {}
+  // Where the cards of a card-branch are drawn.
+  let cardFolder = ''
   try {
     const inputs = new ActionInputs()
     core_debug(`Getting stats for ${inputs.trailheadUsername}`)
@@ -79153,6 +79457,14 @@ async function run() {
     // The output display type only sets the output: no file, branch or commit.
     const updatesFile = inputs.displayType !== 'output'
 
+    // Nothing is published without a card or without a commit.
+    const cardBranch =
+      inputs.displayType === 'card' && inputs.commit ? inputs.cardBranch : ''
+    if (cardBranch !== '') {
+      assertCardBranch(cardBranch)
+      cardFolder = external_fs_["default"].mkdtempSync(external_path_["default"].join(__WEBPACK_EXTERNAL_MODULE_os_default__.tmpdir(), 'th-card-branch-'))
+    }
+
     // Write on the target branch, from the cards to the display file. Done
     // after every fetch, so a failed one leaves the checkout alone.
     if (updatesFile && inputs.branch !== '') {
@@ -79162,17 +79474,26 @@ async function run() {
     // Update file if wanted
     if (updatesFile) {
       // Update stats on file
-      const dataContent = await displayStats(inputs, data)
+      const dataContent = await displayStats(
+        { ...inputs, cardBranch, cardFolder },
+        data
+      )
       updateStatsOnFile(inputs.displayFile, dataContent)
 
       // Commit file if wanted
       if (inputs.commit) {
+        const cards =
+          inputs.displayType === 'card'
+            ? cardFiles(inputs.cardPath, inputs.cardFormat)
+            : []
+        // The cards first, so the display file never links to a missing image.
+        if (cardBranch !== '') {
+          publishCards(cards, { ...inputs, cardFolder })
+        }
         // Commit the display file and, for a card, only the two card images.
         pushUpdatedFile(
           inputs.displayFile,
-          inputs.displayType === 'card'
-            ? cardFiles(inputs.cardPath, inputs.cardFormat)
-            : [],
+          cardBranch === '' ? cards : [],
           inputs.token,
           inputs.commitMessage
         )
@@ -79184,6 +79505,7 @@ async function run() {
     // Fail the workflow step if an error occurs
     setFailed(error.message)
   } finally {
+    if (cardFolder) external_fs_["default"].rmSync(cardFolder, { recursive: true, force: true })
     // Later steps of the job must not run the target branch's code.
     try {
       restoreCheckout()
