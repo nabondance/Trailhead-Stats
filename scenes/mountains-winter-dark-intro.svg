@@ -464,31 +464,31 @@
       <div class="skill-container">
         <div class="skill-bar" style="width: 800px; background:linear-gradient(#ca2c9f,#ca2c9f) no-repeat,#551243;background:linear-gradient(#ca2c9f,#ca2c9f) no-repeat,linear-gradient(#551243,#551243) no-repeat;background-size:100% 100%,100% 100%;animation:fill .9s cubic-bezier(.2,.7,.2,1) 0.3s backwards;">
           <span class="skill-name" style="height: 42px;">General</span>
-          <span class="skill-points" style="animation:num .35s ease-out 0.8s backwards;height: 42px;">216 725</span>
+          <span class="skill-points" style="animation:num .25s ease-out 1.2s backwards;height: 42px;">216 725</span>
         </div>
       </div>
       <div class="skill-container">
         <div class="skill-bar" style="width: 493.70228996941245px; background:linear-gradient(#af39d4,#af39d4) no-repeat,#4a1859;background:linear-gradient(#af39d4,#af39d4) no-repeat,linear-gradient(#4a1859,#4a1859) no-repeat;background-size:100% 100%,100% 100%;animation:fill .9s cubic-bezier(.2,.7,.2,1) 0.42s backwards;">
           <span class="skill-name" style="height: 42px;">CRM</span>
-          <span class="skill-points" style="animation:num .35s ease-out 0.92s backwards;height: 42px;">32 925</span>
+          <span class="skill-points" style="animation:num .25s ease-out 1.32s backwards;height: 42px;">32 925</span>
         </div>
       </div>
       <div class="skill-container">
         <div class="skill-bar" style="width: 355.39374002114545px; background:linear-gradient(#7c5adb,#7c5adb) no-repeat,#34265c;background:linear-gradient(#7c5adb,#7c5adb) no-repeat,linear-gradient(#34265c,#34265c) no-repeat;background-size:100% 100%,100% 100%;animation:fill .9s cubic-bezier(.2,.7,.2,1) 0.54s backwards;">
           <span class="skill-name" style="height: 42px;">Apex</span>
-          <span class="skill-points" style="animation:num .35s ease-out 1.04s backwards;height: 42px;">14 060</span>
+          <span class="skill-points" style="animation:num .25s ease-out 1.44s backwards;height: 42px;">14 060</span>
         </div>
       </div>
       <div class="skill-container">
         <div class="skill-bar" style="width: 281.5210720352243px; background:linear-gradient(#4a6ad8,#4a6ad8) no-repeat,#1f2d5b;background:linear-gradient(#4a6ad8,#4a6ad8) no-repeat,linear-gradient(#1f2d5b,#1f2d5b) no-repeat;background-size:100% 100%,100% 100%;animation:fill .9s cubic-bezier(.2,.7,.2,1) 0.66s backwards;">
           <span class="skill-name" style="height: 42px;">App Logic</span>
-          <span class="skill-points" style="animation:num .35s ease-out 1.16s backwards;height: 42px;">8 925</span>
+          <span class="skill-points" style="animation:num .25s ease-out 1.56s backwards;height: 42px;">8 925</span>
         </div>
       </div>
       <div class="skill-container">
         <div class="skill-bar" style="width: 200px; background:linear-gradient(#227b9b,#227b9b) no-repeat,#0e3441;background:linear-gradient(#227b9b,#227b9b) no-repeat,linear-gradient(#0e3441,#0e3441) no-repeat;background-size:100% 100%,100% 100%;animation:fill .9s cubic-bezier(.2,.7,.2,1) 0.78s backwards;">
           <span class="skill-name" style="height: 42px;">Integration</span>
-          <span class="skill-points" style="animation:num .35s ease-out 1.28s backwards;height: 42px;">5 405</span>
+          <span class="skill-points" style="animation:num .25s ease-out 1.68s backwards;height: 42px;">5 405</span>
         </div>
       </div></div>
                         <h2 style="height: 31.1875px;">5 Certifications</h2><div class="detail-list">
