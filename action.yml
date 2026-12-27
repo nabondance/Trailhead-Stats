@@ -106,6 +106,14 @@ inputs:
       checkout is restored afterwards. Empty uses the checked out branch.'
     required: false
     default: ''
+  card-branch:
+    description:
+      'Branch that only holds the card images, in a single commit replaced at
+      each update, so the old images do not pile up in the history. It is
+      created if needed, and the display file links to it. Empty commits the
+      images with the display file.'
+    required: false
+    default: ''
   show-mvp:
     description:
       'Show the Salesforce MVP status, nothing if not an MVP: hidden|visible'

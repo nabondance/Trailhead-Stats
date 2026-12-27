@@ -446,6 +446,47 @@ function assertNoLocalOnlyCommits(branch, ref, tracking) {
   }
 }
 
+// The checks that `branch` and `card-branch` share, before git uses the name.
+function assertBranchInput(branch, inputName) {
+  // Checked again before git sees it, then git has the last word.
+  if (branch === '') {
+    throw new Error(`${inputName} must be a valid git branch name, got: ""`)
+  }
+  validateBranchNameField(branch, inputName)
+  // Pull request code may have run before this step and changed the git
+  // config the token would then go through.
+  const event = process.env.GITHUB_EVENT_NAME || ''
+  if (event.startsWith('pull_request')) {
+    throw new Error(
+      `the ${inputName} input cannot be used in a ${event} workflow. Run it on schedule, push or workflow_dispatch`
+    )
+  }
+  git('check-ref-format', ['check-ref-format', '--branch', branch])
+}
+
+// Fetches a branch of origin and returns its tracking ref.
+function fetchBranch(branch, auth) {
+  // A shallow checkout stays shallow instead of fetching all the history.
+  const shallow =
+    git('rev-parse', ['rev-parse', '--is-shallow-repository']).trim() === 'true'
+  const tracking = `refs/remotes/origin/${branch}`
+  git(
+    'fetch',
+    [
+      ...auth.noHooks,
+      'fetch',
+      '--quiet',
+      '--no-tags',
+      '--no-recurse-submodules',
+      ...(shallow ? ['--depth=1'] : []),
+      'origin',
+      `+refs/heads/${branch}:${tracking}`
+    ],
+    auth
+  )
+  return tracking
+}
+
 // Checks out the `branch` input, as it is on origin, so the display file and
 // the cards are read, written and committed there. It must already exist:
 // a branch is never created. Returns the function that restores the original
@@ -453,20 +494,7 @@ function assertNoLocalOnlyCommits(branch, ref, tracking) {
 // of the job never run the target branch's code.
 function switchToBranch(branch, token = '') {
   try {
-    // Checked again before git sees it, then git has the last word.
-    if (branch === '') {
-      throw new Error('branch must be a valid git branch name, got: ""')
-    }
-    validateBranchNameField(branch, 'branch')
-    // Pull request code may have run before this step and changed the git
-    // config the token would then go through.
-    const event = process.env.GITHUB_EVENT_NAME || ''
-    if (event.startsWith('pull_request')) {
-      throw new Error(
-        `the branch input cannot be used in a ${event} workflow. Run it on schedule, push or workflow_dispatch`
-      )
-    }
-    git('check-ref-format', ['check-ref-format', '--branch', branch])
+    assertBranchInput(branch, 'branch')
     const ref = `refs/heads/${branch}`
     // Keep the checked out branch, and any commit made on it by an earlier
     // step: the push then behaves as without the input.
@@ -486,25 +514,7 @@ function switchToBranch(branch, token = '') {
         `branch ${branch} does not exist on origin. Create it first: this action never creates a branch`
       )
     }
-    // A shallow checkout stays shallow instead of fetching all the history.
-    const shallow =
-      git('rev-parse', ['rev-parse', '--is-shallow-repository']).trim() ===
-      'true'
-    const tracking = `refs/remotes/origin/${branch}`
-    git(
-      'fetch',
-      [
-        ...auth.noHooks,
-        'fetch',
-        '--quiet',
-        '--no-tags',
-        '--no-recurse-submodules',
-        ...(shallow ? ['--depth=1'] : []),
-        'origin',
-        `+${ref}:${tracking}`
-      ],
-      auth
-    )
+    const tracking = fetchBranch(branch, auth)
     if (!switching) return () => {}
     assertNoLocalOnlyCommits(branch, ref, tracking)
     const original = checkoutTarget()
@@ -634,6 +644,18 @@ function pushUpdatedFile(
 }
 
 export {
+  COMMIT_EMAIL,
+  COMMIT_USER,
+  assertBranchInput,
+  currentBranchRef,
+  fetchBranch,
+  git,
+  isSshUrl,
+  originFetchAndPushUrls,
+  originUrls,
+  pushAuth,
+  repoPath,
+  serverUrl,
   updateStatsOnFile,
   pushUpdatedFile,
   switchToBranch,

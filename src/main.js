@@ -1,4 +1,7 @@
 import * as core from '@actions/core'
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
 import { displayStats, prepareData } from './displayStats.js'
 import { toStatsOutput } from './statsOutput.js'
 import { ActionInputs } from './actionInputs.js'
@@ -7,6 +10,7 @@ import {
   pushUpdatedFile,
   switchToBranch
 } from './updateFile.js'
+import { assertCardBranch, publishCards } from './cardBranch.js'
 import { cardFiles } from './cardGenerator.js'
 import {
   fetchTrailblazerRankInfo,
@@ -50,6 +54,8 @@ async function fetchAllOrNone(fetches) {
 async function run() {
   // Undoes the branch switch, whatever happens after it.
   let restoreCheckout = () => {}
+  // Where the cards of a card-branch are drawn.
+  let cardFolder = ''
   try {
     const inputs = new ActionInputs()
     core.debug(`Getting stats for ${inputs.trailheadUsername}`)
@@ -93,6 +99,14 @@ async function run() {
     // The output display type only sets the output: no file, branch or commit.
     const updatesFile = inputs.displayType !== 'output'
 
+    // Nothing is published without a card or without a commit.
+    const cardBranch =
+      inputs.displayType === 'card' && inputs.commit ? inputs.cardBranch : ''
+    if (cardBranch !== '') {
+      assertCardBranch(cardBranch)
+      cardFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'th-card-branch-'))
+    }
+
     // Write on the target branch, from the cards to the display file. Done
     // after every fetch, so a failed one leaves the checkout alone.
     if (updatesFile && inputs.branch !== '') {
@@ -102,17 +116,26 @@ async function run() {
     // Update file if wanted
     if (updatesFile) {
       // Update stats on file
-      const dataContent = await displayStats(inputs, data)
+      const dataContent = await displayStats(
+        { ...inputs, cardBranch, cardFolder },
+        data
+      )
       updateStatsOnFile(inputs.displayFile, dataContent)
 
       // Commit file if wanted
       if (inputs.commit) {
+        const cards =
+          inputs.displayType === 'card'
+            ? cardFiles(inputs.cardPath, inputs.cardFormat)
+            : []
+        // The cards first, so the display file never links to a missing image.
+        if (cardBranch !== '') {
+          publishCards(cards, { ...inputs, cardFolder })
+        }
         // Commit the display file and, for a card, only the two card images.
         pushUpdatedFile(
           inputs.displayFile,
-          inputs.displayType === 'card'
-            ? cardFiles(inputs.cardPath, inputs.cardFormat)
-            : [],
+          cardBranch === '' ? cards : [],
           inputs.token,
           inputs.commitMessage
         )
@@ -124,6 +147,7 @@ async function run() {
     // Fail the workflow step if an error occurs
     core.setFailed(error.message)
   } finally {
+    if (cardFolder) fs.rmSync(cardFolder, { recursive: true, force: true })
     // Later steps of the job must not run the target branch's code.
     try {
       restoreCheckout()

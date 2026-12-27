@@ -28,6 +28,11 @@ function cardFilePath(cardPath, styleTheme, cardFormat = 'png') {
   return path.join(cardPath, `TScard-${styleTheme}.${cardFormat}`)
 }
 
+// Whether a path is one that cardFilePath gives, whatever the folder.
+function isCardFile(file) {
+  return /(^|\/)TScard-(light|dark)\.(png|svg)$/.test(file)
+}
+
 function isAllowedImageUrl(imageUrl) {
   let url
   try {
@@ -257,5 +262,6 @@ export {
   fitTallCard,
   generateCard,
   isAllowedImageUrl,
-  isAllowedRequest
+  isAllowedRequest,
+  isCardFile
 }

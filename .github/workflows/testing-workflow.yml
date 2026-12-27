@@ -36,6 +36,11 @@ on: # yamllint disable-line
         required: false
         type: string
         default: 'images'
+      card-branch:
+        description: Branch that only holds the card images
+        required: false
+        type: string
+        default: ''
       commit:
         description: Commit and push the updated file
         required: false
@@ -78,4 +83,5 @@ jobs:
           display-file: ${{ inputs.display-file }}
           file-format: ${{ inputs.file-format }}
           card-path: ${{ inputs.card-path }}
+          card-branch: ${{ inputs.card-branch }}
           commit: ${{ inputs.commit }}

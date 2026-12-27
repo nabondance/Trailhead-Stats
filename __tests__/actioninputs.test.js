@@ -30,6 +30,7 @@ describe('Input Validation Tests', () => {
     inputs.commit = true
     inputs.token = ''
     inputs.branch = ''
+    inputs.cardBranch = ''
     inputs.commitMessage = 'Update Trailhead Stats in {file}'
     inputs.darkStyle = 'dimmed'
     inputs.cardBackground = 'theme'
@@ -1002,6 +1003,28 @@ describe('Input Validation Tests', () => {
         )
       }
     )
+  })
+
+  describe('validateCardBranch', () => {
+    it.each(['', 'trailhead-cards', 'cards/trailhead'])('accepts %j', name => {
+      inputs.cardBranch = name
+      expect(() => inputs.validateInputs()).not.toThrow()
+    })
+
+    it.each(['--force', 'a b', 'HEAD'])('rejects %j', name => {
+      inputs.cardBranch = name
+      expect(() => inputs.validateInputs()).toThrow(
+        'card-branch must be a valid git branch name'
+      )
+    })
+
+    it('rejects the branch that gets the display file', () => {
+      inputs.branch = 'stats'
+      inputs.cardBranch = 'stats'
+      expect(() => inputs.validateInputs()).toThrow(
+        'card-branch and branch must be different'
+      )
+    })
   })
 
   // Test for validateAllInputs with valid inputs

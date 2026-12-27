@@ -14,7 +14,8 @@ card while you choose, then writes the workflow for you.
 - How it looks: [compact layout](#compact-layout), [card style](#card-style),
   [dark style](#dark-style), [backgrounds](#backgrounds),
   [icon glow](#icon-glow), [skill colors](#skill-colors)
-- The image files: [resolution](#card-resolution), [SVG](#svg-card)
+- The image files: [resolution](#card-resolution), [SVG](#svg-card),
+  [their own branch](#cards-on-their-own-branch)
 - How it works: [card link](#card-link),
   [what is automatic](#what-is-automatic), [browser](#card-browser)
 
@@ -337,8 +338,9 @@ with:
 - Only the resolution you choose is drawn, as two images: the light card and the
   dark card. The weights above are for one image of a real profile.
 - The images are committed again only when your card changes, but each version
-  stays in the history of your repository. The `show-*-limit` inputs make the
-  card lighter.
+  stays in the history of your repository, unless they are
+  [on their own branch](#cards-on-their-own-branch). The `show-*-limit` inputs
+  make the card lighter.
 - `high` is enough for most screens. `standard` was the default before v3.4: it
   is lighter, but looks blurry on a high density screen.
 - A very tall card gets a lower resolution, with a warning in the log: `high`
@@ -376,6 +378,37 @@ with:
   embeds its font.
 - GitHub shows the card in a README and on the page of the file. The raw file,
   opened alone in a browser, has no icons, because GitHub blocks them there.
+
+## Cards on their own branch
+
+Each version of a card stays in the history of your repository, nearly at full
+size. Set `card-branch` to keep only the latest one: the images go to a branch
+that always holds a single commit, replaced at each update.
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  display-type: 'card'
+  card-branch: 'trailhead-cards'
+```
+
+- The action creates the branch if needed. Your file stays on its own branch,
+  the checked out one or [`branch`](../README.md#writing-to-another-branch), and
+  links to the images.
+- The links never change, so an update that only changes the images adds no
+  commit there. GitHub can show the previous card for about 5 minutes.
+- **Use a name for the cards only.** The action force-pushes this branch, so it
+  refuses the default branch, the checked out one, and a branch that has a
+  history or other files than cards.
+- The images keep their `card-path` on the branch. Several cards can share it,
+  each with its own `card-path`: run their steps in the same job, one after the
+  other. An image that is no longer updated stays there: delete the branch to
+  start again.
+- The images are not written in the workspace of the job. With `commit: false`
+  or without a card, the input has no effect.
+- It needs `contents: write`, and is refused in `pull_request*` workflows.
+- The history stops growing, but does not shrink. You can delete the images that
+  are already on your main branch.
 
 ## Card link
 

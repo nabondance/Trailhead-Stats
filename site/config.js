@@ -33,7 +33,7 @@ const GROUPS = [
   {
     id: 'card',
     title: 'Look',
-    match: /^(card-(?!path$)|dark-style$|locale$)/,
+    match: /^(card-(?!path$|branch$)|dark-style$|locale$)/,
     first: [
       'card-layout',
       'card-style',
@@ -106,7 +106,7 @@ const GROUPS = [
   {
     id: 'file',
     title: 'Format and files',
-    match: /^(display-|file-format$|card-path$|commit|branch$)/,
+    match: /^(display-|file-format$|card-path$|commit|(card-)?branch$)/,
     first: ['display-type']
   },
   { id: 'other', title: 'More options', match: /./ }
@@ -171,12 +171,16 @@ const PRESETS = [
 // lose the update.
 function isIgnored(name, values) {
   if (values['display-type'] === 'output') {
-    return /^(display-file|file-format|card-path|commit|commit-message|branch)$/.test(
+    return /^(display-file|file-format|card-path|commit|commit-message|(card-)?branch)$/.test(
       name
     )
   }
-  if (name === 'card-path') return values['display-type'] === 'text'
-  return values.commit === 'false' && /^(commit-message|branch)$/.test(name)
+  if (/^card-(path|branch)$/.test(name) && values['display-type'] === 'text') {
+    return true
+  }
+  return (
+    values.commit === 'false' && /^(commit-message|(card-)?branch)$/.test(name)
+  )
 }
 
 const groupOf = ({ name }) => GROUPS.find(({ match }) => match.test(name))
@@ -242,6 +246,7 @@ const TEXT_CHECKS = {
   'card-path': checkImageFolder,
   'display-file': checkRepositoryPath,
   branch: value => validateBranchNameField(value, 'The branch'),
+  'card-branch': value => validateBranchNameField(value, 'The branch'),
   locale: value => validateOptionalLocaleField(value, 'The format'),
   'show-counter-list': value => validateCounterListField(value, 'It'),
   'commit-message': value =>
