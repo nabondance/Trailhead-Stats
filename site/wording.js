@@ -226,7 +226,7 @@ const WORDING = [
   {
     match: /^card-branch$/,
     label: 'Branch for the images',
-    help: 'Only for them: old images no longer pile up in your repository. It is created if needed.',
+    help: 'Keeps the old images out of your history. Use a new name: the branch is created for you.',
     empty: 'With the file'
   }
 ]

@@ -198,7 +198,13 @@ class ActionInputs {
       // Empty commits the cards with the display file.
       validateStringField(this.cardBranch, 'card-branch')
       validateBranchNameField(this.cardBranch, 'card-branch')
-      if (this.cardBranch !== '' && this.cardBranch === this.branch) {
+      // It has no effect without a card or without a commit.
+      if (
+        this.displayType === 'card' &&
+        this.commit &&
+        this.cardBranch !== '' &&
+        this.cardBranch === this.branch
+      ) {
         throw new Error(
           'card-branch and branch must be different: the content of card-branch is replaced at each update'
         )

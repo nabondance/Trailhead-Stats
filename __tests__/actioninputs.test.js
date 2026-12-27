@@ -1021,9 +1021,16 @@ describe('Input Validation Tests', () => {
     it('rejects the branch that gets the display file', () => {
       inputs.branch = 'stats'
       inputs.cardBranch = 'stats'
+      inputs.displayType = 'card'
       expect(() => inputs.validateInputs()).toThrow(
         'card-branch and branch must be different'
       )
+      // Without a commit, or without a card, card-branch does nothing.
+      inputs.commit = false
+      expect(() => inputs.validateInputs()).not.toThrow()
+      inputs.commit = true
+      inputs.displayType = 'text'
+      expect(() => inputs.validateInputs()).not.toThrow()
     })
   })
 

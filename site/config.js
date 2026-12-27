@@ -272,9 +272,18 @@ function findChoice(choices, value) {
   return choice
 }
 
-// The value to keep for what was typed or found in a link. Throws, with a
-// message for the user, when the action would refuse it.
-function cleanValue(option, raw) {
+// The action replaces the whole content of card-branch, so it refuses the branch
+// of the file.
+function checkBranches({ name }, value, values) {
+  const other = { branch: 'card-branch', 'card-branch': 'branch' }[name]
+  if (other && value === values[other] && !isIgnored('card-branch', values)) {
+    throw new Error('The images need a branch of their own.')
+  }
+}
+
+// The value to keep for what was typed or found in a link, next to the other
+// values. Throws, with a message for the user, when the action would refuse it.
+function cleanValue(option, raw, values = {}) {
   const value = String(raw).trim()
   if (value === '') return option.default
   if (value.length > MAX_LENGTH) {
@@ -304,6 +313,7 @@ function cleanValue(option, raw) {
       }
       throw new Error('Use a hexadecimal color, like #c23934.')
     default:
+      checkBranches(option, value, values)
       return cleanText(option, value)
   }
 }
@@ -323,7 +333,7 @@ function readParams(options, search) {
   for (const option of options) {
     if (!params.has(option.name)) continue
     try {
-      values[option.name] = cleanValue(option, params.get(option.name))
+      values[option.name] = cleanValue(option, params.get(option.name), values)
     } catch {
       ignored++
     }

@@ -874,6 +874,32 @@ describe('link', () => {
   })
 })
 
+describe('branch for the images', () => {
+  const same = { branch: 'stats', 'card-branch': 'stats' }
+  const paramsOf = values =>
+    readParams(options, `?${new URLSearchParams(values)}`)
+
+  it('is never the branch of the file', () => {
+    for (const name of Object.keys(same)) {
+      const values = withValues({ ...same, [name]: '' })
+      expect(() => cleanValue(option(name), 'stats', values)).toThrow(
+        'The images need a branch of their own.'
+      )
+      expect(cleanValue(option(name), 'other', values)).toBe('other')
+    }
+    const { values, ignored } = paramsOf(same)
+    expect(ignored).toBe(1)
+    expect(values).toMatchObject({ branch: 'stats', 'card-branch': '' })
+  })
+
+  it.each([{ commit: 'false' }, { 'display-type': 'text' }])(
+    'is not compared when %j ignores it',
+    others => {
+      expect(paramsOf({ ...others, ...same }).ignored).toBe(0)
+    }
+  )
+})
+
 describe('GitHub link', () => {
   it.each([
     ['octocat', 'octocat/octocat'],
