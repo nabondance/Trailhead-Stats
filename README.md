@@ -16,6 +16,18 @@ Reload a page to replay `intro`. Each page follows your GitHub theme.
 
 On every scene: a shine crosses the rank badge, and the number of a skill shows once its bar has reached it. Made with the card of v3.5.0.
 
+## Compact card
+
+Revealed like a collectible card: the badge is stamped, the figures roll, the certifications flip one by one, then a shine crosses the card.
+
+| Scene | `intro` | `loop` |
+| --- | --- | --- |
+| **Aurora** | [open](pages/compact-night-sky-intro.md) | [open](pages/compact-night-sky-loop.md) |
+| **Moonrise** | [open](pages/compact-mountains-intro.md) | [open](pages/compact-mountains-loop.md) |
+| **Fog of war** | [open](pages/compact-topographic-intro.md) | [open](pages/compact-topographic-loop.md) |
+| **Winter** | [open](pages/compact-mountains-winter-intro.md) | [open](pages/compact-mountains-winter-loop.md) |
+| **New certification** | [open](pages/compact-mountains-new-certification-intro.md) | [open](pages/compact-mountains-new-certification-loop.md) |
+
 ## First prototype, to compare (card of v3.4.0)
 
 | Background | Static | `intro` (stops) | `loop` (keeps going) |
