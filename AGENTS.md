@@ -65,6 +65,7 @@ and let the checks pass before merging the release PR.
 | `src/browserPath.js`   | Finds the Chrome or Chromium of the runner                  |
 | `src/cardSvg.js`       | SVG file of a card, with its icons embedded                 |
 | `src/updateFile.js`    | Replaces the tagged block, commits and pushes               |
+| `src/cardBranch.js`    | Publishes the cards on `card-branch`, one commit            |
 | `site/`                | Configurator page, runs `src/card/` in the browser          |
 | `scripts/site/`        | Builds the page from `action.yml` and example profiles      |
 | `scripts/ci/`          | Card previews of the PR comment (`scenarios.js`)            |

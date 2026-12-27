@@ -23,7 +23,7 @@ Read-only. The report goes to chat; nothing is written to the repo or GitHub.
    those three things. Do not wait for it.
 
 2. **Security side, only if the diff touches** `src/updateFile.js`,
-   `src/actionInputs.js`, `src/validators.js`, `src/card/`,
+   `src/cardBranch.js`, `src/actionInputs.js`, `src/validators.js`, `src/card/`,
    `src/cardGenerator.js`, `src/cardSvg.js`, `src/cardCss.js`,
    `src/displayStats.js`, `src/getStats.js`, `src/optionalFetch.js`,
    `src/mvpStatus.js`, `src/sfdxHardis.js`, `site/`, `action.yml` or

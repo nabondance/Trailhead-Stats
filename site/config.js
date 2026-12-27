@@ -33,7 +33,7 @@ const GROUPS = [
   {
     id: 'card',
     title: 'Look',
-    match: /^(card-(?!path$)|dark-style$|locale$)/,
+    match: /^(card-(?!path$|branch$)|dark-style$|locale$)/,
     first: [
       'card-layout',
       'card-style',
@@ -106,7 +106,7 @@ const GROUPS = [
   {
     id: 'file',
     title: 'Format and files',
-    match: /^(display-|file-format$|card-path$|commit|branch$)/,
+    match: /^(display-|file-format$|card-path$|commit|(card-)?branch$)/,
     first: ['display-type']
   },
   { id: 'other', title: 'More options', match: /./ }
@@ -171,12 +171,16 @@ const PRESETS = [
 // lose the update.
 function isIgnored(name, values) {
   if (values['display-type'] === 'output') {
-    return /^(display-file|file-format|card-path|commit|commit-message|branch)$/.test(
+    return /^(display-file|file-format|card-path|commit|commit-message|(card-)?branch)$/.test(
       name
     )
   }
-  if (name === 'card-path') return values['display-type'] === 'text'
-  return values.commit === 'false' && /^(commit-message|branch)$/.test(name)
+  if (/^card-(path|branch)$/.test(name) && values['display-type'] === 'text') {
+    return true
+  }
+  return (
+    values.commit === 'false' && /^(commit-message|(card-)?branch)$/.test(name)
+  )
 }
 
 const groupOf = ({ name }) => GROUPS.find(({ match }) => match.test(name))
@@ -242,6 +246,7 @@ const TEXT_CHECKS = {
   'card-path': checkImageFolder,
   'display-file': checkRepositoryPath,
   branch: value => validateBranchNameField(value, 'The branch'),
+  'card-branch': value => validateBranchNameField(value, 'The branch'),
   locale: value => validateOptionalLocaleField(value, 'The format'),
   'show-counter-list': value => validateCounterListField(value, 'It'),
   'commit-message': value =>
@@ -267,9 +272,18 @@ function findChoice(choices, value) {
   return choice
 }
 
-// The value to keep for what was typed or found in a link. Throws, with a
-// message for the user, when the action would refuse it.
-function cleanValue(option, raw) {
+// The action replaces the whole content of card-branch, so it refuses the branch
+// of the file.
+function checkBranches({ name }, value, values) {
+  const other = { branch: 'card-branch', 'card-branch': 'branch' }[name]
+  if (other && value === values[other] && !isIgnored('card-branch', values)) {
+    throw new Error('The images need a branch of their own.')
+  }
+}
+
+// The value to keep for what was typed or found in a link, next to the other
+// values. Throws, with a message for the user, when the action would refuse it.
+function cleanValue(option, raw, values = {}) {
   const value = String(raw).trim()
   if (value === '') return option.default
   if (value.length > MAX_LENGTH) {
@@ -299,6 +313,7 @@ function cleanValue(option, raw) {
       }
       throw new Error('Use a hexadecimal color, like #c23934.')
     default:
+      checkBranches(option, value, values)
       return cleanText(option, value)
   }
 }
@@ -318,7 +333,7 @@ function readParams(options, search) {
   for (const option of options) {
     if (!params.has(option.name)) continue
     try {
-      values[option.name] = cleanValue(option, params.get(option.name))
+      values[option.name] = cleanValue(option, params.get(option.name), values)
     } catch {
       ignored++
     }

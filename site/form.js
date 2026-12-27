@@ -7,8 +7,8 @@ import { describeOption, isOnOff, valueLabel } from './wording.js'
 
 // `change(name, value)` is called with valid values only. `drawChoice(option,
 // value, kind)` gives the picture of a value, and `startColor(option)` the color
-// to start from.
-function createForm({ change, drawChoice, startColor }) {
+// to start from. `allValues()` gives the current values.
+function createForm({ change, drawChoice, startColor, allValues }) {
   const controls = new Map()
 
   function row(option, title) {
@@ -348,7 +348,7 @@ function createForm({ change, drawChoice, startColor }) {
     const read = () => {
       // A number field gives an empty value for a text it cannot read.
       if (input.validity.badInput) throw new Error('Use a whole number.')
-      return cleanValue(option, input.value)
+      return cleanValue(option, input.value, allValues())
     }
     const accept = value => {
       showError('')

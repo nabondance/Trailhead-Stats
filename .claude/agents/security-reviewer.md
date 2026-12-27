@@ -15,6 +15,8 @@ token that can push to their repository. Read-only.
 ## Security Surface
 
 - `src/updateFile.js`: shell commands, token handling, file paths
+- `src/cardBranch.js`: force-push of `card-branch`, which must never replace
+  someone's work
 - `src/actionInputs.js`, `src/validators.js`: untrusted workflow inputs
 - `src/card/`, `src/cardGenerator.js`, `src/cardCss.js`, `src/cardSvg.js`: API
   data and inputs placed in HTML that Chromium renders with `--no-sandbox`, and

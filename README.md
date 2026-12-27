@@ -108,18 +108,19 @@ for you.
 
 ### Main inputs
 
-| Input                | Description                                                                                                                | Default                            |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `trailhead-username` | **Required.** Your username on Trailhead, the last part of the address of your public profile.                             |                                    |
-| `display-type`       | What you get: `text`, `card` or `output` (only the [`stats` output](#outputs)).                                            | `text`                             |
-| `display-file`       | The file to update.                                                                                                        | `README.md`                        |
-| `file-format`        | The format of that file: `md` or `html`.                                                                                   | `md`                               |
-| `card-path`          | The folder of the card images.                                                                                             | `images`                           |
-| `locale`             | The format of numbers and dates, such as `en-US`, `de` or `pt-BR`. See [Locale](#locale).                                  |                                    |
-| `commit`             | Commit and push the updated file. `false` updates it in the workspace only.                                                | `true`                             |
-| `commit-message`     | Message of the commit. `{file}` is replaced with the path of the file. See [Commit message](#commit-message).              | `Update Trailhead Stats in {file}` |
-| `branch`             | Existing branch to commit to, instead of the checked out one. See [Writing to another branch](#writing-to-another-branch). |                                    |
-| `token`              | Token used to push. Empty uses the `actions/checkout` credentials. Set a PAT for a protected branch.                       |                                    |
+| Input                | Description                                                                                                                  | Default                            |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `trailhead-username` | **Required.** Your username on Trailhead, the last part of the address of your public profile.                               |                                    |
+| `display-type`       | What you get: `text`, `card` or `output` (only the [`stats` output](#outputs)).                                              | `text`                             |
+| `display-file`       | The file to update.                                                                                                          | `README.md`                        |
+| `file-format`        | The format of that file: `md` or `html`.                                                                                     | `md`                               |
+| `card-path`          | The folder of the card images.                                                                                               | `images`                           |
+| `locale`             | The format of numbers and dates, such as `en-US`, `de` or `pt-BR`. See [Locale](#locale).                                    |                                    |
+| `commit`             | Commit and push the updated file. `false` updates it in the workspace only.                                                  | `true`                             |
+| `commit-message`     | Message of the commit. `{file}` is replaced with the path of the file. See [Commit message](#commit-message).                | `Update Trailhead Stats in {file}` |
+| `branch`             | Existing branch to commit to, instead of the checked out one. See [Writing to another branch](#writing-to-another-branch).   |                                    |
+| `card-branch`        | Branch for the card images only, always one commit. See [Cards on their own branch](docs/card.md#cards-on-their-own-branch). |                                    |
+| `token`              | Token used to push. Empty uses the `actions/checkout` credentials. Set a PAT for a protected branch.                         |                                    |
 
 ### Look of the card
 
@@ -225,7 +226,9 @@ with:
 ```
 
 - The branch must already exist on `origin`, with the display file and its tags.
-  The action never creates a branch and never force-pushes.
+  The action never creates this branch and never force-pushes to it.
+- To only move the card images, so that they do not pile up in your history, use
+  [`card-branch`](docs/card.md#cards-on-their-own-branch).
 - The action fetches the branch itself, so the default `actions/checkout`
   (shallow, one branch) is enough. The job still needs `contents: write`, and a
   protected target branch needs a `token` allowed to push to it.

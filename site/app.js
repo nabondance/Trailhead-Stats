@@ -89,7 +89,12 @@ function start({ version, options, baseInputs, profiles, text }) {
   const parts = new WeakMap()
 
   const pictures = createPictures(profiles[0].data)
-  const form = createForm({ change: setValue, drawChoice, startColor })
+  const form = createForm({
+    change: setValue,
+    drawChoice,
+    startColor,
+    allValues: () => values
+  })
   buildForm()
   buildPresets()
   buildPreview()

@@ -222,6 +222,12 @@ const WORDING = [
     label: 'Branch',
     help: 'It must exist.',
     empty: 'The current one'
+  },
+  {
+    match: /^card-branch$/,
+    label: 'Branch for the images',
+    help: 'Keeps the old images out of your history. Use a new name, like trailhead-stats: the branch is created for you.',
+    empty: 'With the file'
   }
 ]
 

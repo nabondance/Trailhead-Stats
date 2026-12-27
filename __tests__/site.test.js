@@ -335,6 +335,7 @@ describe('wording', () => {
     })
     expect(typed.map(({ name }) => name).sort()).toEqual([
       'branch',
+      'card-branch',
       'card-path',
       'commit-message',
       'display-file',
@@ -445,8 +446,8 @@ describe('wording', () => {
   // As in "How inputs interact" of docs/ai-setup.md.
   it.each([
     [{}, []],
-    [{ 'display-type': 'text' }, ['card-path']],
-    [{ commit: 'false' }, ['commit-message', 'branch']],
+    [{ 'display-type': 'text' }, ['card-path', 'card-branch']],
+    [{ commit: 'false' }, ['commit-message', 'branch', 'card-branch']],
     [
       { 'display-type': 'output' },
       [
@@ -455,7 +456,8 @@ describe('wording', () => {
         'card-path',
         'commit',
         'commit-message',
-        'branch'
+        'branch',
+        'card-branch'
       ]
     ]
   ])('leaves out the file options that %j ignores', (change, ignored) => {
@@ -466,13 +468,20 @@ describe('wording', () => {
       'card-path': 'cards',
       'commit-message': 'Update',
       branch: 'stats',
+      'card-branch': 'cards',
       ...change
     })
     const left = group.options.filter(item => !isUseful(item, group, values))
     expect(left.map(({ name }) => name).sort()).toEqual([...ignored].sort())
     const written = Object.keys(readWith(stepYaml(options, values, '3.2.0')))
     for (const name of ignored) expect(written).not.toContain(name)
-    const kept = ['display-file', 'file-format', 'card-path', 'branch']
+    const kept = [
+      'display-file',
+      'file-format',
+      'card-path',
+      'branch',
+      'card-branch'
+    ]
     for (const name of kept) {
       expect(written.includes(name)).toBe(!ignored.includes(name))
     }
@@ -638,6 +647,8 @@ describe('generated YAML', () => {
     }
     // Without a commit, its message and its branch are left out.
     all.commit = 'true'
+    // The action refuses the same branch for both.
+    all['card-branch'] = 'cards'
     expect(Object.keys(expectAccepted(all))).toHaveLength(options.length - 1)
   })
 
@@ -756,6 +767,7 @@ describe('link', () => {
     ['trailhead-username', 'https://salesforce.com/trailblazer/x"><b>'],
     ['commit-message', 'x'.repeat(257)],
     ['branch', '--force'],
+    ['card-branch', '--force'],
     ['display-file', 'a\u202eb'],
     ['display-file', 'README\u200b.md'],
     ['display-file', 'README\u200d.md'],
@@ -830,7 +842,8 @@ describe('link', () => {
       'commit-message',
       'display-file',
       'card-path',
-      'branch'
+      'branch',
+      'card-branch'
     ]) {
       expect(noticeOf({ [name]: 'other' })).toContainEqual({ value: 'other' })
     }
@@ -859,6 +872,32 @@ describe('link', () => {
       readParams(options, '?token=x&no-commit=true&__proto__=1&%E0%A4%A&=&%')
     ).toEqual({ values: startValues(options), ignored: 0 })
   })
+})
+
+describe('branch for the images', () => {
+  const same = { branch: 'stats', 'card-branch': 'stats' }
+  const paramsOf = values =>
+    readParams(options, `?${new URLSearchParams(values)}`)
+
+  it('is never the branch of the file', () => {
+    for (const name of Object.keys(same)) {
+      const values = withValues({ ...same, [name]: '' })
+      expect(() => cleanValue(option(name), 'stats', values)).toThrow(
+        'The images need a branch of their own.'
+      )
+      expect(cleanValue(option(name), 'other', values)).toBe('other')
+    }
+    const { values, ignored } = paramsOf(same)
+    expect(ignored).toBe(1)
+    expect(values).toMatchObject({ branch: 'stats', 'card-branch': '' })
+  })
+
+  it.each([{ commit: 'false' }, { 'display-type': 'text' }])(
+    'is not compared when %j ignores it',
+    others => {
+      expect(paramsOf({ ...others, ...same }).ignored).toBe(0)
+    }
+  )
 })
 
 describe('GitHub link', () => {

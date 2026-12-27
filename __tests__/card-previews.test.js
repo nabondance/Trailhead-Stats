@@ -127,7 +127,8 @@ const OTHER_INPUTS = [
   'commit',
   'commit-message',
   'token',
-  'branch'
+  'branch',
+  'card-branch'
 ]
 // Used when the picture is taken, so the HTML is the same with every value.
 const PICTURE_INPUTS = ['card-format', 'card-resolution']

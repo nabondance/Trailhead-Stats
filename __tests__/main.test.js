@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as core from '@actions/core'
 import * as getStats from '../src/getStats.js'
 import * as updateFile from '../src/updateFile.js'
+import * as cardBranch from '../src/cardBranch.js'
 import * as cardGenerator from '../src/cardGenerator.js'
 import fs from 'fs'
 import os from 'os'
@@ -21,6 +22,12 @@ vi.mock('../src/updateFile.js', async importOriginal => ({
   updateStatsOnFile: vi.fn(),
   pushUpdatedFile: vi.fn(),
   switchToBranch: vi.fn()
+}))
+vi.mock('../src/cardBranch.js', async importOriginal => ({
+  ...(await importOriginal()),
+  assertCardBranch: vi.fn(),
+  cardBranchLink: vi.fn((branch, file) => `https://cards/${branch}/${file}`),
+  publishCards: vi.fn()
 }))
 vi.mock('../src/cardGenerator.js', async importOriginal => ({
   ...(await importOriginal()),
@@ -102,6 +109,8 @@ describe('run', () => {
     // Implementations set by a test survive clearMocks.
     updateFile.updateStatsOnFile.mockReset()
     updateFile.switchToBranch.mockReset()
+    cardBranch.assertCardBranch.mockReset()
+    cardBranch.publishCards.mockReset()
     restoreCheckout = vi.fn()
     updateFile.switchToBranch.mockReturnValue(restoreCheckout)
   })
@@ -553,6 +562,92 @@ describe('run', () => {
     )
     expect(cardGenerator.generateCard).not.toHaveBeenCalled()
     expectNothingWritten()
+  })
+
+  describe('with card-branch', () => {
+    const CARDS = ['images/TScard-light.png', 'images/TScard-dark.png']
+
+    it('publishes the cards, then commits the display file alone', async () => {
+      setInputs({ 'display-type': 'card', 'card-branch': 'cards' })
+      let folder
+      cardBranch.publishCards.mockImplementation((files, inputs) => {
+        folder = inputs.cardFolder
+        for (const file of files) {
+          expect(fs.existsSync(path.join(folder, file))).toBe(true)
+        }
+        // A display file without its tags fails before anything is pushed.
+        expect(updateFile.updateStatsOnFile).toHaveBeenCalled()
+        expect(updateFile.pushUpdatedFile).not.toHaveBeenCalled()
+      })
+
+      await main.run()
+
+      expect(core.setFailed).not.toHaveBeenCalled()
+      expect(cardBranch.publishCards).toHaveBeenCalledWith(
+        CARDS,
+        expect.objectContaining({ cardBranch: 'cards', token: 'gh-token' })
+      )
+      expect(updateFile.pushUpdatedFile.mock.calls[0][1]).toEqual([])
+      expect(updateFile.updateStatsOnFile.mock.calls[0][1]).toContain(
+        'https://cards/cards/images/TScard-dark.png'
+      )
+      // Nothing is left in the checkout or in the temporary folder.
+      expect(fs.readdirSync(workspace)).toEqual([])
+      expect(fs.existsSync(folder)).toBe(false)
+    })
+
+    it('is checked on the original checkout, before the switch', async () => {
+      setInputs({
+        'display-type': 'card',
+        branch: 'stats',
+        'card-branch': 'cards'
+      })
+      cardBranch.assertCardBranch.mockImplementation(() => {
+        expect(updateFile.switchToBranch).not.toHaveBeenCalled()
+        throw new Error('it is the checked out branch')
+      })
+
+      await main.run()
+
+      expect(core.setFailed).toHaveBeenCalledWith(
+        'it is the checked out branch'
+      )
+      expect(updateFile.switchToBranch).not.toHaveBeenCalled()
+      expect(cardGenerator.generateCard).not.toHaveBeenCalled()
+      expectNothingWritten()
+    })
+
+    it('does not push the display file when the cards are refused', async () => {
+      setInputs({ 'display-type': 'card', 'card-branch': 'cards' })
+      cardBranch.publishCards.mockImplementation(() => {
+        throw new Error('refused')
+      })
+
+      await main.run()
+
+      expect(core.setFailed).toHaveBeenCalledWith('refused')
+      expect(updateFile.pushUpdatedFile).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      [{ 'display-type': 'text' }],
+      [{ 'display-type': 'output' }],
+      [{ 'display-type': 'card', commit: 'false' }]
+    ])('does nothing with %j', async inputs => {
+      setInputs({ 'card-branch': 'cards', ...inputs })
+
+      await main.run()
+
+      expect(core.setFailed).not.toHaveBeenCalled()
+      expect(cardBranch.assertCardBranch).not.toHaveBeenCalled()
+      expect(cardBranch.publishCards).not.toHaveBeenCalled()
+      if (inputs.commit) {
+        expect(updateFile.updateStatsOnFile.mock.calls[0][1]).toContain(
+          '"images/TScard-dark.png'
+        )
+        expect(fs.existsSync(path.join(workspace, CARDS[0]))).toBe(true)
+      }
+    })
   })
 
   it('stops before fetching when the branch input is invalid', async () => {

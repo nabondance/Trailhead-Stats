@@ -25,11 +25,15 @@ import {
   isLexicallyInWorkspace,
   linkFromDisplayFile
 } from './updateFile.js'
+import { cardBranchLink, stagedCard } from './cardBranch.js'
 
 // Cards that get committed must stay in the repository. Without a commit, a
 // folder outside it works, e.g. runner.temp for an artifact upload. A path
 // inside it can never escape through a symlink.
 function cardTarget(inputs, file) {
+  // The cards of a card-branch never touch the checkout: a later step that
+  // commits everything would put them back in its history.
+  if (inputs.cardBranch) return stagedCard(inputs.cardFolder, file)
   return inputs.commit || isLexicallyInWorkspace(file)
     ? workspacePath(file, 'card-path')
     : path.resolve(workspaceRoot(), file)
@@ -39,6 +43,7 @@ function cardTarget(inputs, file) {
 // from a subfolder. A card outside the repository, only possible without a
 // commit, keeps the path it was given.
 function cardLink(inputs, file, target) {
+  if (inputs.cardBranch) return cardBranchLink(inputs.cardBranch, file)
   if (!isInWorkspace(target)) return file
   return linkFromDisplayFile(inputs.displayFile, target)
 }

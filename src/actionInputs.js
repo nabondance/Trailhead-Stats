@@ -90,6 +90,7 @@ class ActionInputs {
     if (this.token) core.setSecret(this.token)
     delete process.env.INPUT_TOKEN
     this.branch = core.getInput('branch')
+    this.cardBranch = core.getInput('card-branch')
     this.darkStyle = core.getInput('dark-style')
     this.cardBackground = core.getInput('card-background')
     this.cardGlow = core.getInput('card-glow')
@@ -194,6 +195,20 @@ class ActionInputs {
       // Empty keeps the branch that actions/checkout checked out.
       validateStringField(this.branch, 'branch')
       validateBranchNameField(this.branch, 'branch')
+      // Empty commits the cards with the display file.
+      validateStringField(this.cardBranch, 'card-branch')
+      validateBranchNameField(this.cardBranch, 'card-branch')
+      // It has no effect without a card or without a commit.
+      if (
+        this.displayType === 'card' &&
+        this.commit &&
+        this.cardBranch !== '' &&
+        this.cardBranch === this.branch
+      ) {
+        throw new Error(
+          'card-branch and branch must be different: the content of card-branch is replaced at each update'
+        )
+      }
 
       validateStringInListField(this.darkStyle, 'dark-style', validDarkStyle)
       validateStringInListField(

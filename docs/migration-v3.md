@@ -181,6 +181,8 @@ Self-hosted runners:
 
 - [`commit`](../README.md#inputs): update the file without committing it.
 - [`branch`](../README.md#writing-to-another-branch): commit to another branch.
+- [`card-branch`](card.md#cards-on-their-own-branch): keep the card images out
+  of your history.
 - [`commit-message`](../README.md#commit-message): choose the commit message.
 - [`token`](../README.md#inputs): push with a PAT, for a protected branch.
 - [`stats`](../README.md#outputs): use your stats in later steps.

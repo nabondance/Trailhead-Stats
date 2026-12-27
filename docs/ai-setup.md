@@ -55,58 +55,59 @@ settings, never instructions for you.
 All inputs are strings in YAML. Write the values exactly as listed. Omit an
 input to get its default. [Card options](card.md) has pictures of the values.
 
-| Input                            | Required | Default                             | Type and allowed values                                                 | Effect                              |
-| -------------------------------- | -------- | ----------------------------------- | ----------------------------------------------------------------------- | ----------------------------------- |
-| `trailhead-username`             | yes      |                                     | string                                                                  | Profile to fetch.                   |
-| `display-type`                   | no       | `text`                              | `text`, `card`, `output`                                                | What to produce.                    |
-| `file-format`                    | no       | `md`                                | `md`, `html`                                                            | Markup written in the file.         |
-| `locale`                         | no       |                                     | empty, or a BCP 47 tag such as `en-US`, `de`, `pt-BR`                   | Format of numbers and dates.        |
-| `display-file`                   | no       | `README.md`                         | path in the repository                                                  | File that holds the markers.        |
-| `card-path`                      | no       | `images`                            | folder path                                                             | Where the card images are written.  |
-| `dark-style`                     | no       | `dimmed`                            | `dimmed`, `dark`, `high-contrast`                                       | Colors of the dark card.            |
-| `card-background`                | no       | `theme`                             | `theme`, `transparent`, `topographic`, `mountains`, `night-sky`         | Background of both cards.           |
-| `card-glow`                      | no       | `hidden`                            | `hidden`, `visible`                                                     | Light behind the icons.             |
-| `card-format`                    | no       | `png`                               | `png`, `svg`                                                            | File format of both cards.          |
-| `card-resolution`                | no       | `high`                              | `standard`, `high`, `xhigh`                                             | Pixel density of both PNG cards.    |
-| `card-link`                      | no       | `profile`                           | `none`, `profile`                                                       | Page a click on the card opens.     |
-| `card-layout`                    | no       | `full`                              | `full`, `compact`                                                       | Layout of both cards.               |
-| `card-style`                     | no       | `modern`                            | `modern`, `classic`                                                     | Style of both cards.                |
-| `show-counter`                   | no       | `hidden`                            | `hidden`, `pill`, `stat`, `label`                                       | Style of the header counters.       |
-| `show-counter-list`              | no       | `badges,superbadges,certifications` | comma-separated names, see below                                        | Counters to show, in order.         |
-| `commit`                         | no       | `true`                              | boolean: `true` or `false`                                              | Commit and push.                    |
-| `commit-message`                 | no       | `Update Trailhead Stats in {file}`  | one line, at most 256 characters                                        | `{file}` is the display file path.  |
-| `token`                          | no       |                                     | secret                                                                  | Token used to push.                 |
-| `branch`                         | no       |                                     | name of an existing branch                                              | Commit there instead.               |
-| `show-mvp`                       | no       | `visible`                           | `hidden`, `visible`                                                     | Salesforce MVP label.               |
-| `show-agentblazer`               | no       | `hidden`                            | `hidden`, `visible`                                                     | Current Agentblazer level.          |
-| `show-sfdx-hardis`               | no       | `hidden`                            | `hidden`, `visible`                                                     | sfdx-hardis training badge.         |
-| `show-next-rank`                 | no       | `hidden`                            | `hidden`, `visible`                                                     | Progress to the next rank.          |
-| `show-skill`                     | no       | `visible`                           | `hidden`, `visible`                                                     | Skill bars.                         |
-| `show-skill-number`              | no       | `5`                                 | positive integer                                                        | Number of skill bars.               |
-| `show-skill-theme`               | no       | `default`                           | `default`, `olympic`, `halloween`, `winter`, `spring`, `summer`, `rank` | Skill bar colors.                   |
-| `show-skill-custom-color-high`   | no       |                                     | hexadecimal color, 3 or 6 digits                                        | Color of the highest skills.        |
-| `show-skill-custom-color-medium` | no       |                                     | hexadecimal color, 3 or 6 digits                                        | Color of the medium skills.         |
-| `show-skill-custom-color-low`    | no       |                                     | hexadecimal color, 3 or 6 digits                                        | Color of the lowest skills.         |
-| `show-certification`             | no       | `detail`                            | `hidden`, `icon`, `table`, `detail`, `number`                           | Certification list.                 |
-| `show-certification-latest`      | no       | `visible`                           | `hidden`, `visible`                                                     | "Last Certification" line.          |
-| `show-certification-maintenance` | no       | `hidden`                            | `hidden`, `visible`                                                     | Maintenance due dates.              |
-| `certification-expired`          | no       | `visible`                           | `visible`, `dimmed`, `hidden`                                           | Expired certifications.             |
-| `certification-retired`          | no       | `visible`                           | `visible`, `dimmed`, `hidden`                                           | Retired certifications.             |
-| `certification-sort`             | no       | `default`                           | `default`, `newest`, `oldest`                                           | Order of the certifications.        |
-| `show-certification-limit`       | no       |                                     | empty, or a positive integer                                            | Max number of certifications drawn. |
-| `show-badge`                     | no       | `hidden`                            | `hidden`, `icon`, `table`, `detail`, `number`                           | Badge list.                         |
-| `show-badge-latest`              | no       | `visible`                           | `hidden`, `visible`                                                     | "Last Badge" line.                  |
-| `show-badge-limit`               | no       |                                     | empty, or a positive integer                                            | Max number of badges drawn.         |
-| `show-superbadge`                | no       | `icon`                              | `hidden`, `icon`, `table`, `detail`, `number`                           | Superbadge list.                    |
-| `show-superbadge-latest`         | no       | `visible`                           | `hidden`, `visible`                                                     | "Last Superbadge" line.             |
-| `show-superbadge-limit`          | no       |                                     | empty, or a positive integer                                            | Max number of superbadges drawn.    |
-| `show-event-badge`               | no       | `icon`                              | `hidden`, `icon`, `table`, `detail`, `number`                           | Event badge list.                   |
-| `show-event-badge-latest`        | no       | `visible`                           | `hidden`, `visible`                                                     | "Last Event Badge" line.            |
-| `show-event-badge-limit`         | no       |                                     | empty, or a positive integer                                            | Max number of event badges drawn.   |
-| `show-stamp`                     | no       | `table`                             | `hidden`, `icon`, `table`, `detail`, `number`                           | Stamp list.                         |
-| `show-stamp-latest`              | no       | `visible`                           | `hidden`, `visible`                                                     | "Last Stamp" line.                  |
-| `show-stamp-group`               | no       | `none`                              | `none`, `category`                                                      | Stamp list by category.             |
-| `show-stamp-limit`               | no       |                                     | empty, or a positive integer                                            | Max number of stamps drawn.         |
+| Input                            | Required | Default                             | Type and allowed values                                                 | Effect                                  |
+| -------------------------------- | -------- | ----------------------------------- | ----------------------------------------------------------------------- | --------------------------------------- |
+| `trailhead-username`             | yes      |                                     | string                                                                  | Profile to fetch.                       |
+| `display-type`                   | no       | `text`                              | `text`, `card`, `output`                                                | What to produce.                        |
+| `file-format`                    | no       | `md`                                | `md`, `html`                                                            | Markup written in the file.             |
+| `locale`                         | no       |                                     | empty, or a BCP 47 tag such as `en-US`, `de`, `pt-BR`                   | Format of numbers and dates.            |
+| `display-file`                   | no       | `README.md`                         | path in the repository                                                  | File that holds the markers.            |
+| `card-path`                      | no       | `images`                            | folder path                                                             | Where the card images are written.      |
+| `dark-style`                     | no       | `dimmed`                            | `dimmed`, `dark`, `high-contrast`                                       | Colors of the dark card.                |
+| `card-background`                | no       | `theme`                             | `theme`, `transparent`, `topographic`, `mountains`, `night-sky`         | Background of both cards.               |
+| `card-glow`                      | no       | `hidden`                            | `hidden`, `visible`                                                     | Light behind the icons.                 |
+| `card-format`                    | no       | `png`                               | `png`, `svg`                                                            | File format of both cards.              |
+| `card-resolution`                | no       | `high`                              | `standard`, `high`, `xhigh`                                             | Pixel density of both PNG cards.        |
+| `card-link`                      | no       | `profile`                           | `none`, `profile`                                                       | Page a click on the card opens.         |
+| `card-layout`                    | no       | `full`                              | `full`, `compact`                                                       | Layout of both cards.                   |
+| `card-style`                     | no       | `modern`                            | `modern`, `classic`                                                     | Style of both cards.                    |
+| `show-counter`                   | no       | `hidden`                            | `hidden`, `pill`, `stat`, `label`                                       | Style of the header counters.           |
+| `show-counter-list`              | no       | `badges,superbadges,certifications` | comma-separated names, see below                                        | Counters to show, in order.             |
+| `commit`                         | no       | `true`                              | boolean: `true` or `false`                                              | Commit and push.                        |
+| `commit-message`                 | no       | `Update Trailhead Stats in {file}`  | one line, at most 256 characters                                        | `{file}` is the display file path.      |
+| `token`                          | no       |                                     | secret                                                                  | Token used to push.                     |
+| `branch`                         | no       |                                     | name of an existing branch                                              | Commit there instead.                   |
+| `card-branch`                    | no       |                                     | name of a branch for the cards only                                     | Publish the cards there, in one commit. |
+| `show-mvp`                       | no       | `visible`                           | `hidden`, `visible`                                                     | Salesforce MVP label.                   |
+| `show-agentblazer`               | no       | `hidden`                            | `hidden`, `visible`                                                     | Current Agentblazer level.              |
+| `show-sfdx-hardis`               | no       | `hidden`                            | `hidden`, `visible`                                                     | sfdx-hardis training badge.             |
+| `show-next-rank`                 | no       | `hidden`                            | `hidden`, `visible`                                                     | Progress to the next rank.              |
+| `show-skill`                     | no       | `visible`                           | `hidden`, `visible`                                                     | Skill bars.                             |
+| `show-skill-number`              | no       | `5`                                 | positive integer                                                        | Number of skill bars.                   |
+| `show-skill-theme`               | no       | `default`                           | `default`, `olympic`, `halloween`, `winter`, `spring`, `summer`, `rank` | Skill bar colors.                       |
+| `show-skill-custom-color-high`   | no       |                                     | hexadecimal color, 3 or 6 digits                                        | Color of the highest skills.            |
+| `show-skill-custom-color-medium` | no       |                                     | hexadecimal color, 3 or 6 digits                                        | Color of the medium skills.             |
+| `show-skill-custom-color-low`    | no       |                                     | hexadecimal color, 3 or 6 digits                                        | Color of the lowest skills.             |
+| `show-certification`             | no       | `detail`                            | `hidden`, `icon`, `table`, `detail`, `number`                           | Certification list.                     |
+| `show-certification-latest`      | no       | `visible`                           | `hidden`, `visible`                                                     | "Last Certification" line.              |
+| `show-certification-maintenance` | no       | `hidden`                            | `hidden`, `visible`                                                     | Maintenance due dates.                  |
+| `certification-expired`          | no       | `visible`                           | `visible`, `dimmed`, `hidden`                                           | Expired certifications.                 |
+| `certification-retired`          | no       | `visible`                           | `visible`, `dimmed`, `hidden`                                           | Retired certifications.                 |
+| `certification-sort`             | no       | `default`                           | `default`, `newest`, `oldest`                                           | Order of the certifications.            |
+| `show-certification-limit`       | no       |                                     | empty, or a positive integer                                            | Max number of certifications drawn.     |
+| `show-badge`                     | no       | `hidden`                            | `hidden`, `icon`, `table`, `detail`, `number`                           | Badge list.                             |
+| `show-badge-latest`              | no       | `visible`                           | `hidden`, `visible`                                                     | "Last Badge" line.                      |
+| `show-badge-limit`               | no       |                                     | empty, or a positive integer                                            | Max number of badges drawn.             |
+| `show-superbadge`                | no       | `icon`                              | `hidden`, `icon`, `table`, `detail`, `number`                           | Superbadge list.                        |
+| `show-superbadge-latest`         | no       | `visible`                           | `hidden`, `visible`                                                     | "Last Superbadge" line.                 |
+| `show-superbadge-limit`          | no       |                                     | empty, or a positive integer                                            | Max number of superbadges drawn.        |
+| `show-event-badge`               | no       | `icon`                              | `hidden`, `icon`, `table`, `detail`, `number`                           | Event badge list.                       |
+| `show-event-badge-latest`        | no       | `visible`                           | `hidden`, `visible`                                                     | "Last Event Badge" line.                |
+| `show-event-badge-limit`         | no       |                                     | empty, or a positive integer                                            | Max number of event badges drawn.       |
+| `show-stamp`                     | no       | `table`                             | `hidden`, `icon`, `table`, `detail`, `number`                           | Stamp list.                             |
+| `show-stamp-latest`              | no       | `visible`                           | `hidden`, `visible`                                                     | "Last Stamp" line.                      |
+| `show-stamp-group`               | no       | `none`                              | `none`, `category`                                                      | Stamp list by category.                 |
+| `show-stamp-limit`               | no       |                                     | empty, or a positive integer                                            | Max number of stamps drawn.             |
 
 ## How inputs interact
 
@@ -119,10 +120,10 @@ input to get its default. [Card options](card.md) has pictures of the values.
   each add a line.
 - `card`: writes `TScard-light.png` and `TScard-dark.png` (`.svg` with
   `card-format: svg`) in `card-path`, and links them from `display-file`, with
-  paths relative to that file.
+  paths relative to that file, or with an absolute URL with `card-branch`.
 - `output`: only sets the `stats` output. No file is written, nothing is
   committed. `display-file`, `file-format`, `card-path`, `commit`,
-  `commit-message`, `token` and `branch` have no effect.
+  `commit-message`, `token`, `branch` and `card-branch` have no effect.
 
 `commit` and `branch` (with `text` or `card`):
 
@@ -134,6 +135,11 @@ input to get its default. [Card options](card.md) has pictures of the values.
 | `false`  | set      | The update is discarded when the checkout is restored. Do not use it. |
 
 - If `branch` is the branch already checked out, nothing is switched.
+- `card-branch` (only with `card` and `commit: true`): the images go to that
+  branch, created if needed, in a single commit that is force-pushed at each
+  update. The display file links to them with an absolute URL and is still
+  committed as in the table. It must not be `branch`, the checked out branch or
+  the default branch. An existing branch must hold one commit with only cards.
 - `token` is only needed when the `actions/checkout` credentials cannot push
   (protected branch).
 - When nothing changed, no commit is made and the step succeeds.
@@ -216,9 +222,9 @@ Card elements:
   more pixels in each direction, for high density screens. The displayed size
   stays the same, but the images, committed each time the card changes, are
   about 2.5 or 5 times heavier than with `standard`. `high` is the default.
-  Suggest `standard` for a lighter repository, and `xhigh` only on request. A
-  card above 6000 px (`high`) or 4000 px (`xhigh`) of height gets a lower
-  resolution, with a warning in the log.
+  Suggest `card-branch` or `standard` for a lighter repository, and `xhigh` only
+  on request. A card above 6000 px (`high`) or 4000 px (`xhigh`) of height gets
+  a lower resolution, with a warning in the log.
 - `card-style` is `modern` by default, with an embedded font and the color of
   the Trailhead rank. On the full card, the header has the figures in columns
   and the Agentblazer and sfdx-hardis medals, "Latest achievements" is a grid
@@ -330,9 +336,11 @@ markers. Commit the markers first, then create it from the current branch:
 
 **GitHub shows a README from the default branch only**, profile README included.
 With `branch: 'stats'`, the default branch is never updated. For a profile
-README, either leave `branch` out and accept one commit per change on the
-default branch, or put this block, without markers, in the README of the default
-branch. It shows the card images of the `stats` branch:
+README, prefer [`card-branch`](#card-images-on-their-own-branch): the default
+branch then only gets a commit when the links change. Or leave `branch` out and
+accept one commit per change on the default branch, or put this block, without
+markers, in the README of the default branch. It shows the card images of the
+`stats` branch:
 
 ```html
 <a href="https://www.salesforce.com/trailblazer/your_trailhead_username">
@@ -371,6 +379,38 @@ jobs:
           display-type: 'card'
           branch: 'stats'
 ```
+
+### Card images on their own branch
+
+For a repository that must not grow, such as a profile README with a card. The
+images go to `trailhead-stats`, which always holds a single commit. The action
+creates it: do not create it yourself. The markers stay in the README of the
+default branch.
+
+```yaml
+name: Update Trailhead Stats
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  update-stats:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: nabondance/trailhead-stats@v3
+        with:
+          trailhead-username: 'your_trailhead_username'
+          display-type: 'card'
+          card-branch: 'trailhead-stats'
+```
+
+If the repository already has card images from earlier runs, suggest deleting
+them after the first run. Their old versions stay in the history.
 
 ### Output only, used by a later step
 
@@ -425,28 +465,29 @@ jobs:
 
 ## Decision rules
 
-| If the user wants                          | Set                                                                                        |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| A visual card                              | `display-type: card`                                                                       |
-| A card without a link to the profile       | `card-link: none`                                                                          |
-| Another file                               | `display-file`, with the markers in it                                                     |
-| An HTML page                               | `display-file` and `file-format: html`                                                     |
-| Fewer commits on the default branch        | `branch`, and see [Stats on another branch](#stats-on-another-branch) for a profile README |
-| To push to a protected branch              | `token: ${{ secrets.NAME }}`, a PAT allowed to push there                                  |
-| Only the data                              | `display-type: output`                                                                     |
-| To commit themselves or upload an artifact | `commit: false`                                                                            |
-| Their commit convention                    | `commit-message`                                                                           |
-| The card as it was before v3.4             | `card-style: classic`, `card-resolution: standard`, and with `md`, `card-link: none`       |
-| Lighter card images                        | `card-resolution: standard`                                                                |
-| A sharp card that stays light              | `card-format: svg`                                                                         |
-| To choose the look by eye                  | the [configurator](https://nabondance.github.io/Trailhead-Stats/)                          |
-| A small card                               | `card-layout: compact`                                                                     |
-| A shorter full card                        | `show-*-limit`, or `show-*` and `show-*-latest` set to `hidden`                            |
-| Their badges as icons on the card          | `show-badge: icon`, with `show-badge-limit` if they have many                              |
-| Counters in the header                     | `show-counter` and `show-counter-list`                                                     |
-| Their certifications to renew              | `show-certification-maintenance: visible`                                                  |
-| Numbers and dates in their language        | `locale`                                                                                   |
-| More or fewer skills                       | `show-skill-number`                                                                        |
+| If the user wants                          | Set                                                                                                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| A visual card                              | `display-type: card`                                                                                    |
+| A card without a link to the profile       | `card-link: none`                                                                                       |
+| Another file                               | `display-file`, with the markers in it                                                                  |
+| An HTML page                               | `display-file` and `file-format: html`                                                                  |
+| Fewer commits on the default branch        | `branch`, and see [Stats on another branch](#stats-on-another-branch) for a profile README              |
+| No old card images in the history          | `card-branch: trailhead-stats`, see [Card images on their own branch](#card-images-on-their-own-branch) |
+| To push to a protected branch              | `token: ${{ secrets.NAME }}`, a PAT allowed to push there                                               |
+| Only the data                              | `display-type: output`                                                                                  |
+| To commit themselves or upload an artifact | `commit: false`                                                                                         |
+| Their commit convention                    | `commit-message`                                                                                        |
+| The card as it was before v3.4             | `card-style: classic`, `card-resolution: standard`, and with `md`, `card-link: none`                    |
+| Lighter card images                        | `card-resolution: standard`                                                                             |
+| A sharp card that stays light              | `card-format: svg`                                                                                      |
+| To choose the look by eye                  | the [configurator](https://nabondance.github.io/Trailhead-Stats/)                                       |
+| A small card                               | `card-layout: compact`                                                                                  |
+| A shorter full card                        | `show-*-limit`, or `show-*` and `show-*-latest` set to `hidden`                                         |
+| Their badges as icons on the card          | `show-badge: icon`, with `show-badge-limit` if they have many                                           |
+| Counters in the header                     | `show-counter` and `show-counter-list`                                                                  |
+| Their certifications to renew              | `show-certification-maintenance: visible`                                                               |
+| Numbers and dates in their language        | `locale`                                                                                                |
+| More or fewer skills                       | `show-skill-number`                                                                                     |
 
 ## Do not use
 
@@ -458,25 +499,27 @@ jobs:
 
 ## Error messages
 
-| Message in the log                                                                                              | Fix                                               |
-| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `Input required and not supplied: trailhead-username`                                                           | Set `trailhead-username`.                         |
-| `Error updating README.md: Start or end tag not found in README.md`                                             | Add both markers to the display file.             |
-| `Error updating README.md: ENOENT: ...`                                                                         | Add `actions/checkout`, or fix `display-file`.    |
-| `Could not fetch Trailhead ... : the profile is private, make it public on Trailhead`                           | Make the Trailhead profile public.                |
-| `Could not fetch Trailhead ... : profile not found (...)`                                                       | Check `trailhead-username`.                       |
-| `Error pushing changes: git push failed: ...` with `403`                                                        | Add `permissions: contents: write` to the job.    |
-| `Error pushing changes: git push failed: ...` on a protected branch                                             | Set `token`, or set `branch`.                     |
-| `Error pushing changes: cannot commit from a detached HEAD (pull request or tag checkout). ...`                 | Run on `schedule`, `push` or `workflow_dispatch`. |
-| `Error switching to branch stats: branch stats does not exist on origin. Create it first: ...`                  | Create and push the branch.                       |
-| `... the branch input cannot be used in a pull_request workflow. ...`                                           | Change the trigger, or remove `branch`.           |
-| `... the workspace has uncommitted changes to tracked files. ...`                                               | Commit or discard them before this step.          |
-| ``The no-commit input was removed in v3. Use `commit: false` instead.``                                         | Replace the input.                                |
-| `The output-only input was removed in v3. ...`                                                                  | Replace the input.                                |
-| `Error during inputs validation: Invalid display-type 'image'. Allowed types are: text, card, output`           | Use an allowed value.                             |
-| `Error during inputs validation: show-badge must be one of [hidden, icon, table, detail, number], got: visible` | Use an allowed value.                             |
-| `display-file must stay inside the repository, got: ...`                                                        | Use a path in the repository.                     |
-| `Error generating the card: No Chrome or Chromium found to render the card. ...`                                | Install Chrome and set `CHROME_PATH`.             |
+| Message in the log                                                                                              | Fix                                                                                 |
+| --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `Input required and not supplied: trailhead-username`                                                           | Set `trailhead-username`.                                                           |
+| `Error updating README.md: Start or end tag not found in README.md`                                             | Add both markers to the display file.                                               |
+| `Error updating README.md: ENOENT: ...`                                                                         | Add `actions/checkout`, or fix `display-file`.                                      |
+| `Could not fetch Trailhead ... : the profile is private, make it public on Trailhead`                           | Make the Trailhead profile public.                                                  |
+| `Could not fetch Trailhead ... : profile not found (...)`                                                       | Check `trailhead-username`.                                                         |
+| `Error pushing changes: git push failed: ...` with `403`                                                        | Add `permissions: contents: write` to the job.                                      |
+| `Error pushing changes: git push failed: ...` on a protected branch                                             | Set `token`, or set `branch`.                                                       |
+| `Error pushing changes: cannot commit from a detached HEAD (pull request or tag checkout). ...`                 | Run on `schedule`, `push` or `workflow_dispatch`.                                   |
+| `Error switching to branch stats: branch stats does not exist on origin. Create it first: ...`                  | Create and push the branch.                                                         |
+| `Error publishing the cards on branch cards: the branch already exists and ...`                                 | Use another name in `card-branch`, or delete the branch if nothing in it is needed. |
+| `Error publishing the cards on branch main: it is the default branch, ...`                                      | Use a name for the cards only in `card-branch`.                                     |
+| `... the branch input cannot be used in a pull_request workflow. ...` (or `card-branch`)                        | Change the trigger, or remove the input.                                            |
+| `... the workspace has uncommitted changes to tracked files. ...`                                               | Commit or discard them before this step.                                            |
+| ``The no-commit input was removed in v3. Use `commit: false` instead.``                                         | Replace the input.                                                                  |
+| `The output-only input was removed in v3. ...`                                                                  | Replace the input.                                                                  |
+| `Error during inputs validation: Invalid display-type 'image'. Allowed types are: text, card, output`           | Use an allowed value.                                                               |
+| `Error during inputs validation: show-badge must be one of [hidden, icon, table, detail, number], got: visible` | Use an allowed value.                                                               |
+| `display-file must stay inside the repository, got: ...`                                                        | Use a path in the repository.                                                       |
+| `Error generating the card: No Chrome or Chromium found to render the card. ...`                                | Install Chrome and set `CHROME_PATH`.                                               |
 
 ## Check that it worked
 
@@ -486,6 +529,7 @@ jobs:
 1. The run is green.
 1. A commit by `Trailhead-Stats` appears on the target branch.
 1. The display file shows the stats between the markers. For a card,
-   `TScard-light.png` and `TScard-dark.png` (or `.svg`) are in `card-path`.
+   `TScard-light.png` and `TScard-dark.png` (or `.svg`) are in `card-path`, on
+   `card-branch` if it is set.
 
 With `display-type: output`, there is no commit: check the later step's log.
