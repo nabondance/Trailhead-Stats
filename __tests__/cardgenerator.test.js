@@ -586,7 +586,7 @@ describe('cardGenerator Tests', () => {
             this.naturalWidth = loads(value, requests[value]) ? 64 : 0
           }
         }))
-        const page = { waitForNetworkIdle: vi.fn() }
+        const page = { waitForNetworkIdle: vi.fn(), evaluate: vi.fn() }
         const card = {
           $$eval: vi.fn(async (_, run, ...args) => run(icons, ...args))
         }
@@ -650,6 +650,8 @@ describe('cardGenerator Tests', () => {
         page.waitForNetworkIdle.mockRejectedValue(timeoutError('30000 ms'))
         await reloadBrokenIcons(page, card)
         expect(core.warning).toHaveBeenCalledTimes(1)
+        // The requests still open are stopped, after each try.
+        expect(page.evaluate).toHaveBeenCalledTimes(2)
 
         page.waitForNetworkIdle.mockRejectedValue(new Error('Target closed'))
         await expect(reloadBrokenIcons(page, card)).rejects.toThrow(

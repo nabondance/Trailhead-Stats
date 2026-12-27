@@ -98,6 +98,8 @@ function requestAgain(icons, addresses) {
   }
 }
 
+const stopLoading = () => window.stop()
+
 /* v8 ignore stop */
 
 // A server can fail for one icon out of hundreds, and the page then shows a
@@ -116,6 +118,8 @@ async function reloadBrokenIcons(page, card) {
       await page.waitForNetworkIdle({ idleTime: 500, timeout: 30000 })
     } catch (error) {
       if (error?.name !== 'TimeoutError') throw error
+      // A request left open would block the next wait for the network.
+      await page.evaluate(stopLoading)
     }
   }
   const missing = new Set(await card.$$eval('img', brokenIcons)).size
