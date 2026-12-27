@@ -8,7 +8,8 @@ import {
   addArt,
   applyResolution,
   fitTallCard,
-  isAllowedRequest
+  isAllowedRequest,
+  reloadBrokenIcons
 } from '../../../src/cardGenerator.js'
 import { cardSvg, collectImages, svgHtml } from '../../../src/cardSvg.js'
 import { findBrowser, resolveBrowserPath } from '../../../src/browserPath.js'
@@ -139,6 +140,7 @@ async function renderCardPng(
     await page.setViewport(VIEWPORT)
     const card = await page.$('.card')
     if (!card) throw new Error('.card not found in the card HTML')
+    await reloadBrokenIcons(page, card)
     if (!isSvg) {
       await fitTallCard(page, card)
       await applyResolution(page, card, cardResolution)

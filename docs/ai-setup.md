@@ -521,6 +521,10 @@ jobs:
 | `display-file must stay inside the repository, got: ...`                                                        | Use a path in the repository.                                                       |
 | `Error generating the card: No Chrome or Chromium found to render the card. ...`                                | Install Chrome and set `CHROME_PATH`.                                               |
 
+`Card icons that did not load: ...` is only a warning: the action already asked
+for these icons again. Run the workflow once more. If it stays, the images are
+gone from Trailhead, and nothing in the workflow can fix it.
+
 ## Check that it worked
 
 1. Push the workflow to the default branch.
