@@ -1006,7 +1006,7 @@ describe('Input Validation Tests', () => {
   })
 
   describe('validateCardBranch', () => {
-    it.each(['', 'trailhead-cards', 'cards/trailhead'])('accepts %j', name => {
+    it.each(['', 'trailhead-stats', 'cards/trailhead'])('accepts %j', name => {
       inputs.cardBranch = name
       expect(() => inputs.validateInputs()).not.toThrow()
     })

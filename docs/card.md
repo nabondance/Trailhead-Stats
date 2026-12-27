@@ -389,7 +389,7 @@ that always holds a single commit, replaced at each update.
 with:
   trailhead-username: 'your_trailhead_username'
   display-type: 'card'
-  card-branch: 'trailhead-cards'
+  card-branch: 'trailhead-stats'
 ```
 
 - The action creates the branch if needed. Your file stays on its own branch,

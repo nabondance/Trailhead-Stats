@@ -226,7 +226,7 @@ const WORDING = [
   {
     match: /^card-branch$/,
     label: 'Branch for the images',
-    help: 'Keeps the old images out of your history. Use a new name: the branch is created for you.',
+    help: 'Keeps the old images out of your history. Use a new name, like trailhead-stats: the branch is created for you.',
     empty: 'With the file'
   }
 ]

@@ -383,7 +383,7 @@ jobs:
 ### Card images on their own branch
 
 For a repository that must not grow, such as a profile README with a card. The
-images go to `trailhead-cards`, which always holds a single commit. The action
+images go to `trailhead-stats`, which always holds a single commit. The action
 creates it: do not create it yourself. The markers stay in the README of the
 default branch.
 
@@ -406,7 +406,7 @@ jobs:
         with:
           trailhead-username: 'your_trailhead_username'
           display-type: 'card'
-          card-branch: 'trailhead-cards'
+          card-branch: 'trailhead-stats'
 ```
 
 If the repository already has card images from earlier runs, suggest deleting
@@ -472,7 +472,7 @@ jobs:
 | Another file                               | `display-file`, with the markers in it                                                                  |
 | An HTML page                               | `display-file` and `file-format: html`                                                                  |
 | Fewer commits on the default branch        | `branch`, and see [Stats on another branch](#stats-on-another-branch) for a profile README              |
-| No old card images in the history          | `card-branch: trailhead-cards`, see [Card images on their own branch](#card-images-on-their-own-branch) |
+| No old card images in the history          | `card-branch: trailhead-stats`, see [Card images on their own branch](#card-images-on-their-own-branch) |
 | To push to a protected branch              | `token: ${{ secrets.NAME }}`, a PAT allowed to push there                                               |
 | Only the data                              | `display-type: output`                                                                                  |
 | To commit themselves or upload an artifact | `commit: false`                                                                                         |
