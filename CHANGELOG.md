@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.6.0](https://github.com/nabondance/Trailhead-Stats/compare/v3.5.0...v3.6.0) (2026-12-27)
+
+
+### Features
+
+* **core:** publish the cards on a single-commit branch ([#345](https://github.com/nabondance/Trailhead-Stats/issues/345)) ([f348abf](https://github.com/nabondance/Trailhead-Stats/commit/f348abf68750c13bb1fc4a7dbf8a3eadb1a4fa38))
+
+
+### Bug Fixes
+
+* **core:** load again the icons that failed before drawing the card ([#346](https://github.com/nabondance/Trailhead-Stats/issues/346)) ([7be71da](https://github.com/nabondance/Trailhead-Stats/commit/7be71dac46c02eff87acfadbec2d4f86ebf186f8))
+
 ## [3.5.0](https://github.com/nabondance/Trailhead-Stats/compare/v3.4.0...v3.5.0) (2026-12-25)
 
 
