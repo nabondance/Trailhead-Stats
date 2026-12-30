@@ -137,7 +137,8 @@ async function run() {
           inputs.displayFile,
           cardBranch === '' ? cards : [],
           inputs.token,
-          inputs.commitMessage
+          inputs.commitMessage,
+          () => updateStatsOnFile(inputs.displayFile, dataContent)
         )
       }
     }

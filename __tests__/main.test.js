@@ -131,9 +131,15 @@ describe('run', () => {
       'README.md',
       [],
       'gh-token',
-      'Update Trailhead Stats in {file}'
+      'Update Trailhead Stats in {file}',
+      expect.any(Function)
     )
     expect(core.setOutput).toHaveBeenCalledWith('stats', expect.any(Object))
+
+    // What the push calls to start over writes the same block again.
+    updateFile.pushUpdatedFile.mock.calls[0][4]()
+    const [first, again] = updateFile.updateStatsOnFile.mock.calls
+    expect(again).toEqual(first)
   })
 
   it('shows the MVP status by default', async () => {
@@ -211,7 +217,8 @@ describe('run', () => {
       'README.md',
       [],
       'gh-token',
-      'chore: stats for {file}'
+      'chore: stats for {file}',
+      expect.any(Function)
     )
   })
 
@@ -255,7 +262,8 @@ describe('run', () => {
       'README.md',
       [`images/TScard-light.${format}`, `images/TScard-dark.${format}`],
       'gh-token',
-      'Update Trailhead Stats in {file}'
+      'Update Trailhead Stats in {file}',
+      expect.any(Function)
     )
   })
 
