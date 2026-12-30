@@ -1263,3 +1263,101 @@ describe('commit and removed inputs', () => {
     expect(core.warning).not.toHaveBeenCalled()
   })
 })
+
+describe('values that do nothing', () => {
+  const run = values => {
+    vi.mocked(core.getInput).mockImplementation(name => {
+      return values[name] ?? readActionInputs().get(name).default
+    })
+    vi.mocked(core.getBooleanInput).mockReturnValue(true)
+    return new ActionInputs()
+  }
+  const card = values =>
+    run({ 'trailhead-username': 'jane', 'display-type': 'card', ...values })
+
+  beforeEach(() => vi.clearAllMocks())
+  afterAll(() => vi.mocked(core.getInput).mockReset())
+
+  it('says nothing with the defaults', () => {
+    card({})
+    expect(core.warning).not.toHaveBeenCalled()
+  })
+
+  it('keeps the username of a profile address', () => {
+    const inputs = card({ 'trailhead-username': 'trailblazer.me/id/jane' })
+    expect(inputs.trailheadUsername).toBe('jane')
+  })
+
+  it.each([
+    ['0', 0],
+    ['-1', -1],
+    ['1e3', 1],
+    ['5abc', 5],
+    ['1.9', 1]
+  ])('reads show-skill-number %s as %i and says so', (value, number) => {
+    expect(card({ 'show-skill-number': value }).showSkillNumber).toBe(number)
+    expect(core.warning).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining(
+        `show-skill-number '${value}' is read as ${number}.`
+      )
+    )
+  })
+
+  it.each([
+    { 'display-type': 'text' },
+    { 'display-type': 'output' },
+    { 'show-skill': 'hidden' },
+    { 'card-layout': 'compact' }
+  ])('does not warn about the skill number with %j', values => {
+    card({ 'show-skill-number': '0', ...values })
+    expect(core.warning).not.toHaveBeenCalled()
+  })
+
+  const HIGH = { 'show-skill-custom-color-high': '#c23934' }
+  const MEDIUM = { 'show-skill-custom-color-medium': '#c23934' }
+  const LOW = { 'show-skill-custom-color-low': '#c23934' }
+
+  it.each([HIGH, { ...MEDIUM, ...LOW }])(
+    'warns about the colors %j',
+    values => {
+      card(values)
+      expect(core.warning).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining('set all three show-skill-custom-color-*')
+      )
+    }
+  )
+
+  it('warns about the colors on the compact card', () => {
+    card({ ...HIGH, 'card-layout': 'compact' })
+    expect(core.warning).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    { ...HIGH, ...MEDIUM, ...LOW },
+    { ...HIGH, 'display-type': 'text' },
+    { ...HIGH, 'display-type': 'output' },
+    { ...HIGH, 'show-skill': 'hidden' }
+  ])('does not warn about the colors with %j', values => {
+    card(values)
+    expect(core.warning).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['index.html', 'card'],
+    ['docs/PROFILE.HTM', 'text']
+  ])('warns about Markdown in %s with %s', (file, type) => {
+    card({ 'display-file': file, 'display-type': type })
+    expect(core.warning).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining(`set file-format: html for ${file}.`)
+    )
+  })
+
+  it.each([
+    { 'display-file': 'index.html', 'file-format': 'html' },
+    { 'display-file': 'index.html', 'display-type': 'output' },
+    { 'display-file': 'html.md' }
+  ])('does not warn about the file format with %j', values => {
+    card(values)
+    expect(core.warning).not.toHaveBeenCalled()
+  })
+})

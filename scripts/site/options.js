@@ -30,6 +30,26 @@ function tryInputs(values, load) {
   }
 }
 
+// Whether the card reads this value without a word.
+function isSilent(values, load) {
+  const write = process.stdout.write
+  let warned = false
+  process.stdout.write = (chunk, ...args) => {
+    if (!String(chunk).startsWith('::warning::')) {
+      return write.call(process.stdout, chunk, ...args)
+    }
+    warned = true
+    return true
+  }
+  try {
+    return (
+      tryInputs({ 'display-type': 'card', ...values }, load) !== null && !warned
+    )
+  } finally {
+    process.stdout.write = write
+  }
+}
+
 function kindOf(accepted, choices) {
   if (choices) return 'choice'
   const [value, normalized] = accepted[0]
@@ -81,7 +101,8 @@ function readOptions({ actionInputs = readActionInputs(), load } = {}) {
       }
       if (choices) option.choices = choices
       if (kind === 'integer') {
-        option.min = tryInputs({ [name]: '0' }, loadValues) ? 0 : 1
+        // A value that only gives a warning is not offered.
+        option.min = isSilent({ [name]: '0' }, loadValues) ? 0 : 1
       }
       return option
     })

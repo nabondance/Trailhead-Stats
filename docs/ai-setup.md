@@ -147,6 +147,7 @@ input to get its default. [Card options](card.md) has pictures of the values.
 
 `file-format` (set it to match the display file, it is not detected):
 
+- An `.html` file needs `html`: `md` writes Markdown, which it does not read.
 - `text` with `md`: Markdown lines. With `html`: a `<ul>` list.
 - `card` with `md`: two images, shown by GitHub theme. With `html`: a
   `<picture>` element. Both link to the Trailhead profile, except with
@@ -241,7 +242,8 @@ Card elements:
 - `show-skill-theme: rank` derives the colors from the Trailhead rank of the
   profile, so they change when the rank does.
 - Custom colors apply only when all three are set, and then replace
-  `show-skill-theme` on both cards. With one or two, the theme is used.
+  `show-skill-theme` on both cards. With one or two, the theme is used. Quote
+  each color: an unquoted `#` starts a YAML comment.
 - `dark-style` changes the dark card only. Both cards are always generated.
 - `card-background: transparent` applies to both cards. `dark-style` then only
   changes the "+X" tiles, and the blocks of the `detail` display with

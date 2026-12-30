@@ -21,6 +21,36 @@ function validateSecretStringField(field, fieldName) {
   }
 }
 
+// The addresses of a public profile. The name is the next part.
+const PROFILE_ADDRESS =
+  /^(?:https?:\/\/)?(?:www\.)?(?:salesforce\.com\/trailblazer|trailblazer\.me\/id|trailhead\.salesforce\.com(?:\/[a-z]{2,3}(?:[-_][a-z\d]{2,4})?)?\/me)\/([^/?#]+)/i
+
+// Returns the username, taken out of the address of a profile when one is given.
+// Only refuses what cannot be one: the exact rule of Trailhead is unknown.
+function validateUsernameField(field, fieldName) {
+  let value = field.trim()
+  const address = value.match(PROFILE_ADDRESS)
+  if (address) {
+    value = address[1]
+    try {
+      value = decodeURIComponent(value)
+    } catch {
+      // A lone `%`: kept as it is.
+    }
+  }
+  value = value.replace(/^@/, '')
+  if (
+    value === '' ||
+    value === 'your_trailhead_username' ||
+    /[/:@\s\p{Cc}]/u.test(value)
+  ) {
+    throw new Error(
+      `${fieldName} must be the last part of https://www.salesforce.com/trailblazer/<username>, got: ${JSON.stringify(field)}`
+    )
+  }
+  return value
+}
+
 function validateIntegerField(field, fieldName) {
   if (!Number.isInteger(field)) {
     throw new Error(
@@ -162,6 +192,7 @@ export {
   validateOptionalPositiveIntegerField,
   validateOptionalLocaleField,
   validateStringInListField,
+  validateUsernameField,
   validateCounterListField,
   validateHexadecimalField,
   validateBranchNameField
