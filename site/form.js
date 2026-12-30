@@ -115,7 +115,6 @@ function createForm({ change, drawChoice, startColor, allValues }) {
     )
     let shown = option.default
     input.addEventListener('change', () => {
-      if (!input.checked) shown = allValues()[option.name]
       const value = input.checked ? shown : 'hidden'
       show(value)
       change(option.name, value)
@@ -126,6 +125,7 @@ function createForm({ change, drawChoice, startColor, allValues }) {
       box.hidden = !isBox
       for (const element of choices) element.hidden = isBox
       input.checked = values[option.name] !== 'hidden'
+      if (input.checked) shown = values[option.name]
     }
     return [box, ...choices]
   }

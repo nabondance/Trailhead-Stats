@@ -269,7 +269,7 @@ async function createRepository(page, origin) {
 }
 
 // The compact card has no display to choose, only a box, which must not lose the
-// one of the full card.
+// one of the full card. Opening a part of the form closes the others.
 async function useCompact(page, origin) {
   await page.goto(`${origin}?card-layout=compact&show-certification=table`)
   await started(page)
@@ -302,6 +302,22 @@ async function useCompact(page, origin) {
     input => input.checked
   )
   if (!isKept) throw new Error('The full card lost the chosen display')
+  // The box does not bring back what a reset has undone.
+  await click(page, '#reset')
+  await click(page, '#group-certifications summary')
+  await click(
+    page,
+    'label:has(> input[name="show-certification"][value="hidden"])'
+  )
+  await click(page, '#group-card summary')
+  await click(page, 'label:has(> input[name="card-layout"][value="compact"])')
+  await click(page, '#group-certifications summary')
+  await click(page, box)
+  await waitFor(
+    page,
+    'The box gave back a display from before the reset',
+    () => !document.getElementById('yaml').textContent.includes('certification')
+  )
 }
 
 async function check(dir) {
