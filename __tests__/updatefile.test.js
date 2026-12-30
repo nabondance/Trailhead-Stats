@@ -2022,11 +2022,10 @@ describe('what the run says', () => {
     expect(lines()).toEqual([])
   })
 
-  // Only a disk that ignores case opens a file under another name.
-  const ignoresCase = fs.existsSync(
-    path.join(import.meta.dirname, 'UPDATEFILE.TEST.JS')
-  )
-  it.runIf(ignoresCase)('warns about a name with another case', () => {
+  it('warns about a name with another case', () => {
+    // As on a disk that ignores case, whatever the one of the test.
+    run(ws, 'config', 'core.ignorecase', 'true')
+    write('readme.md', TAGGED)
     updateStatsOnFile('readme.md', 'new stats')
 
     pushUpdatedFile('readme.md')
