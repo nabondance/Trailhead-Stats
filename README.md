@@ -27,6 +27,9 @@ your options, see the card change in light and dark, then add the workflow to
 your GitHub. No YAML to write. It also gives a prompt with your choices, if you
 want your AI assistant to do the setup.
 
+Your Trailhead profile must be public. Your Trailhead username is the last part
+of its address: `https://www.salesforce.com/trailblazer/<username>`.
+
 <!-- markdownlint-disable MD034 -->
 
 https://github.com/user-attachments/assets/c38ba9ac-c015-4c2d-8c25-153a21c4f89b
@@ -82,7 +85,7 @@ copy workflows and common errors.
          contents: write
        steps:
          - name: Checkout
-           uses: actions/checkout@v4
+           uses: actions/checkout@v7
          - uses: nabondance/trailhead-stats@v3
            with:
              trailhead-username: 'your_trailhead_username'
@@ -355,7 +358,9 @@ updated at release time, so it may not match the code or this README.
 1. Draws the text or the two cards, light and dark. The cards are rendered by
    the [Chrome of the runner](docs/card.md#card-browser).
 1. Updates the file between the two tags.
-1. Commits and pushes, only if something changed.
+1. Commits and pushes, only if something changed. If the branch moved during the
+   run, the commit is made again on its new tip, and the local branch stays
+   there for the next steps.
 
 If Trailhead returns an error or incomplete data, the step fails and your file
 stays as it was.
@@ -368,6 +373,9 @@ The error message is in the log of the run, in the **Actions** tab. The
 [list of error messages](docs/ai-setup.md#error-messages) gives the fix of each
 one. The most common problems:
 
+- **The card stopped updating:** GitHub turns off the daily run of a public
+  repository after 60 days without activity. Open **Actions**, select **Update
+  Trailhead Stats**, then **Enable workflow**.
 - **The stats do not update:** check that `<!--TH_Stats:start-->` and
   `<!--TH_Stats:end-->` are in your `display-file`, on the branch that gets the
   commit.

@@ -484,6 +484,11 @@ function start({ version, options, baseInputs, profiles, text }) {
         other.focus()
       })
     }
+    // For a workflow that exists already.
+    $('show-step').addEventListener('click', () => {
+      select($('tab-step'))
+      $('tab-step').focus()
+    })
     const markers = $('markers').querySelector('pre code')
     markers.textContent = MARKERS
     $('copy-yaml').addEventListener('click', () => copy(tabText(), $('yaml')))

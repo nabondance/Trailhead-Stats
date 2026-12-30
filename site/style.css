@@ -836,6 +836,14 @@ summary:hover > :first-child {
   margin-bottom: 0.375rem;
 }
 
+.publish li .existing {
+  margin-bottom: 0.75rem;
+}
+
+.publish li .help + .help {
+  margin-top: 0.5rem;
+}
+
 .publish li .message {
   margin: 0.5rem 0 0.75rem;
 }
