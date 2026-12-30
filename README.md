@@ -159,7 +159,7 @@ to the `text` display.
 | `show-skill`                     | The skill bars: `hidden` or `visible`.                                                                                                            | `visible` |
 | `show-skill-number`              | The max number of skills.                                                                                                                         | `5`       |
 | `show-skill-theme`               | The colors of the bars: `default`, `olympic`, `halloween`, `winter`, `spring`, `summer` or `rank`. See [Skill colors](docs/card.md#skill-colors). | `default` |
-| `show-skill-custom-color-high`   | Hexadecimal color of the highest skills. Set all three colors.                                                                                    |           |
+| `show-skill-custom-color-high`   | Hexadecimal color of the highest skills. Set all three colors, in quotes.                                                                         |           |
 | `show-skill-custom-color-medium` | Hexadecimal color of the medium skills.                                                                                                           |           |
 | `show-skill-custom-color-low`    | Hexadecimal color of the lowest skills.                                                                                                           |           |
 | `show-certification`             | The certifications: `hidden`, `icon`, `table`, `detail` or `number`.                                                                              | `detail`  |

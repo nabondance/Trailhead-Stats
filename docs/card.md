@@ -314,7 +314,17 @@ readable on every one of them.
 
 To use your own colors, set `show-skill-custom-color-high`,
 `show-skill-custom-color-medium` and `show-skill-custom-color-low`. They replace
-the theme only when all three are set.
+the theme only when all three are set. Quote each color: in YAML an unquoted `#`
+starts a comment, which leaves the input empty.
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  display-type: 'card'
+  show-skill-custom-color-high: '#032d60'
+  show-skill-custom-color-medium: '#0b5cab'
+  show-skill-custom-color-low: '#0176d3'
+```
 
 ## Card resolution
 

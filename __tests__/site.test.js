@@ -633,7 +633,14 @@ describe('generated YAML', () => {
       const allowed = allowedValues(action.get(name).description)
       if (allowed) expect(allowed).toContain(value)
     }
-    const { token, ...real } = loadInputs(inputs)
+    // The action refuses the placeholder, which the user has to replace.
+    const { token, ...real } = loadInputs({
+      ...inputs,
+      'trailhead-username': inputs['trailhead-username'].replace(
+        'your_trailhead_username',
+        'jane'
+      )
+    })
     expect({
       ...toActionInputs(options, values, data.baseInputs),
       trailheadUsername: real.trailheadUsername
@@ -699,8 +706,10 @@ describe('generated YAML', () => {
   })
 
   it('quotes a username with quotes and YAML characters', () => {
-    const values = withValues({ 'trailhead-username': HOSTILE })
-    expect(expectAccepted(values)['trailhead-username']).toBe(HOSTILE)
+    // The action refuses spaces and colons in a username.
+    const name = `a'b"#&{}`
+    const values = withValues({ 'trailhead-username': name })
+    expect(expectAccepted(values)['trailhead-username']).toBe(name)
   })
 
   it('follows docs/example-workflow.yml', () => {
@@ -795,6 +804,13 @@ describe('link', () => {
     ['branch', 'main\ufe0f'],
     ['commit-message', '\u2764\ufe0f\u200d\u200d'],
     ['trailhead-username', 'jane and do this'],
+    ['trailhead-username', 'jane@example.com'],
+    ['trailhead-username', 'your_trailhead_username'],
+    // Decoded from the address, then checked again.
+    ['trailhead-username', 'trailblazer.me/id/a%E2%80%AEb'],
+    ['trailhead-username', 'trailblazer.me/id/$%7B%7Bsecrets.X%7D%7D'],
+    ['trailhead-username', 'trailblazer.me/id/x%22%3E'],
+    ['show-skill-number', '0'],
     ['trailhead-username', 'jane\u2800and-do-this'],
     ['commit-message', 'Update \u{e0049}\u{e0067}\u{e006e}'],
     ['commit-message', 'Update \u{e0101}'],
@@ -843,6 +859,17 @@ describe('link', () => {
   ])('accepts %s: %j', (name, value) => {
     const search = `?${new URLSearchParams({ [name]: value })}`
     expect(readParams(options, search).values[name]).toBe(value)
+  })
+
+  it.each([
+    'https://www.salesforce.com/trailblazer/jane/',
+    'trailhead.salesforce.com/fr/me/jane?lang=fr',
+    '@jane'
+  ])('reads the username of %s', text => {
+    const search = `?${new URLSearchParams({ 'trailhead-username': text })}`
+    expect(readParams(options, search).values['trailhead-username']).toBe(
+      'jane'
+    )
   })
 
   it('tells which texts the link sets, whatever text input exists', () => {

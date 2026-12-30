@@ -10,7 +10,8 @@ import {
   validateCounterListField,
   validateHexadecimalField,
   validateBranchNameField,
-  validateSingleLineField
+  validateSingleLineField,
+  validateUsernameField
 } from './validators.js'
 import { GENERATIVE_BACKGROUNDS } from './card/backgrounds/index.js'
 
@@ -60,6 +61,41 @@ function checkRemovedInputs() {
       throw new Error(`The ${name} input was removed in v3. ${replacement}`)
     }
     core.warning(`The ${name} input was removed in v3 and can be deleted.`)
+  }
+}
+
+// Values that are accepted but do not do what they look like they do. Only said
+// when the input has an effect with the other values.
+function warnAboutIgnoredValues(inputs, skillNumber) {
+  const skills = inputs.displayType === 'card' && inputs.showSkill === 'visible'
+  // The compact card has its own number of skills.
+  if (
+    skills &&
+    inputs.cardLayout === 'full' &&
+    !(/^\d+$/.test(skillNumber) && Number(skillNumber) > 0)
+  ) {
+    core.warning(
+      `show-skill-number '${skillNumber}' is read as ${inputs.showSkillNumber}. Write a positive whole number, such as 5, or set show-skill: hidden to show no skill.`
+    )
+  }
+  const colors = [
+    inputs.showSkillCustomColorHigh,
+    inputs.showSkillCustomColorMedium,
+    inputs.showSkillCustomColorLow
+  ].filter(Boolean).length
+  if (skills && colors > 0 && colors < 3) {
+    core.warning(
+      "The show-skill-theme colors are used: set all three show-skill-custom-color-* inputs. In YAML an unquoted # starts a comment, so quote each color, such as '#c23934'."
+    )
+  }
+  if (
+    inputs.displayType !== 'output' &&
+    inputs.fileFormat === 'md' &&
+    /\.html?$/i.test(inputs.displayFile)
+  ) {
+    core.warning(
+      `file-format md writes Markdown, which an HTML page does not read: set file-format: html for ${inputs.displayFile}.`
+    )
   }
 }
 
@@ -137,6 +173,10 @@ class ActionInputs {
     try {
       validateRequiredField(this.trailheadUsername, 'trailhead-username')
       validateStringField(this.trailheadUsername, 'trailhead-username')
+      this.trailheadUsername = validateUsernameField(
+        this.trailheadUsername,
+        'trailhead-username'
+      )
       validateRequiredField(this.displayFile, 'display-file')
       validateStringField(this.displayFile, 'display-file')
 
@@ -160,6 +200,7 @@ class ActionInputs {
       validateRequiredField(this.cardPath, 'card-path')
       validateStringField(this.cardPath, 'card-path')
 
+      const skillNumber = this.showSkillNumber
       const parsed = parseInt(this.showSkillNumber)
       if (!isNaN(parsed)) {
         this.showSkillNumber = parsed
@@ -353,6 +394,7 @@ class ActionInputs {
         this.showStampLimit,
         'show-stamp-limit'
       )
+      warnAboutIgnoredValues(this, skillNumber)
     } catch (error) {
       throw new Error(`Error during inputs validation: ${error.message}`)
     }

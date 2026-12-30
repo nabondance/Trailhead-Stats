@@ -312,4 +312,53 @@ describe('Validators', () => {
       ).toThrow('Test Field must be at most 3 characters, got 4.')
     })
   })
+
+  describe('validateUsernameField', () => {
+    const read = value =>
+      validators.validateUsernameField(value, 'trailhead-username')
+
+    it.each([
+      'https://www.salesforce.com/trailblazer/jane',
+      'http://salesforce.com/trailblazer/jane/',
+      'www.salesforce.com/trailblazer/jane?lang=fr',
+      'trailblazer.me/id/jane#skills',
+      'HTTPS://WWW.TRAILBLAZER.ME/id/jane',
+      'https://trailhead.salesforce.com/me/jane',
+      'trailhead.salesforce.com/fr/me/jane/',
+      'https://trailhead.salesforce.com/pt-BR/me/jane?x=1',
+      ' jane ',
+      '@jane'
+    ])('reads jane from %j', value => {
+      expect(read(value)).toBe('jane')
+    })
+
+    it.each([
+      ['jane.doe_2-x', 'jane.doe_2-x'],
+      ['rené', 'rené'],
+      ['trailblazer.me/id/ren%C3%A9', 'rené'],
+      ['trailblazer.me/id/100%', '100%']
+    ])('keeps %j', (value, name) => {
+      expect(read(value)).toBe(name)
+    })
+
+    it.each([
+      '',
+      '@',
+      'jane/',
+      'jane:doe',
+      'jane@example.com',
+      'jane doe',
+      'jane\u0007',
+      'jane\u00a0doe',
+      'your_trailhead_username',
+      'https://www.salesforce.com/trailblazer/your_trailhead_username',
+      'trailblazer.me/id/a%2Fb',
+      'https://example.com/trailblazer/jane',
+      'https://www.salesforce.com/trailblazer/'
+    ])('refuses %j and says what to type', value => {
+      expect(() => read(value)).toThrow(
+        'trailhead-username must be the last part of https://www.salesforce.com/trailblazer/<username>'
+      )
+    })
+  })
 })

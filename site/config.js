@@ -5,7 +5,8 @@ import {
   validateBranchNameField,
   validateCounterListField,
   validateOptionalLocaleField,
-  validateSingleLineField
+  validateSingleLineField,
+  validateUsernameField
 } from '../src/validators.js'
 
 const USERNAME = 'trailhead-username'
@@ -209,9 +210,13 @@ function checkNoMarkup(value) {
   }
 }
 
+// People paste the address of their profile: the name is taken out of it, and
+// decoded, so it is checked again.
 function checkUsername(value) {
-  checkNoMarkup(value)
-  if (/\s/.test(value)) throw new Error('A username has no spaces.')
+  const name = validateUsernameField(value, 'The username')
+  checkPlainText(name)
+  checkNoMarkup(name)
+  return name
 }
 
 // The action refuses a path that leaves the repository. With a scheme or an HTML
@@ -253,16 +258,18 @@ const TEXT_CHECKS = {
     validateSingleLineField(value, 'The message', MAX_LENGTH)
 }
 
-function cleanText(option, raw) {
-  let value = raw
-  if (option.name === USERNAME) {
-    // People paste the address of their profile.
-    const url = value.match(
-      /^(?:https?:\/\/)?(?:www\.)?(?:salesforce\.com\/trailblazer|trailblazer\.me\/id)\/([^/?#]+)/i
-    )
-    if (url) value = url[1]
-  }
+function cleanText(option, value) {
   return TEXT_CHECKS[option.name]?.(value) ?? value
+}
+
+function checkPlainText(value) {
+  if (HIDDEN.test(value.replace(EMOJI, ''))) {
+    throw new Error('Use a single line of plain text.')
+  }
+  // GitHub would run it: a shared link could leak a secret into a commit.
+  if (value.includes('${{')) {
+    throw new Error('GitHub expressions are not allowed here.')
+  }
 }
 
 function findChoice(choices, value) {
@@ -289,13 +296,7 @@ function cleanValue(option, raw, values = {}) {
   if (value.length > MAX_LENGTH) {
     throw new Error(`Use at most ${MAX_LENGTH} characters.`)
   }
-  if (HIDDEN.test(value.replace(EMOJI, ''))) {
-    throw new Error('Use a single line of plain text.')
-  }
-  // GitHub would run it: a shared link could leak a secret into a commit.
-  if (value.includes('${{')) {
-    throw new Error('GitHub expressions are not allowed here.')
-  }
+  checkPlainText(value)
   switch (option.kind) {
     // The value of the list, never the text of the link.
     case 'choice':
