@@ -44,8 +44,39 @@ Marketplace box ticked, releases it for good, moves the major tag (`v3`,
 built from the latest release, never from `main`, so a change to `site/` or
 `src/card/` shows there only after the next release. Leave both steps to the
 owner. Never edit `CHANGELOG.md`, the version or a tag by hand. Dependabot
-auto-merges do not start `release.yml`: run it (`gh workflow run release.yml`)
-and let the checks pass before merging the release PR.
+auto-merges start no workflow, so `ci.yml` and `release.yml` also run daily. To
+release at once after one, run `gh workflow run release.yml` and let the checks
+pass before merging the release PR. After merging it, wait for the `Release` run
+to pass before publishing: it fails if `dist/` of the tag does not match its
+source.
+
+### Bad release
+
+For the owner only: agents never move a tag or touch a release. A published
+release is immutable: its tag and files cannot change, so it is replaced by a
+new one. Here `v3.5.0` stands for the last good release.
+
+1. Move `v3` back to it:
+
+   ```bash
+   sha="$(gh api repos/nabondance/Trailhead-Stats/commits/v3.5.0 --jq .sha)"
+   gh api -X PATCH repos/nabondance/Trailhead-Stats/git/refs/tags/v3 \
+     -f sha="$sha" -F force=true
+   ```
+
+2. Mark it as the latest release: `gh release edit v3.5.0 --latest`. Do this
+   before anyone runs `Major tag` by hand: that run follows the latest release,
+   so it would move `v3` forward to the bad one again. It never moves `v3` back,
+   so it cannot replace step 1.
+3. Publish the configurator of that release: `gh workflow run pages.yml`, after
+   step 2 as it also follows the latest release.
+4. Merge a `fix:` or `revert:` PR. GitHub titles a revert `Revert "..."`, which
+   makes no release: rename it. Then merge the release PR and publish the draft,
+   which moves `v3` forward. It releases everything on `main`, so check what
+   else was merged since the bad one.
+
+Users of `@main` run `dist/` of `main`, so they only get the fix when that
+release PR is merged. Users pinned to the bad version have to change it.
 
 ## Code Map
 

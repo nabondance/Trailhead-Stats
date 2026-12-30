@@ -1,8 +1,10 @@
-# Early warning for Trailhead API breakage. The GraphQL API is undocumented,
-# so Salesforce can change it at any time. This runs the read-only smoke check
-# daily against a live profile: it fails on GraphQL errors, null stats, or
-# undefined/null/NaN in the rendered text and card HTML. It never writes, so
-# nothing is committed or pushed. A failed scheduled run emails the repo owner.
+# Early warning for breakage. The Trailhead GraphQL API is undocumented, so
+# Salesforce can change it at any time, and what users run can break with a new
+# runner image or Chrome. Two daily checks against a live profile: the smoke
+# check of the code on main, which fails on GraphQL errors, null stats, or
+# undefined/null/NaN in the rendered text and card HTML, and a card drawn by the
+# released action (@v3). Neither commits nor pushes. A failed scheduled run
+# emails the repo owner.
 ---
 name: Trailhead API canary
 
@@ -46,3 +48,68 @@ jobs:
 
       - name: Smoke check against the live Trailhead API
         run: bash scripts/agent/smoke.sh
+
+  # What users run: the released dist/ with the Chrome of the runner. It only
+  # needs a display file with the two tags, so nothing is checked out.
+  released:
+    name: Released action (@v3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Create the display file
+        run: |
+          printf '%s\n' '<!--TH_Stats:start-->' '<!--TH_Stats:end-->' > README.md
+
+      # A moving tag on purpose: the check is about what @v3 users get today.
+      - name: Draw PNG cards
+        id: png
+        uses: nabondance/Trailhead-Stats@v3 # zizmor: ignore[unpinned-uses]
+        with:
+          trailhead-username: nabondance
+          display-type: card
+          card-format: png
+          commit: false
+
+      - name: Draw SVG cards
+        uses: nabondance/Trailhead-Stats@v3 # zizmor: ignore[unpinned-uses]
+        with:
+          trailhead-username: nabondance
+          display-type: card
+          card-format: svg
+          commit: false
+
+      - name: Check the cards and the output
+        # Two fields only: the whole output can exceed the 128 KB that Linux
+        # allows for one environment variable.
+        env:
+          RANK: ${{ fromJSON(steps.png.outputs.stats).rank }}
+          POINTS: ${{ fromJSON(steps.png.outputs.stats).points }}
+        run: |
+          failed=0
+          for name in RANK POINTS; do
+            echo "$name: ${!name}"
+            if [ -z "${!name}" ]; then
+              echo "::error::The stats output has no $name."
+              failed=1
+            fi
+          done
+          # A real card weighs far more than 10 KB.
+          for card in images/TScard-{light,dark}.{png,svg}; do
+            size=0
+            if [ -f "$card" ]; then
+              size="$(wc -c < "$card")"
+            fi
+            echo "$card: $size bytes"
+            if [ "$size" -lt 10000 ]; then
+              echo "::error::$card is missing or too small."
+              failed=1
+            fi
+          done
+          if ! grep -q 'images/TScard-' README.md; then
+            echo "::error::The display file does not link to the cards."
+            failed=1
+          fi
+          exit "$failed"

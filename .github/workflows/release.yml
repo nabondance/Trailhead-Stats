@@ -1,13 +1,13 @@
 # Releases with release-please. Each push to main updates the release PR, and
 # this workflow commits a fresh build of dist/ on it. Merging that PR creates the
-# version tag and a draft release. The owner publishes the draft by hand, because
-# the Marketplace box can only be ticked there. major-tag.yml then moves the
-# floating major tag (v3).
+# version tag and a draft release, and the dist/ of that tag is built again to
+# check it. The owner publishes the draft by hand, because the Marketplace box
+# can only be ticked there. major-tag.yml then moves the floating major tag (v3).
 #
 # Pushes made with GITHUB_TOKEN start no workflow, so the release PR is written
 # with a GitHub App token and its required checks run. The same rule means a
-# Dependabot auto-merge does not run this workflow: run it by hand to refresh
-# the release PR before merging it.
+# Dependabot auto-merge does not run this workflow: a daily run takes those
+# merges into the release PR. To release at once, run it by hand first.
 ---
 name: Release
 
@@ -15,6 +15,9 @@ on: # yamllint disable-line
   push:
     branches:
       - main
+  # After the daily run of ci.yml.
+  schedule:
+    - cron: '23 4 * * *'
   workflow_dispatch:
 
 permissions: {}
@@ -35,6 +38,10 @@ jobs:
       pr-branch: >-
         ${{ steps.release.outputs.pr &&
         fromJSON(steps.release.outputs.pr).headBranchName || '' }}
+      # Empty unless this run created a release.
+      new-tag: >-
+        ${{ steps.release.outputs.release_created == 'true' &&
+        steps.release.outputs.tag_name || '' }}
 
     steps:
       - name: Create the App token
@@ -52,6 +59,51 @@ jobs:
         uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
           token: ${{ steps.app-token.outputs.token }}
+
+  # A release PR merged while behind main has a stale dist/. Build the tag again,
+  # as build-dist does, before the draft is published. No write access.
+  check-release-dist:
+    name: Check dist/ of the new release
+    needs: release-please
+    if: needs.release-please.outputs.new-tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout the release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.release-please.outputs.new-tag }}
+          persist-credentials: false
+
+      # No dependency cache: the same clean install as the release build.
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      # Staging the fresh build shows changed, stale and missing files alike,
+      # with line endings normalized as .gitattributes says.
+      - name: Fail if dist/ is not the build of the release
+        env:
+          TAG: ${{ needs.release-please.outputs.new-tag }}
+        run: |
+          set -euo pipefail
+          rm -rf dist
+          pnpm install --frozen-lockfile
+          pnpm run package
+          git add --all --force dist
+          if ! git diff --cached --exit-code --name-status HEAD -- dist; then
+            echo "::error::dist/ of $TAG does not match its source. Do not publish the draft release: merge a fix: PR, then release the next version."
+            exit 1
+          fi
+          echo "dist/ of $TAG matches its source."
 
   # The build runs dependency code, so it gets no App token and no write
   # access. It hands dist/ over as an artifact.
