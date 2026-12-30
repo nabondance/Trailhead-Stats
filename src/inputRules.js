@@ -19,6 +19,20 @@ function isIgnored(name, values) {
   )
 }
 
+// The inputs that the text display does not read.
+const CARD_ONLY =
+  /^(card-|dark-style$|certification-|show-(?!(mvp|agentblazer|sfdx-hardis|next-rank)$))/
+
+// Why the text or the output is the same with any value of this input.
+function unusedWithoutCard(name, { 'display-type': type }) {
+  if (type === 'output' && !/^(display-type|trailhead-username)$/.test(name)) {
+    return 'display-type is output'
+  }
+  return type === 'text' && CARD_ONLY.test(name)
+    ? 'display-type is text'
+    : undefined
+}
+
 // The compact card has a fixed content.
 const isCompact = values => values['card-layout'] === 'compact'
 
@@ -78,4 +92,38 @@ function unusedInCard(name, values, lead = leadOf(name)) {
   return unmet && `${unmet[0]} is ${values[unmet[0]]}`
 }
 
-export { isCompact, isIgnored, leadOf, unusedInCard }
+// Why this value gives the same card as the default one, or undefined. Another
+// value of the input still changes the card.
+function sameAsDefault(name, values) {
+  const display = values['show-certification']
+  if (name === 'show-certification') {
+    return isCompact(values) && display !== 'hidden'
+      ? 'card-layout is compact'
+      : undefined
+  }
+  // Without their logos, there is nothing to dim.
+  const hasLogos =
+    display !== 'hidden' && (display !== 'number' || isCompact(values))
+  return /^certification-(expired|retired)$/.test(name) &&
+    values[name] === 'dimmed' &&
+    !hasLogos
+    ? `show-certification is ${display}`
+    : undefined
+}
+
+const CUSTOM_COLORS = ['high', 'medium', 'low'].map(
+  level => `show-skill-custom-color-${level}`
+)
+// They replace the theme, but only the three together.
+const hasCustomColors = values => CUSTOM_COLORS.every(color => values[color])
+
+export {
+  CUSTOM_COLORS,
+  hasCustomColors,
+  isCompact,
+  isIgnored,
+  leadOf,
+  sameAsDefault,
+  unusedInCard,
+  unusedWithoutCard
+}

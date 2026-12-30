@@ -49,7 +49,7 @@ const PAGE_COLORS = {
   'high-contrast': '#010409'
 }
 const STAGE_MESSAGES = {
-  text: 'Text: your file gets this list instead of a card. Most choices have no effect on it.',
+  text: 'Text: your file gets this list instead of a card.',
   output:
     'Data only: nothing is written to your file. The next steps of your workflow get the stats as JSON.'
 }

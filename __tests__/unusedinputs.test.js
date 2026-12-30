@@ -242,6 +242,15 @@ describe('unused inputs', () => {
       'show-certification is number'
     ],
     [
+      'certification-expired',
+      {
+        ...CARD,
+        'show-certification': 'number',
+        'certification-expired': 'dimmed'
+      },
+      'show-certification is number'
+    ],
+    [
       'show-skill-theme',
       { ...CARD, ...COLORS },
       'the three custom colors replace it'

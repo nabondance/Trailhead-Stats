@@ -320,6 +320,34 @@ async function useCompact(page, origin) {
   )
 }
 
+// What does nothing with the other choices is not offered.
+async function useWithoutEffect(page, origin) {
+  await page.goto(
+    `${origin}?show-certification=number&certification-expired=dimmed`
+  )
+  await started(page)
+  await waitFor(
+    page,
+    'A count of the certifications can still be faded',
+    () => {
+      const input = value =>
+        document.querySelector(
+          `input[name="certification-expired"][value="${value}"]`
+        )
+      return (
+        input('dimmed').closest('label').hidden &&
+        input('visible').checked &&
+        !input('hidden').closest('label').hidden
+      )
+    }
+  )
+  await page.goto(`${origin}?display-type=text`)
+  await waitFor(page, 'The text still has the choices of the card', () => {
+    const isHidden = id => document.getElementById(`group-${id}`).hidden
+    return isHidden('skills') && isHidden('certifications') && !isHidden('rank')
+  })
+}
+
 async function check(dir) {
   const server = await serve(dir)
   const errors = []
@@ -346,6 +374,7 @@ async function check(dir) {
       await use(page, origin)
       await createRepository(page, origin)
       await useCompact(page, origin)
+      await useWithoutEffect(page, origin)
     } catch (error) {
       errors.push(error.message)
     }

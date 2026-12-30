@@ -4,7 +4,12 @@ import { isCompact } from '../src/inputRules.js'
 import { USERNAME, cleanValue } from './config.js'
 import { announce, el, svg } from './dom.js'
 import { sketch } from './pictures.js'
-import { describeOption, isOnOff, valueLabel } from './wording.js'
+import {
+  describeOption,
+  isOnOff,
+  isUsefulChoice,
+  valueLabel
+} from './wording.js'
 
 // `change(name, value)` is called with valid values only. `drawChoice(option,
 // value, kind)` gives the picture of a value, and `startColor(option)` the color
@@ -69,6 +74,7 @@ function createForm({ change, drawChoice, startColor, allValues }) {
           ? sketch(option, value)
           : picture && drawChoice(option, value, picture)
       return {
+        value,
         input,
         tile: el(
           'label',
@@ -82,6 +88,17 @@ function createForm({ change, drawChoice, startColor, allValues }) {
     register(option, value => {
       for (const { input } of tiles) input.checked = input.value === value
     })
+    // A choice that does nothing now is left out, and the default one, which
+    // gives the same card, is ticked for it.
+    controls.get(option.name).adapt = values => {
+      const current = values[option.name]
+      const isUseful = value => isUsefulChoice(option, value, values)
+      const ticked = isUseful(current) ? current : option.default
+      for (const { value, input, tile } of tiles) {
+        tile.hidden = !isUseful(value)
+        input.checked = value === ticked
+      }
+    }
     return [
       label,
       el(
@@ -105,7 +122,7 @@ function createForm({ change, drawChoice, startColor, allValues }) {
     const { option, id } = context
     const { inCompact } = describeOption(option)
     const choices = choice(context).filter(Boolean)
-    const { show } = controls.get(option.name)
+    const { show, adapt } = controls.get(option.name)
     const input = el('input', { type: 'checkbox', id: `${id}-shown` })
     const box = el(
       'label',
@@ -121,6 +138,7 @@ function createForm({ change, drawChoice, startColor, allValues }) {
     })
     register(option, show)
     controls.get(option.name).adapt = values => {
+      adapt(values)
       const isBox = isCompact(values)
       box.hidden = !isBox
       for (const element of choices) element.hidden = isBox

@@ -1,7 +1,14 @@
 // Friendlier words and pictures for the options, all optional: without an entry
 // here, an option keeps the text of action.yml and its values are made readable.
 import { COUNTERS } from '../src/card/counters.js'
-import { isCompact, isIgnored, unusedInCard } from '../src/inputRules.js'
+import {
+  hasCustomColors,
+  isCompact,
+  isIgnored,
+  sameAsDefault,
+  unusedInCard,
+  unusedWithoutCard
+} from '../src/inputRules.js'
 
 const VALUES = {
   hidden: 'Hidden',
@@ -260,9 +267,16 @@ const isOnOff = ({ kind, choices }) =>
 
 // An option that would do nothing with the current values is not offered.
 function isUseful(option, { lead }, values) {
-  return (
-    !isIgnored(option.name, values) && !unusedInCard(option.name, values, lead)
-  )
+  const { name } = option
+  if (isIgnored(name, values) || unusedWithoutCard(name, values)) return false
+  if (values['display-type'] === 'text') return true
+  if (name === 'show-skill-theme' && hasCustomColors(values)) return false
+  return !unusedInCard(name, values, lead)
+}
+
+// Nor is a choice that would give the same card as the default one.
+function isUsefulChoice({ name, default: initial }, value, values) {
+  return value === initial || !sameAsDefault(name, { ...values, [name]: value })
 }
 
 // The user sees these at once, or they only change the card. A sentence does not
@@ -347,6 +361,7 @@ export {
   describeOption,
   isOnOff,
   isUseful,
+  isUsefulChoice,
   summarize,
   valueLabel
 }
