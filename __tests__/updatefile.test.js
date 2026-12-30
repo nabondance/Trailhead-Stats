@@ -1982,6 +1982,20 @@ describe('what the run says', () => {
     expect(remoteLog()).toBe('t|init')
   })
 
+  it('warns when the cards are in another repository', () => {
+    run(ws, 'init', '-q', '-b', 'main', 'site')
+    write('site/card.png', 'card')
+    commitAll(path.join(ws, 'site'))
+    write('site/card.png', 'new card')
+
+    pushUpdatedFile('README.md', ['site/card.png'])
+
+    expect(warnings()).toEqual([
+      expect.stringMatching(/^site\/card\.png was written but is not committed/)
+    ])
+    expect(lines()).toEqual([])
+  })
+
   it('warns about a display-file in a submodule', () => {
     const library = path.join(tmp, 'library')
     run(tmp, 'init', '-q', '-b', 'main', library)

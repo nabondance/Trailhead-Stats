@@ -698,7 +698,7 @@ function commitUpdate(displayFile, cardFiles, token, message) {
     '--',
     ...paths
   ]).trim()
-  const neverCommitted = warnIfNeverCommitted(paths[0])
+  const neverCommitted = paths.filter(warnIfNeverCommitted).length > 0
   const upToDate = () => {
     // The warning already says why nothing is committed.
     if (!neverCommitted) {
