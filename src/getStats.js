@@ -483,7 +483,7 @@ async function fetchTrailblazerCertifsInfo(trailheadUsername, signal) {
     trailheadUsername,
     PROFILE_ENDPOINT,
     GET_TRAILBLAZER_CERTIFS,
-    { hasSlug: true, slug: trailheadUsername, count: PAGE_SIZE },
+    { hasSlug: true, slug: trailheadUsername },
     payload => {
       const p = publicProfile(payload)
       if (!Array.isArray(p.credential?.certifications)) {
@@ -497,11 +497,7 @@ async function fetchTrailblazerCertifsInfo(trailheadUsername, signal) {
     data: {
       profile: {
         __typename: profile.__typename,
-        id: profile.id,
         credential: {
-          messages: profile.credential.messages,
-          messagesOnly: profile.credential.messagesOnly,
-          brands: profile.credential.brands,
           certifications: profile.credential.certifications
         }
       }
@@ -527,7 +523,6 @@ async function fetchTrailblazerSkillsInfo(trailheadUsername, signal) {
     data: {
       profile: {
         __typename: profile.__typename,
-        id: profile.id,
         earnedSkills: profile.earnedSkills
       }
     }
@@ -541,13 +536,7 @@ async function fetchTrailblazerEarnedStampsInfo(trailheadUsername, signal) {
       trailheadUsername,
       MOBILE_ENDPOINT,
       GET_TRAILBLAZER_EARNED_STAMPS,
-      {
-        first: PAGE_SIZE,
-        count: PAGE_SIZE,
-        after,
-        hasSlug: true,
-        slug: trailheadUsername
-      },
+      { first: PAGE_SIZE, after, slug: trailheadUsername },
       payload => {
         if (!hasPage(payload.earnedStamps)) throw incomplete('earnedStamps')
         return { connection: payload.earnedStamps }

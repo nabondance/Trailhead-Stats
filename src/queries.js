@@ -2,7 +2,6 @@
 
 const GET_TRAILBLAZER_RANK = `
   fragment TrailheadRank on TrailheadRank {
-    __typename
     title
     requiredPointsSum
     requiredBadgesCount
@@ -10,9 +9,7 @@ const GET_TRAILBLAZER_RANK = `
   }
 
   fragment PublicProfile on PublicProfile {
-    __typename
     trailheadStats {
-      __typename
       earnedPointsSum
       earnedBadgesCount
       completedTrailCount
@@ -23,7 +20,6 @@ const GET_TRAILBLAZER_RANK = `
         ...TrailheadRank
       }
       learnerStatusLevels {
-        __typename
         statusName
         title
         level
@@ -49,50 +45,24 @@ const GET_TRAILBLAZER_RANK = `
 `
 
 const GET_TRAILBLAZER_BADGES = `
-fragment EarnedAward on EarnedAwardBase {
-    __typename
+  fragment EarnedAward on EarnedAwardBase {
     id
     award {
-      __typename
-      id
       title
       type
       icon
       content {
-        __typename
         webUrl
-        description
       }
     }
-  }
-
-  fragment EarnedAwardSelf on EarnedAwardSelf {
-    __typename
-    id
-    award {
-      __typename
-      id
-      title
-      type
-      icon
-      content {
-        __typename
-        webUrl
-        description
-      }
-    }
-    earnedAt
-    earnedPointsSum
   }
 
   fragment StatsBadgeCount on TrailheadProfileStats {
-    __typename
     earnedBadgesCount
     superbadgeCount
   }
 
   fragment ProfileBadges on PublicProfile {
-    __typename
     trailheadStats {
       ... on TrailheadProfileStats {
         ...StatsBadgeCount
@@ -104,23 +74,13 @@ fragment EarnedAward on EarnedAwardBase {
           ... on EarnedAwardBase {
             ...EarnedAward
           }
-          ... on EarnedAwardSelf {
-            ...EarnedAwardSelf
-          }
         }
       }
       pageInfo {
-        ...PageInfoBidirectional
+        endCursor
+        hasNextPage
       }
     }
-  }
-
-  fragment PageInfoBidirectional on PageInfo {
-    __typename
-    endCursor
-    hasNextPage
-    startCursor
-    hasPreviousPage
   }
 
   query GetTrailheadBadges($slug: String, $hasSlug: Boolean!, $count: Int = 8, $after: String = null, $filter: AwardTypeFilter = null) {
@@ -137,50 +97,17 @@ const GET_TRAILBLAZER_CERTIFS = `
   query GetUserCertifications($slug: String, $hasSlug: Boolean!) {
     profile(slug: $slug) @include(if: $hasSlug) {
       __typename
-      id
       ... on PublicProfile {
         credential {
-          messages {
-            __typename
-            body
-            header
-            location
-            image
-            cta {
-              __typename
-              label
-              url
-            }
-            orientation
-          }
-          messagesOnly
-          brands {
-            __typename
-            id
-            name
-            logo
-          }
           certifications {
-            cta {
-              __typename
-              label
-              url
-            }
             dateCompleted
             dateExpired
-            downloadLogoUrl
             logoUrl
-            infoUrl
             maintenanceDueDate
             product
-            publicDescription
             status {
-              __typename
               title
               expired
-              date
-              color
-              order
             }
             title
           }
@@ -192,14 +119,8 @@ const GET_TRAILBLAZER_CERTIFS = `
 
 const GET_TRAILBLAZER_SKILLS = `
   fragment EarnedSkill on EarnedSkill {
-    __typename
     earnedPointsSum
-    id
-    itemProgressEntryCount
     skill {
-      __typename
-      apiName
-      id
       name
     }
   }
@@ -208,7 +129,6 @@ const GET_TRAILBLAZER_SKILLS = `
     profile(slug: $slug) @include(if: $hasSlug) {
       __typename
       ... on PublicProfile {
-        id
         earnedSkills {
           ...EarnedSkill
         }
@@ -218,44 +138,28 @@ const GET_TRAILBLAZER_SKILLS = `
 `
 
 const GET_TRAILBLAZER_EARNED_STAMPS = `
-query EarnedStamps($slug: String!, $first: Int, $after: String) {
-  earnedStamps(slug: $slug, first: $first, after: $after) {
-    ...EarnedStamps
-    __typename
-  }
-}
-
-fragment EarnedStamps on StampEarnedConnection {
-  __typename
-  count
-  totalCount
-  edges {
-    __typename
-    cursor
-    node {
-      ...EarnedStamp
-      __typename
+  query EarnedStamps($slug: String!, $first: Int, $after: String) {
+    earnedStamps(slug: $slug, first: $first, after: $after) {
+      edges {
+        node {
+          ...EarnedStamp
+        }
+      }
+      pageInfo {
+        endCursor
+        hasNextPage
+      }
     }
   }
-  pageInfo {
-    endCursor
-    hasNextPage
-    __typename
-  }
-}
 
-fragment EarnedStamp on StampEarned {
-  __typename
-  rewardId
-  kind
-  apiName
-  name
-  description
-  eventDate
-  eventLocation
-  iconUrl
-  linkUrl
-}
+  fragment EarnedStamp on StampEarned {
+    kind
+    apiName
+    name
+    eventDate
+    eventLocation
+    iconUrl
+  }
 `
 
 const GET_MVP_STATUS = `

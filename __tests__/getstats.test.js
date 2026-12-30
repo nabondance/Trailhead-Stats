@@ -70,11 +70,7 @@ const awardsData = connection => ({
 const certifsData = {
   profile: {
     __typename: 'PublicProfile',
-    id: 'p1',
     credential: {
-      messages: [],
-      messagesOnly: false,
-      brands: [],
       certifications: [{ title: 'Admin' }]
     }
   }
@@ -82,7 +78,6 @@ const certifsData = {
 const skillsData = {
   profile: {
     __typename: 'PublicProfile',
-    id: 'p1',
     earnedSkills: [{ earnedPointsSum: 5 }]
   }
 }
@@ -144,7 +139,7 @@ describe('successful fetches keep the v2 return shapes', () => {
     await expect(fetchTrailblazerCertifsInfo('user')).resolves.toEqual({
       data: certifsData
     })
-    expectSent(1, PROFILE, { hasSlug: true, slug: 'user', count: 100 })
+    expectSent(1, PROFILE, { hasSlug: true, slug: 'user' })
   })
 
   it('certifications, none earned', async () => {
@@ -178,13 +173,7 @@ describe('successful fetches keep the v2 return shapes', () => {
         }
       }
     })
-    expectSent(2, MOBILE, {
-      first: 100,
-      count: 100,
-      after: 's1',
-      hasSlug: true,
-      slug: 'user'
-    })
+    expectSent(2, MOBILE, { first: 100, after: 's1', slug: 'user' })
   })
 })
 
