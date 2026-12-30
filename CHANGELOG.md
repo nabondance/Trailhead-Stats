@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.7.0](https://github.com/nabondance/Trailhead-Stats/compare/v3.6.1...v3.7.0) (2026-12-30)
+
+
+### Features
+
+* **core:** say what the run did and which inputs had no effect ([#358](https://github.com/nabondance/Trailhead-Stats/issues/358)) ([c18e7ff](https://github.com/nabondance/Trailhead-Stats/commit/c18e7ff7ec7afddff7158297ecfb8d48b1ad415b))
+
+
+### Bug Fixes
+
+* **config:** read a profile address and warn about values that do nothing ([#351](https://github.com/nabondance/Trailhead-Stats/issues/351)) ([25ef1d7](https://github.com/nabondance/Trailhead-Stats/commit/25ef1d7b19fea209fd8f7f75b138f64979d4b6d2))
+* **ui:** count the skills that are drawn in their title ([#354](https://github.com/nabondance/Trailhead-Stats/issues/354)) ([4356703](https://github.com/nabondance/Trailhead-Stats/commit/4356703711f02214aa1fe2078b3400c8364a67c7))
+
 ## [3.6.1](https://github.com/nabondance/Trailhead-Stats/compare/v3.6.0...v3.6.1) (2026-12-30)
 
 

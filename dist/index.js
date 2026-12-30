@@ -75795,10 +75795,12 @@ function skillsSection(data, inputs, styleTheme) {
   let skillsBarChartHtml = ``
   if (inputs.showSkill == 'visible' && data.skillPointsDetails) {
     const skills = topSkills(data.skillPointsDetails, numberTopSkills)
+    // No section, rather than a title without any bar
+    if (skills.length === 0) return skillsBarChartHtml
 
     // Generate the HTML for the skills bar chart
     skillsBarChartHtml = heading(
-      `Top ${formatNumber(numberTopSkills, inputs.locale)} Skill${numberTopSkills > 1 ? 's' : ''}`,
+      `Top ${formatNumber(skills.length, inputs.locale)} Skill${skills.length > 1 ? 's' : ''}`,
       inputs
     )
     skillsBarChartHtml += '<div class="skills-bar-chart">'
@@ -75818,7 +75820,10 @@ function skillsSection(data, inputs, styleTheme) {
 
 function topSkills(skills, number) {
   // Sort a copy by points, descending: the stats output reads the same data
-  return [...skills].sort((a, b) => b.points - a.points).slice(0, number)
+  // A negative number would cut from the end of the list, so it counts as 0
+  return [...skills]
+    .sort((a, b) => b.points - a.points)
+    .slice(0, Math.max(number, 0))
 }
 
 // With `modern`, the default theme is one color per skill. Another theme and the
@@ -76467,15 +76472,93 @@ async function generateCard(dataToFormat, inputs, styleTheme) {
   return cardFullPath
 }
 
+// Draws `htmlContent` in a new page of `browser` and writes its file. The card
+// previews of the CI draw with it too, so they show what the action writes.
+// `watch` takes the requests of the page, `timeout` is for each try to load the
+// card. Returns the card element.
+async function drawCard(
+  browser,
+  page,
+  htmlContent,
+  outputPath,
+  {
+    drawArt,
+    cardFormat,
+    cardResolution,
+    watch = restrictRequests,
+    timeout = 90000
+  } = {}
+) {
+  const isSvg = cardFormat === 'svg'
+  const cardHtml = isSvg ? svgHtml(htmlContent) : htmlContent
+
+  // The card needs no script, so none can run from its content
+  await page.setJavaScriptEnabled(false)
+  await watch(page)
+  const cardImages = isSvg ? collectImages(page) : undefined
+
+  // Load the card and wait until every image request has settled, so the
+  // screenshot never misses an icon. Big profiles fetch hundreds of icons
+  // from the Trailhead CDNs, which can exceed puppeteer's 30 s default on a
+  // shared runner, so allow longer and retry a timeout once on the same page.
+  const contentOptions = { waitUntil: 'networkidle0', timeout }
+  try {
+    await page.setContent(cardHtml, contentOptions)
+  } catch (error) {
+    if (error?.name !== 'TimeoutError') throw error
+    warning(`Card render timed out, retrying once: ${error.message}`)
+    try {
+      await page.setContent(cardHtml, contentOptions)
+    } catch (retryError) {
+      if (retryError?.name !== 'TimeoutError') throw retryError
+      // An icon that never answers is a missing one: reloadBrokenIcons tells
+      // whether the card can do without it.
+      warning(
+        `Card render timed out again, going on without what did not load: ${retryError.message}`
+      )
+      await page.evaluate(stopLoading)
+    }
+  }
+
+  // Set viewport size if needed
+  await page.setViewport(VIEWPORT)
+
+  // Take a screenshot of the card element
+  const cardSelector = '.card'
+  const card = await page.$(cardSelector)
+  if (!card) throw new Error(`${cardSelector} not found in the card HTML`)
+  await reloadBrokenIcons(page, card)
+  // An SVG is not captured, so it has no window to fit in and no resolution.
+  if (!isSvg) {
+    await fitTallCard(page, card)
+    await applyResolution(page, card, cardResolution)
+  }
+  await addArt(page, card, drawArt)
+  if (isSvg) {
+    await __WEBPACK_EXTERNAL_MODULE_fs_promises_f8dae9d1_writeFile__(
+      outputPath,
+      await cardSvg(browser, card, await cardImages())
+    )
+    return card
+  }
+  // Scrolling into view waits on a page script, and scripts are disabled.
+  // The page background is transparent and omitted, so the card's rounded
+  // corners stay transparent in the PNG.
+  await card.screenshot({
+    path: outputPath,
+    type: 'png',
+    omitBackground: true,
+    scrollIntoView: false
+  })
+  return card
+}
+
 async function createCard(
   htmlContent,
   outputPath,
   drawArt,
   { cardFormat, cardResolution }
 ) {
-  const isSvg = cardFormat === 'svg'
-  const cardHtml = isSvg ? svgHtml(htmlContent) : htmlContent
-
   // Launch a headless browser. Cold Chromium starts on shared runners can
   // exceed puppeteer's 30 s default, so allow longer and retry once.
   const executablePath = resolveBrowserPath()
@@ -76496,64 +76579,10 @@ async function createCard(
   // or timed-out render would hang the step instead of failing it.
   try {
     const page = await browser.newPage()
-
-    // The card needs no script, so none can run from its content
-    await page.setJavaScriptEnabled(false)
-    await restrictRequests(page)
-    const cardImages = isSvg ? collectImages(page) : undefined
-
-    // Load the card and wait until every image request has settled, so the
-    // screenshot never misses an icon. Big profiles fetch hundreds of icons
-    // from the Trailhead CDNs, which can exceed puppeteer's 30 s default on a
-    // shared runner, so allow longer and retry a timeout once on the same page.
-    const contentOptions = { waitUntil: 'networkidle0', timeout: 90000 }
-    try {
-      await page.setContent(cardHtml, contentOptions)
-    } catch (error) {
-      if (error?.name !== 'TimeoutError') throw error
-      warning(`Card render timed out, retrying once: ${error.message}`)
-      try {
-        await page.setContent(cardHtml, contentOptions)
-      } catch (retryError) {
-        if (retryError?.name !== 'TimeoutError') throw retryError
-        // An icon that never answers is a missing one: reloadBrokenIcons tells
-        // whether the card can do without it.
-        warning(
-          `Card render timed out again, going on without what did not load: ${retryError.message}`
-        )
-        await page.evaluate(stopLoading)
-      }
-    }
-
-    // Set viewport size if needed
-    await page.setViewport(VIEWPORT)
-
-    // Take a screenshot of the card element
-    const cardSelector = '.card'
-    const card = await page.$(cardSelector)
-    if (!card) throw new Error(`${cardSelector} not found in the card HTML`)
-    await reloadBrokenIcons(page, card)
-    // An SVG is not captured, so it has no window to fit in and no resolution.
-    if (!isSvg) {
-      await fitTallCard(page, card)
-      await applyResolution(page, card, cardResolution)
-    }
-    await addArt(page, card, drawArt)
-    if (isSvg) {
-      await __WEBPACK_EXTERNAL_MODULE_fs_promises_f8dae9d1_writeFile__(
-        outputPath,
-        await cardSvg(browser, card, await cardImages())
-      )
-      return
-    }
-    // Scrolling into view waits on a page script, and scripts are disabled.
-    // The page background is transparent and omitted, so the card's rounded
-    // corners stay transparent in the PNG.
-    await card.screenshot({
-      path: outputPath,
-      type: 'png',
-      omitBackground: true,
-      scrollIntoView: false
+    await drawCard(browser, page, htmlContent, outputPath, {
+      drawArt,
+      cardFormat,
+      cardResolution
     })
   } finally {
     await browser.close()
@@ -76584,6 +76613,36 @@ function validateSecretStringField(field, fieldName) {
   if (typeof field !== 'string') {
     throw new Error(`${fieldName} must be a string`)
   }
+}
+
+// The addresses of a public profile. The name is the next part.
+const PROFILE_ADDRESS =
+  /^(?:https?:\/\/)?(?:www\.)?(?:salesforce\.com\/trailblazer|trailblazer\.me\/id|trailhead\.salesforce\.com(?:\/[a-z]{2,3}(?:[-_][a-z\d]{2,4})?)?\/me)\/([^/?#]+)/i
+
+// Returns the username, taken out of the address of a profile when one is given.
+// Only refuses what cannot be one: the exact rule of Trailhead is unknown.
+function validateUsernameField(field, fieldName) {
+  let value = field.trim()
+  const address = value.match(PROFILE_ADDRESS)
+  if (address) {
+    value = address[1]
+    try {
+      value = decodeURIComponent(value)
+    } catch {
+      // A lone `%`: kept as it is.
+    }
+  }
+  value = value.replace(/^@/, '')
+  if (
+    value === '' ||
+    value === 'your_trailhead_username' ||
+    /[/:@\s\p{Cc}]/u.test(value)
+  ) {
+    throw new Error(
+      `${fieldName} must be the last part of https://www.salesforce.com/trailblazer/<username>, got: ${JSON.stringify(field)}`
+    )
+  }
+  return value
 }
 
 function validateIntegerField(field, fieldName) {
@@ -76840,13 +76899,31 @@ function repoPath(file) {
   )
 }
 
+// What to do about a failure of git, added after its own message. Only the parts
+// that git does not translate are matched.
+const GIT_HINTS = [
+  [
+    /denied to github-actions\[bot\]/,
+    'Add `permissions: contents: write` to the job.'
+  ],
+  [
+    /terminal prompts disabled|could not read (Username|Password)/,
+    'git has no credentials for origin: give the `token` input, or keep the credentials of actions/checkout (remove `persist-credentials: false`).'
+  ]
+]
+
 // Runs git without a shell, so input values are never interpreted. The error
 // names the command but never echoes its arguments or environment, and any
 // secret is scrubbed from git's own output. Tokens are removed from the
 // environment, so hooks and filters do not inherit them.
 function git(label, args, { env, input, secrets = [] } = {}) {
-  // Paths are file names, never patterns: `*` or `[` match themselves.
-  const gitEnv = { ...(env || process.env), GIT_LITERAL_PATHSPECS: '1' }
+  const gitEnv = {
+    ...(env || process.env),
+    // Paths are file names, never patterns: `*` or `[` match themselves.
+    GIT_LITERAL_PATHSPECS: '1',
+    // Without credentials, git fails at once instead of waiting for them.
+    GIT_TERMINAL_PROMPT: '0'
+  }
   delete gitEnv.GITHUB_TOKEN
   delete gitEnv.INPUT_TOKEN
   try {
@@ -76862,6 +76939,12 @@ function git(label, args, { env, input, secrets = [] } = {}) {
     let detail =
       String(error.stderr || '').trim() || `exit code ${error.status}`
     for (const secret of secrets) detail = detail.split(secret).join('***')
+    // A missing folder to run in gives the same code as a missing git.
+    if (error.code === 'ENOENT' && updateFile_exists(workspaceRoot())) {
+      detail = 'git was not found. Install it on the runner and add it to PATH'
+    }
+    const hint = GIT_HINTS.find(([match]) => match.test(detail))?.[1]
+    if (hint) detail = `${detail}\n${hint}`
     const failure = new Error(`git ${label} failed: ${detail}`)
     failure.status = error.status
     throw failure
@@ -77288,12 +77371,16 @@ function aroundBlock(content) {
   return [content.substring(0, start), content.substring(end + END_TAG.length)]
 }
 
+const TAG_LINES = `${START_TAG}\n${END_TAG}`
+
 function updateStatsOnFile(displayFile, dataContent) {
   try {
     const filePath = displayFilePath(displayFile)
     const around = aroundBlock(external_fs_["default"].readFileSync(filePath, 'utf8'))
     if (!around) {
-      throw new Error(`Start or end tag not found in ${displayFile}`)
+      throw new Error(
+        `Start or end tag not found in ${displayFile}. Add these two lines where the stats go:\n${TAG_LINES}`
+      )
     }
 
     const [before, after] = around
@@ -77304,7 +77391,11 @@ function updateStatsOnFile(displayFile, dataContent) {
     )
     core_debug('File updated successfully.')
   } catch (error) {
-    throw new Error(`Error updating ${displayFile}: ${error.message}`)
+    const hint =
+      error.code === 'ENOENT'
+        ? `. Create the file with these two lines, or check display-file and the checked out branch:\n${TAG_LINES}`
+        : ''
+    throw new Error(`Error updating ${displayFile}: ${error.message}${hint}`)
   }
 }
 
@@ -77346,6 +77437,32 @@ function retryBase(file, ref) {
   }
 }
 
+// A file that git does not track and that `git status` does not list, not even
+// as ignored, can never be committed: the run would look up to date.
+function warnIfNeverCommitted(file) {
+  const listed = (command, ...options) =>
+    git(command, [command, '-z', ...options, '--', file]) !== ''
+  if (listed('ls-files') || listed('status', '--porcelain', '--ignored')) {
+    return false
+  }
+  const parts = file.split(external_path_["default"].sep)
+  const nested = parts
+    .slice(0, -1)
+    .map((_, i) => parts.slice(0, i + 1).join('/'))
+    .find(folder => updateFile_exists(external_path_["default"].join(workspaceRoot(), folder, '.git')))
+  const otherCase = git('ls-files', ['ls-files', '-z'])
+    .split('\0')
+    .find(tracked => tracked.toLowerCase() === file.toLowerCase())
+  let reason = 'git does not list it'
+  if (nested) {
+    reason = `it is inside another git repository, ${nested}, and only the one at the root of the workspace is committed`
+  } else if (otherCase) {
+    reason = `git tracks it as ${otherCase}: write display-file with the same case`
+  }
+  warning(`${file} was written but is not committed: ${reason}.`)
+  return true
+}
+
 // Commits only the display file and the given card files. Returns what the push
 // needs, or null when there is nothing to commit.
 function commitUpdate(displayFile, cardFiles, token, message) {
@@ -77365,7 +77482,17 @@ function commitUpdate(displayFile, cardFiles, token, message) {
     '--',
     ...paths
   ]).trim()
-  if (changes === '') return null
+  const neverCommitted = paths.filter(warnIfNeverCommitted).length > 0
+  const upToDate = () => {
+    // The warning already says why nothing is committed.
+    if (!neverCommitted) {
+      info(
+        `${paths[0]}${cardFiles.length > 0 ? ' and the cards are' : ' is'} already up to date, nothing to commit.`
+      )
+    }
+    return null
+  }
+  if (changes === '') return upToDate()
 
   // Every check runs before the first change to the index.
   const branch = targetBranch()
@@ -77380,10 +77507,13 @@ function commitUpdate(displayFile, cardFiles, token, message) {
     'diff',
     '--cached',
     '--name-only',
+    '-z',
     '--',
     ...paths
-  ]).trim()
-  if (staged === '') return null
+  ])
+    .split('\0')
+    .filter(Boolean)
+  if (staged.length === 0) return upToDate()
 
   git(
     'commit',
@@ -77402,7 +77532,7 @@ function commitUpdate(displayFile, cardFiles, token, message) {
     ],
     { secrets }
   )
-  return { branch, auth, base }
+  return { branch, auth, base, staged }
 }
 
 // The tracking ref of the branch if someone else moved it on origin, or '' if it
@@ -77476,10 +77606,12 @@ function pushUpdatedFile(
         core_debug('No changes detected. Skipping commit and push.')
         return
       }
-      const { branch, auth, base } = commit
+      const { branch, auth, base, staged } = commit
       try {
         git('push', [...auth.noHooks, 'push', 'origin', `HEAD:${branch}`], auth)
         core_debug(`Changes pushed to branch: ${branch}`)
+        const name = branch.slice('refs/heads/'.length)
+        info(`Pushed a commit to ${name}: ${staged.join(', ')}.`)
         return
       } catch (pushError) {
         // git's message is translated, so the branch is read instead.
@@ -77691,6 +77823,7 @@ function pushCards(cards, inputs, ref, auth, lastTry) {
     git('rev-parse', ['rev-parse', `${current}^{tree}`]).trim() === tree
   ) {
     core_debug('No card changed. Skipping the push of the cards.')
+    info(`The cards on branch ${cardBranch} did not change.`)
     return true
   }
   const commit = git('commit-tree', [
@@ -77719,6 +77852,7 @@ function pushCards(cards, inputs, ref, auth, lastTry) {
     return false
   }
   core_debug(`Cards pushed to branch: ${cardBranch}`)
+  info(`Pushed the cards to branch ${cardBranch}.`)
   return true
 }
 
@@ -78236,6 +78370,41 @@ function checkRemovedInputs() {
   }
 }
 
+// Values that are accepted but do not do what they look like they do. Only said
+// when the input has an effect with the other values.
+function warnAboutIgnoredValues(inputs, skillNumber) {
+  const skills = inputs.displayType === 'card' && inputs.showSkill === 'visible'
+  // The compact card has its own number of skills.
+  if (
+    skills &&
+    inputs.cardLayout === 'full' &&
+    !(/^\d+$/.test(skillNumber) && Number(skillNumber) > 0)
+  ) {
+    warning(
+      `show-skill-number '${skillNumber}' is read as ${inputs.showSkillNumber}. Write a positive whole number, such as 5, or set show-skill: hidden to show no skill.`
+    )
+  }
+  const colors = [
+    inputs.showSkillCustomColorHigh,
+    inputs.showSkillCustomColorMedium,
+    inputs.showSkillCustomColorLow
+  ].filter(Boolean).length
+  if (skills && colors > 0 && colors < 3) {
+    warning(
+      "The show-skill-theme colors are used: set all three show-skill-custom-color-* inputs. In YAML an unquoted # starts a comment, so quote each color, such as '#c23934'."
+    )
+  }
+  if (
+    inputs.displayType !== 'output' &&
+    inputs.fileFormat === 'md' &&
+    /\.html?$/i.test(inputs.displayFile)
+  ) {
+    warning(
+      `file-format md writes Markdown, which an HTML page does not read: set file-format: html for ${inputs.displayFile}.`
+    )
+  }
+}
+
 class ActionInputs {
   constructor() {
     checkRemovedInputs()
@@ -78310,6 +78479,10 @@ class ActionInputs {
     try {
       validateRequiredField(this.trailheadUsername, 'trailhead-username')
       validateStringField(this.trailheadUsername, 'trailhead-username')
+      this.trailheadUsername = validateUsernameField(
+        this.trailheadUsername,
+        'trailhead-username'
+      )
       validateRequiredField(this.displayFile, 'display-file')
       validateStringField(this.displayFile, 'display-file')
 
@@ -78333,6 +78506,7 @@ class ActionInputs {
       validateRequiredField(this.cardPath, 'card-path')
       validateStringField(this.cardPath, 'card-path')
 
+      const skillNumber = this.showSkillNumber
       const parsed = parseInt(this.showSkillNumber)
       if (!isNaN(parsed)) {
         this.showSkillNumber = parsed
@@ -78526,10 +78700,212 @@ class ActionInputs {
         this.showStampLimit,
         'show-stamp-limit'
       )
+      warnAboutIgnoredValues(this, skillNumber)
     } catch (error) {
       throw new Error(`Error during inputs validation: ${error.message}`)
     }
   }
+}
+
+
+
+;// ./src/inputRules.js
+// When an input does nothing with the values of the others. The configurator
+// leaves such an option out, and the action names it in the log. It also runs in
+// a browser: no Node module, no package.
+
+
+// The options about files that the action does not read with these values.
+// Without a commit, a branch is ignored as it would even lose the update.
+function isIgnored(name, values) {
+  if (values['display-type'] === 'output') {
+    return /^(display-file|file-format|card-path|commit|commit-message|(card-)?branch)$/.test(
+      name
+    )
+  }
+  if (/^card-(path|branch)$/.test(name) && values['display-type'] === 'text') {
+    return true
+  }
+  return (
+    values.commit === 'false' && /^(commit-message|(card-)?branch)$/.test(name)
+  )
+}
+
+// The compact card has a fixed content.
+const isCompact = values => values['card-layout'] === 'compact'
+
+// Only these `show-*` inputs still change the compact card.
+const IN_COMPACT =
+  /^show-(skill(-theme|-custom-color-.*)?|certification(-limit)?|counter(-list)?)$/
+
+// The input that shows or hides the part of the card of this one. The first
+// match wins, and the latest achievements have none.
+const LEADS = [
+  [/-latest$/, undefined],
+  [/^show-counter/, 'show-counter'],
+  [/skill/, 'show-skill'],
+  [/certification/, 'show-certification'],
+  [/superbadge/, 'show-superbadge'],
+  [/event-badge/, 'show-event-badge'],
+  [/badge/, 'show-badge'],
+  [/stamp/, 'show-stamp']
+]
+const leadOf = name => LEADS.find(([match]) => match.test(name))?.[1]
+
+// The certifications that the card names or counts outside of their own part.
+// The compact card has no latest achievements.
+const usesCertifications = values =>
+  (!isCompact(values) && values['show-certification-latest'] === 'visible') ||
+  (values['show-counter'] !== 'hidden' &&
+    parseCounters(values['show-counter-list']).includes('certifications'))
+
+// Inputs that still do something although their part is hidden.
+const ALSO_FOR = {
+  'certification-expired': usesCertifications,
+  'certification-retired': usesCertifications
+}
+
+// The value of another input without which this one does nothing.
+const NEEDS = {
+  'card-resolution': { 'card-format': 'png' },
+  'show-certification-maintenance': { 'show-certification': 'detail' }
+}
+
+// Why the card is the same with any value of this input, or undefined when it
+// can change it.
+function unusedInCard(name, values, lead = leadOf(name)) {
+  if (isCompact(values) && name.startsWith('show-') && !IN_COMPACT.test(name)) {
+    return 'card-layout is compact'
+  }
+  const isCount = !isCompact(values) && values[lead] === 'number'
+  if (isCount && /(-limit|^certification-sort)$/.test(name)) {
+    return `${lead} is number`
+  }
+  if (name !== lead && values[lead] === 'hidden' && !ALSO_FOR[name]?.(values)) {
+    return `${lead} is hidden`
+  }
+  const unmet = Object.entries(NEEDS[name] ?? {}).find(
+    ([other, value]) => values[other] !== value
+  )
+  return unmet && `${unmet[0]} is ${values[unmet[0]]}`
+}
+
+
+
+;// ./src/unusedInputs.js
+// The inputs that a run does nothing with, for one line of the log.
+
+
+
+// The runner passes an input that is not set with its default, so only a
+// different value shows that it was. The same as action.yml, without `token`,
+// which is never named, and the required `trailhead-username`.
+const INPUT_DEFAULTS = {
+  'display-type': 'text',
+  'file-format': 'md',
+  locale: '',
+  'display-file': 'README.md',
+  'card-path': 'images',
+  'dark-style': 'dimmed',
+  'card-background': 'theme',
+  'card-glow': 'hidden',
+  'card-format': 'png',
+  'card-resolution': 'high',
+  'card-link': 'profile',
+  'card-layout': 'full',
+  'show-counter': 'hidden',
+  'show-counter-list': 'badges,superbadges,certifications',
+  'card-style': 'modern',
+  commit: 'true',
+  'commit-message': 'Update Trailhead Stats in {file}',
+  branch: '',
+  'card-branch': '',
+  'show-mvp': 'visible',
+  'show-agentblazer': 'hidden',
+  'show-sfdx-hardis': 'hidden',
+  'show-next-rank': 'hidden',
+  'show-skill': 'visible',
+  'show-skill-number': '5',
+  'show-skill-theme': 'default',
+  'show-skill-custom-color-high': '',
+  'show-skill-custom-color-medium': '',
+  'show-skill-custom-color-low': '',
+  'show-certification': 'detail',
+  'show-certification-latest': 'visible',
+  'show-certification-maintenance': 'hidden',
+  'certification-expired': 'visible',
+  'certification-retired': 'visible',
+  'certification-sort': 'default',
+  'show-certification-limit': '',
+  'show-badge': 'hidden',
+  'show-badge-latest': 'visible',
+  'show-badge-limit': '',
+  'show-superbadge': 'icon',
+  'show-superbadge-latest': 'visible',
+  'show-superbadge-limit': '',
+  'show-event-badge': 'icon',
+  'show-event-badge-latest': 'visible',
+  'show-event-badge-limit': '',
+  'show-stamp': 'table',
+  'show-stamp-latest': 'visible',
+  'show-stamp-group': 'none',
+  'show-stamp-limit': ''
+}
+
+// The inputs that the text display does not read, apart from the file ones.
+const CARD_ONLY =
+  /^(card-|dark-style$|certification-|show-(?!(mvp|agentblazer|sfdx-hardis|next-rank)$))/
+
+const CUSTOM_COLORS = ['high', 'medium', 'low'].map(
+  level => `show-skill-custom-color-${level}`
+)
+
+// The custom colors replace the theme, but only the three together.
+function unusedColor(name, values) {
+  const all = CUSTOM_COLORS.every(color => values[color])
+  if (all) {
+    return name === 'show-skill-theme'
+      ? 'the three custom colors replace it'
+      : undefined
+  }
+  return CUSTOM_COLORS.includes(name)
+    ? 'the three custom colors are needed'
+    : undefined
+}
+
+// Why the run is the same without this input, or undefined.
+function unusedReason(name, values) {
+  const type = values['display-type']
+  if (name === 'display-type') return undefined
+  if (type === 'output') return 'display-type is output'
+  if (isIgnored(name, values)) {
+    if (type === 'text' && /^card-/.test(name)) return 'display-type is text'
+    // Without a commit, `branch` still does something: the update is written on
+    // it, and lost when the checkout is restored.
+    return name === 'branch' ? undefined : 'commit is false'
+  }
+  if (type === 'text') {
+    return CARD_ONLY.test(name) ? 'display-type is text' : undefined
+  }
+  return unusedInCard(name, values) ?? unusedColor(name, values)
+}
+
+// Takes the validated inputs for `commit`, which has several spellings.
+function reportUnusedInputs({ commit }) {
+  const values = Object.fromEntries(
+    Object.keys(INPUT_DEFAULTS).map(name => [name, getInput(name)])
+  )
+  values.commit = String(commit)
+  const byReason = new Map()
+  for (const [name, initial] of Object.entries(INPUT_DEFAULTS)) {
+    const reason = values[name] !== initial && unusedReason(name, values)
+    if (reason) byReason.set(reason, [...(byReason.get(reason) ?? []), name])
+  }
+  if (byReason.size === 0) return
+  const parts = [...byReason].map(
+    ([reason, names]) => `${names.join(', ')} (${reason})`
+  )
+  info(`Inputs without effect here: ${parts.join('; ')}`)
 }
 
 
@@ -78541,7 +78917,6 @@ var external_node_http_ = __nccwpck_require__(9316);
 
 const GET_TRAILBLAZER_RANK = `
   fragment TrailheadRank on TrailheadRank {
-    __typename
     title
     requiredPointsSum
     requiredBadgesCount
@@ -78549,9 +78924,7 @@ const GET_TRAILBLAZER_RANK = `
   }
 
   fragment PublicProfile on PublicProfile {
-    __typename
     trailheadStats {
-      __typename
       earnedPointsSum
       earnedBadgesCount
       completedTrailCount
@@ -78562,7 +78935,6 @@ const GET_TRAILBLAZER_RANK = `
         ...TrailheadRank
       }
       learnerStatusLevels {
-        __typename
         statusName
         title
         level
@@ -78588,50 +78960,24 @@ const GET_TRAILBLAZER_RANK = `
 `
 
 const GET_TRAILBLAZER_BADGES = `
-fragment EarnedAward on EarnedAwardBase {
-    __typename
+  fragment EarnedAward on EarnedAwardBase {
     id
     award {
-      __typename
-      id
       title
       type
       icon
       content {
-        __typename
         webUrl
-        description
       }
     }
-  }
-
-  fragment EarnedAwardSelf on EarnedAwardSelf {
-    __typename
-    id
-    award {
-      __typename
-      id
-      title
-      type
-      icon
-      content {
-        __typename
-        webUrl
-        description
-      }
-    }
-    earnedAt
-    earnedPointsSum
   }
 
   fragment StatsBadgeCount on TrailheadProfileStats {
-    __typename
     earnedBadgesCount
     superbadgeCount
   }
 
   fragment ProfileBadges on PublicProfile {
-    __typename
     trailheadStats {
       ... on TrailheadProfileStats {
         ...StatsBadgeCount
@@ -78643,23 +78989,13 @@ fragment EarnedAward on EarnedAwardBase {
           ... on EarnedAwardBase {
             ...EarnedAward
           }
-          ... on EarnedAwardSelf {
-            ...EarnedAwardSelf
-          }
         }
       }
       pageInfo {
-        ...PageInfoBidirectional
+        endCursor
+        hasNextPage
       }
     }
-  }
-
-  fragment PageInfoBidirectional on PageInfo {
-    __typename
-    endCursor
-    hasNextPage
-    startCursor
-    hasPreviousPage
   }
 
   query GetTrailheadBadges($slug: String, $hasSlug: Boolean!, $count: Int = 8, $after: String = null, $filter: AwardTypeFilter = null) {
@@ -78676,50 +79012,17 @@ const GET_TRAILBLAZER_CERTIFS = `
   query GetUserCertifications($slug: String, $hasSlug: Boolean!) {
     profile(slug: $slug) @include(if: $hasSlug) {
       __typename
-      id
       ... on PublicProfile {
         credential {
-          messages {
-            __typename
-            body
-            header
-            location
-            image
-            cta {
-              __typename
-              label
-              url
-            }
-            orientation
-          }
-          messagesOnly
-          brands {
-            __typename
-            id
-            name
-            logo
-          }
           certifications {
-            cta {
-              __typename
-              label
-              url
-            }
             dateCompleted
             dateExpired
-            downloadLogoUrl
             logoUrl
-            infoUrl
             maintenanceDueDate
             product
-            publicDescription
             status {
-              __typename
               title
               expired
-              date
-              color
-              order
             }
             title
           }
@@ -78731,14 +79034,8 @@ const GET_TRAILBLAZER_CERTIFS = `
 
 const GET_TRAILBLAZER_SKILLS = `
   fragment EarnedSkill on EarnedSkill {
-    __typename
     earnedPointsSum
-    id
-    itemProgressEntryCount
     skill {
-      __typename
-      apiName
-      id
       name
     }
   }
@@ -78747,7 +79044,6 @@ const GET_TRAILBLAZER_SKILLS = `
     profile(slug: $slug) @include(if: $hasSlug) {
       __typename
       ... on PublicProfile {
-        id
         earnedSkills {
           ...EarnedSkill
         }
@@ -78757,44 +79053,28 @@ const GET_TRAILBLAZER_SKILLS = `
 `
 
 const GET_TRAILBLAZER_EARNED_STAMPS = `
-query EarnedStamps($slug: String!, $first: Int, $after: String) {
-  earnedStamps(slug: $slug, first: $first, after: $after) {
-    ...EarnedStamps
-    __typename
-  }
-}
-
-fragment EarnedStamps on StampEarnedConnection {
-  __typename
-  count
-  totalCount
-  edges {
-    __typename
-    cursor
-    node {
-      ...EarnedStamp
-      __typename
+  query EarnedStamps($slug: String!, $first: Int, $after: String) {
+    earnedStamps(slug: $slug, first: $first, after: $after) {
+      edges {
+        node {
+          ...EarnedStamp
+        }
+      }
+      pageInfo {
+        endCursor
+        hasNextPage
+      }
     }
   }
-  pageInfo {
-    endCursor
-    hasNextPage
-    __typename
-  }
-}
 
-fragment EarnedStamp on StampEarned {
-  __typename
-  rewardId
-  kind
-  apiName
-  name
-  description
-  eventDate
-  eventLocation
-  iconUrl
-  linkUrl
-}
+  fragment EarnedStamp on StampEarned {
+    kind
+    apiName
+    name
+    eventDate
+    eventLocation
+    iconUrl
+  }
 `
 
 const GET_MVP_STATUS = `
@@ -79287,7 +79567,7 @@ async function fetchTrailblazerCertifsInfo(trailheadUsername, signal) {
     trailheadUsername,
     PROFILE_ENDPOINT,
     GET_TRAILBLAZER_CERTIFS,
-    { hasSlug: true, slug: trailheadUsername, count: PAGE_SIZE },
+    { hasSlug: true, slug: trailheadUsername },
     payload => {
       const p = publicProfile(payload)
       if (!Array.isArray(p.credential?.certifications)) {
@@ -79301,11 +79581,7 @@ async function fetchTrailblazerCertifsInfo(trailheadUsername, signal) {
     data: {
       profile: {
         __typename: profile.__typename,
-        id: profile.id,
         credential: {
-          messages: profile.credential.messages,
-          messagesOnly: profile.credential.messagesOnly,
-          brands: profile.credential.brands,
           certifications: profile.credential.certifications
         }
       }
@@ -79331,7 +79607,6 @@ async function fetchTrailblazerSkillsInfo(trailheadUsername, signal) {
     data: {
       profile: {
         __typename: profile.__typename,
-        id: profile.id,
         earnedSkills: profile.earnedSkills
       }
     }
@@ -79345,13 +79620,7 @@ async function fetchTrailblazerEarnedStampsInfo(trailheadUsername, signal) {
       trailheadUsername,
       MOBILE_ENDPOINT,
       GET_TRAILBLAZER_EARNED_STAMPS,
-      {
-        first: PAGE_SIZE,
-        count: PAGE_SIZE,
-        after,
-        hasSlug: true,
-        slug: trailheadUsername
-      },
+      { first: PAGE_SIZE, after, slug: trailheadUsername },
       payload => {
         if (!hasPage(payload.earnedStamps)) throw incomplete('earnedStamps')
         return { connection: payload.earnedStamps }
@@ -79600,6 +79869,7 @@ async function fetchSfdxHardis(inputs, signal) {
 
 
 
+
 /**
  * Runs the fetches concurrently with one shared AbortSignal. The first failure
  * aborts the others, so they stop retrying and paging, and it is the error
@@ -79636,6 +79906,7 @@ async function run() {
   let cardFolder = ''
   try {
     const inputs = new ActionInputs()
+    reportUnusedInputs(inputs)
     core_debug(`Getting stats for ${inputs.trailheadUsername}`)
 
     // Get stats. The calls are independent, so they run concurrently.
@@ -79687,7 +79958,11 @@ async function run() {
 
     // Write on the target branch, from the cards to the display file. Done
     // after every fetch, so a failed one leaves the checkout alone.
+    let isLost = false
     if (updatesFile && inputs.branch !== '') {
+      // Without a commit, restoring the checkout discards the update.
+      isLost =
+        !inputs.commit && currentBranchRef() !== `refs/heads/${inputs.branch}`
       restoreCheckout = switchToBranch(inputs.branch, inputs.token)
     }
 
@@ -79718,10 +79993,21 @@ async function run() {
           inputs.commitMessage,
           () => updateStatsOnFile(inputs.displayFile, dataContent)
         )
+      } else if (isLost) {
+        warning(
+          `commit is false: the update of ${inputs.displayFile} on branch ${inputs.branch} is lost when the checkout is restored. Remove commit: false to keep it, or the branch input.`
+        )
+      } else {
+        info(
+          `commit is false: ${inputs.displayFile} was updated and not committed.`
+        )
       }
     }
 
     setOutput('stats', toStatsOutput(username, data))
+    if (!updatesFile) {
+      info('display-type is output: only the stats output was set.')
+    }
   } catch (error) {
     // Fail the workflow step if an error occurs
     setFailed(error.message)
