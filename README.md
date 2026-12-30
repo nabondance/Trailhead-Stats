@@ -85,7 +85,7 @@ copy workflows and common errors.
          contents: write
        steps:
          - name: Checkout
-           uses: actions/checkout@v4
+           uses: actions/checkout@v7
          - uses: nabondance/trailhead-stats@v3
            with:
              trailhead-username: 'your_trailhead_username'
