@@ -14,7 +14,7 @@ and gives them the workflow.
    `pnpm bundle` or `pnpm package`. A hook blocks them and CI (`dist-guard.yml`)
    fails any other PR touching `dist/`.
 3. **Check with `bash scripts/agent/verify.sh`, not `pnpm test`.** It also runs
-   the format, lint, input contract, build and `dist/` checks.
+   the format, lint, input contract, build, configurator and `dist/` checks.
 4. **Never call `run()` locally.** Unless `display-type` is `output` or `commit`
    is `false`, it commits and pushes. Use `bash scripts/agent/smoke.sh`, which
    cannot write.
@@ -68,7 +68,7 @@ and let the checks pass before merging the release PR.
 | `src/cardBranch.js`    | Publishes the cards on `card-branch`, one commit            |
 | `site/`                | Configurator page, runs `src/card/` in the browser          |
 | `scripts/site/`        | Builds the page from `action.yml` and example profiles      |
-| `scripts/ci/`          | Card previews of the PR comment (`scenarios.js`)            |
+| `scripts/ci/`          | PR card previews (`scenarios.js`), configurator check       |
 
 User docs: `README.md` (start, inputs, outputs), `docs/card.md` (each card
 option, with pictures), `docs/ai-setup.md` (for the assistants of the users),
@@ -104,7 +104,8 @@ option, with pictures), `docs/ai-setup.md` (for the assistants of the users),
 
 ## Skills
 
-- **`verify`**: format, lint, tests, contract, temp build, `dist/` untouched
+- **`verify`**: format, lint, tests, contract, temp build, configurator in a
+  browser, `dist/` untouched
 - **`smoke [username]`**: live read-only run, fails on `undefined` or `null`
 - **`golden [--update]`**: compare rendered output with the v2 baseline
 - **`card-preview [--out dir]`**: render text and cards from fixtures
