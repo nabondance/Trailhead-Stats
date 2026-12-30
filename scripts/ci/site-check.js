@@ -1,0 +1,272 @@
+// Opens the configurator in Chrome and uses it: the unit tests cover the logic of
+// site/, not the page. Fails on a page or console error, on a local file that
+// does not load, and on a choice that does not reach the YAML. Needs no network.
+// Without --dir, it builds the site first.
+// Usage: node scripts/ci/site-check.js [--dir <built site>]
+import fs from 'fs'
+import http from 'http'
+import os from 'os'
+import path from 'path'
+import { isDeepStrictEqual, parseArgs } from 'util'
+import puppeteer from 'puppeteer-core'
+import { findBrowser, resolveBrowserPath } from '../../src/browserPath.js'
+import { buildSite } from '../site/build.js'
+
+// For verify.sh: not a failure, but nothing was checked.
+const SKIPPED = 75
+const TIMEOUT_MS = 10000
+const TYPES = {
+  '.css': 'text/css',
+  '.html': 'text/html; charset=utf-8',
+  '.jpg': 'image/jpeg',
+  '.js': 'text/javascript',
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml'
+}
+// Given instead of every image of another site, so the check works offline.
+const BLANK = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
+const USER = 'site-check'
+// Refused by the action: the folder leaves the repository.
+const REFUSED = '../outside'
+// What the step must have after the choices below, and nothing else.
+const EXPECTED = [
+  `trailhead-username: '${USER}'`,
+  "display-type: 'card'",
+  "dark-style: 'high-contrast'",
+  "show-next-rank: 'visible'",
+  "show-skill-number: '10'"
+]
+
+function serve(dir) {
+  const server = http.createServer((request, response) => {
+    const { pathname } = new URL(request.url, 'http://localhost')
+    // A URL has no "..", so this stays in the folder.
+    const file = path.join(dir, pathname === '/' ? 'index.html' : pathname)
+    fs.readFile(file, (error, content) => {
+      if (error) {
+        response.writeHead(404).end()
+        return
+      }
+      const type = TYPES[path.extname(file)] ?? 'application/octet-stream'
+      response.writeHead(200, { 'content-type': type }).end(content)
+    })
+  })
+  return new Promise((resolve, reject) => {
+    server.on('error', reject)
+    server.listen(0, '127.0.0.1', () => resolve(server))
+  })
+}
+
+async function watch(page, origin, errors) {
+  page.on('pageerror', error => errors.push(`page error: ${error.message}`))
+  page.on('console', message => {
+    if (message.type() !== 'error') return
+    errors.push(`console error: ${message.text()}`)
+  })
+  page.on('requestfailed', request => {
+    errors.push(`not loaded: ${request.url()} ${request.failure()?.errorText}`)
+  })
+  page.on('response', response => {
+    if (response.status() >= 400) {
+      errors.push(`not loaded: ${response.url()} ${response.status()}`)
+    }
+  })
+  await page.setRequestInterception(true)
+  page.on('request', request => {
+    const url = request.url()
+    if (url.startsWith(origin) || url.startsWith('data:')) request.continue()
+    else request.respond({ contentType: 'image/svg+xml', body: BLANK })
+  })
+}
+
+// In the middle of the window, so no bar of the page covers it.
+async function click(page, selector) {
+  const element = await page.waitForSelector(selector)
+  await element.evaluate(node => node.scrollIntoView({ block: 'center' }))
+  await element.click()
+}
+
+async function type(page, selector, text) {
+  const input = await page.waitForSelector(selector, { visible: true })
+  await input.click({ count: 3 })
+  await page.keyboard.type(text)
+  // Leaving the field is when it says what is wrong.
+  await page.keyboard.press('Tab')
+}
+
+// The lines of the step, without their indent.
+async function stepLines(page) {
+  await click(page, '#tab-step')
+  const text = await page.$eval('#yaml', node => node.textContent)
+  return text
+    .split('\n')
+    .map(line => line.trim())
+    .filter(Boolean)
+}
+
+function checkStep(lines, when) {
+  const [uses, withLine, ...values] = lines
+  if (
+    !/^- uses: nabondance\/trailhead-stats@v\d+$/.test(uses) ||
+    withLine !== 'with:' ||
+    !isDeepStrictEqual(values.toSorted(), EXPECTED.toSorted())
+  ) {
+    throw new Error(
+      `${when}, the step is not the expected one.\nExpected: ${EXPECTED.join(', ')}\nShown: ${lines.join(' | ')}`
+    )
+  }
+}
+
+async function waitFor(page, message, condition, ...args) {
+  await page.waitForFunction(condition, {}, ...args).catch(() => {
+    throw new Error(message)
+  })
+}
+
+const started = page =>
+  waitFor(
+    page,
+    'The page did not start: no version or no example card',
+    () =>
+      !document.getElementById('unstarted') &&
+      document.querySelector('#stage iframe:not(.is-loading)')
+  )
+
+// The YAML on screen, before another tab makes it again.
+const shows = (page, line) =>
+  waitFor(
+    page,
+    `The YAML shown did not get ${line}`,
+    text => document.getElementById('yaml').textContent.includes(text),
+    line
+  )
+
+// The frame of the newest card comes first.
+const darkCard = page =>
+  page.$eval('#stage figure[data-theme="dark"] iframe', node => node.srcdoc)
+
+async function use(page, origin) {
+  await page.goto(origin)
+  await started(page)
+  const before = await darkCard(page)
+
+  const [username, , darkStyle, nextRank, skillNumber] = EXPECTED
+  await type(page, '#option-trailhead-username', USER)
+  await shows(page, username)
+
+  // A choice.
+  await click(page, '#group-card summary')
+  await click(
+    page,
+    'label:has(> input[name="dark-style"][value="high-contrast"])'
+  )
+  await shows(page, darkStyle)
+
+  // An on/off.
+  await click(page, '#group-rank summary')
+  await click(page, '#option-show-next-rank')
+  await shows(page, nextRank)
+
+  // A quick number: its buttons are only told apart by their text.
+  await click(page, '#group-skills summary')
+  const quick = await page.evaluateHandle(() =>
+    [...document.querySelectorAll('input[name="show-skill-number"]')].find(
+      input => input.closest('label').textContent === '10'
+    )
+  )
+  await quick.evaluate(input => input.scrollIntoView({ block: 'center' }))
+  await quick.click()
+  await shows(page, skillNumber)
+
+  // A value the action refuses.
+  await click(page, '#group-file summary')
+  await type(page, '#option-card-path', REFUSED)
+  const message = await page.$eval(
+    '#option-card-path-error',
+    node => node.textContent
+  )
+  if (!message) {
+    throw new Error(`card-path "${REFUSED}" is accepted: no error message`)
+  }
+
+  const lines = await stepLines(page)
+  checkStep(lines, 'After the choices')
+  await waitFor(
+    page,
+    'The example card did not change with the choices',
+    html =>
+      document.querySelector('#stage figure[data-theme="dark"] iframe')
+        .srcdoc !== html,
+    before
+  )
+
+  // The address is the link to share. It is written a moment after a change.
+  await waitFor(page, 'The address of the page did not get the choices', () =>
+    location.search.includes('show-skill-number=10')
+  )
+  await page.reload()
+  await started(page)
+  checkStep(await stepLines(page), 'After a reload of the shared link')
+}
+
+async function check(dir) {
+  const server = await serve(dir)
+  const errors = []
+  let browser
+  try {
+    browser = await puppeteer.launch({
+      executablePath: resolveBrowserPath(),
+      args:
+        process.platform === 'linux'
+          ? ['--no-sandbox', '--disable-setuid-sandbox']
+          : [],
+      timeout: 90000
+    })
+    const page = await browser.newPage()
+    page.setDefaultTimeout(TIMEOUT_MS)
+    await page.setViewport({ width: 1400, height: 1000 })
+    // No smooth scroll under a click.
+    await page.emulateMediaFeatures([
+      { name: 'prefers-reduced-motion', value: 'reduce' }
+    ])
+    const origin = `http://127.0.0.1:${server.address().port}/`
+    await watch(page, origin, errors)
+    try {
+      await use(page, origin)
+    } catch (error) {
+      errors.push(error.message)
+    }
+  } finally {
+    await browser?.close()
+    server.closeAllConnections()
+    server.close()
+  }
+  return errors
+}
+
+async function main() {
+  const { values } = parseArgs({ options: { dir: { type: 'string' } } })
+  // CI has Chrome, so its absence there is a failure.
+  if (!process.env.CI && !findBrowser()) {
+    console.log('Site check: SKIPPED, no Chrome or Chromium on this computer')
+    process.exitCode = SKIPPED
+    return
+  }
+  const temp = values.dir
+    ? undefined
+    : fs.mkdtempSync(path.join(os.tmpdir(), 'ths-site-'))
+  try {
+    if (temp) await buildSite(temp)
+    const errors = await check(path.resolve(values.dir ?? temp))
+    for (const error of errors) console.error(`! ${error}`)
+    console.log(`Site check: ${errors.length > 0 ? 'FAIL' : 'PASS'}`)
+    if (errors.length > 0) process.exitCode = 1
+  } finally {
+    if (temp) fs.rmSync(temp, { recursive: true, force: true })
+  }
+}
+
+main().catch(error => {
+  console.error(`Site check: FAIL - ${error.stack || error.message}`)
+  process.exit(1)
+})

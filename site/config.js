@@ -400,7 +400,7 @@ jobs:
       contents: ${access}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 ${stepLines(options, values, version)
   .map(line => `      ${line}\n`)
   .join('')}`
