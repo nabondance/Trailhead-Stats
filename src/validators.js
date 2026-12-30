@@ -117,6 +117,7 @@ function validateBranchNameField(field, fieldName) {
     field.includes('..') ||
     field.includes('@{') ||
     // Control characters, space, and the characters git reserves.
+    // eslint-disable-next-line no-control-regex -- it refuses them
     /[\x00-\x20\x7f~^:?*[\\]/.test(field) ||
     field
       .split('/')
@@ -140,6 +141,7 @@ function validateSingleLineField(field, fieldName, maxLength) {
   if (value === '') {
     throw new Error(`${fieldName} must not be empty.`)
   }
+  // eslint-disable-next-line no-control-regex -- it refuses them
   if (/[\u0000-\u001f\u007f]/.test(value)) {
     throw new Error(
       `${fieldName} must be a single line, without line breaks or control characters.`

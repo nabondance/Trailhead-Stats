@@ -111,6 +111,16 @@ describe('site build', () => {
     expect(fs.readFileSync(file).subarray(0, 3).toString('hex')).toBe('ffd8ff')
   })
 
+  it('guides a user with a workflow or without a repository', () => {
+    const html = fs.readFileSync(path.join(out, 'index.html'), 'utf8')
+    const app = fs.readFileSync(path.join(ROOT, 'site/app.js'), 'utf8')
+    expect(html).toContain('id="show-step"')
+    expect(app).toContain("$('show-step')")
+    expect(html).toContain(
+      'href="https://github.com/nabondance/Trailhead-Stats-template"'
+    )
+  })
+
   it('explains itself when a script does not load', () => {
     const html = fs.readFileSync(path.join(out, 'index.html'), 'utf8')
     const css = fs.readFileSync(path.join(out, 'site/style.css'), 'utf8')
@@ -713,6 +723,17 @@ describe('generated YAML', () => {
       .replace(' # yamllint disable-line', '')
     const yaml = workflowYaml(options, startValues(options), data.version)
     expect(yaml).toBe(example)
+  })
+
+  it('checks out with the same version as the guides', () => {
+    const [used] = /actions\/checkout@v\d+/.exec(
+      workflowYaml(options, startValues(options), '3.0.0')
+    )
+    for (const file of ['README.md', 'docs/ai-setup.md']) {
+      const text = fs.readFileSync(path.join(ROOT, file), 'utf8')
+      const found = text.match(/actions\/checkout@v\d+/g)
+      expect(new Set(found), file).toEqual(new Set([used]))
+    }
   })
 
   it('needs no write access to only set the output', () => {

@@ -8,7 +8,9 @@ follow the [README.md](./README.md).
 ## Prerequisites
 
 - A GitHub account
-- A Salesforce Trailhead account
+- A Salesforce Trailhead account with a **public** profile
+- Your Trailhead username: the last part of the address of your profile,
+  `https://www.salesforce.com/trailblazer/<username>`
 - 2 minutes of your time
 
 ## Step 1: Setup Your Profile README
@@ -40,6 +42,9 @@ follow the [README.md](./README.md).
 1. Click on the green **Run workflow**
 1. Watch the workflow running
 1. Check that it is all green
+
+If your card stops updating one day,
+[turn the workflow on again](README.md#troubleshooting).
 
 ## Step 4: To go Further
 
