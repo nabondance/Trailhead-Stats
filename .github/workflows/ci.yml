@@ -68,6 +68,11 @@ jobs:
         id: pnpm-ci-test
         run: pnpm run ci-test
 
+      - name: Check the configurator
+        id: site-check
+        run: node scripts/ci/site-check.js
+        timeout-minutes: 3
+
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:

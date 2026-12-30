@@ -10,6 +10,8 @@ const COMMIT_USER = ['-c', 'user.name=Trailhead-Stats']
 const COMMIT_EMAIL = ['-c', 'user.email=Trailhead-Stats@noreply.github.com']
 // Same as the commit-message default in action.yml.
 const DEFAULT_COMMIT_MESSAGE = 'Update Trailhead Stats in {file}'
+// When the branch moves during the run, the commit is made again on its new tip.
+const MAX_PUSHES = 3
 
 function workspaceRoot() {
   return path.resolve(process.env.GITHUB_WORKSPACE || process.cwd())
@@ -387,6 +389,20 @@ function currentBranchRef() {
   }
 }
 
+// A path as git writes it in `HEAD:path`: with `/`, on Windows too.
+function gitPath(file, separator = path.sep) {
+  return file.split(separator).join('/')
+}
+
+// The commit of this exact branch on origin, or '' without it.
+function remoteTip(ref, auth) {
+  const line = git('ls-remote', ['ls-remote', 'origin', ref], auth)
+    .split('\n')
+    .map(text => text.split('\t'))
+    .find(([, name]) => name === ref)
+  return line?.[0] || ''
+}
+
 // Whether origin has this exact branch. `ls-remote` exits 2 when nothing
 // matches, and its patterns match ref suffixes, so the name is compared too.
 function remoteHasBranch(ref, auth) {
@@ -514,8 +530,10 @@ function switchToBranch(branch, token = '') {
         `branch ${branch} does not exist on origin. Create it first: this action never creates a branch`
       )
     }
-    const tracking = fetchBranch(branch, auth)
+    // No fetch without a switch: in a shallow clone it would make HEAD look
+    // unpushed, and the push could not start again from the new tip.
     if (!switching) return () => {}
+    const tracking = fetchBranch(branch, auth)
     assertNoLocalOnlyCommits(branch, ref, tracking)
     const original = checkoutTarget()
     // Ignored files are overwritten by default: an earlier step's build output
@@ -537,23 +555,28 @@ function switchToBranch(branch, token = '') {
   }
 }
 
+// What comes before and after the block of the tags, or null without them.
+function aroundBlock(content) {
+  const start = content.indexOf(START_TAG)
+  const end = content.indexOf(END_TAG, start)
+  if (start === -1 || end === -1) return null
+  return [content.substring(0, start), content.substring(end + END_TAG.length)]
+}
+
 function updateStatsOnFile(displayFile, dataContent) {
   try {
     const filePath = displayFilePath(displayFile)
-    let fileContent = fs.readFileSync(filePath, 'utf8')
-
-    const startTagIndex = fileContent.indexOf(START_TAG)
-    const endTagIndex = fileContent.indexOf(END_TAG, startTagIndex)
-    if (startTagIndex === -1 || endTagIndex === -1) {
+    const around = aroundBlock(fs.readFileSync(filePath, 'utf8'))
+    if (!around) {
       throw new Error(`Start or end tag not found in ${displayFile}`)
     }
 
-    fileContent =
-      fileContent.substring(0, startTagIndex) +
-      `${START_TAG}\n${dataContent}\n${END_TAG}` +
-      fileContent.substring(endTagIndex + END_TAG.length)
-
-    fs.writeFileSync(filePath, fileContent, 'utf8')
+    const [before, after] = around
+    fs.writeFileSync(
+      filePath,
+      `${before}${START_TAG}\n${dataContent}\n${END_TAG}${after}`,
+      'utf8'
+    )
     core.debug('File updated successfully.')
   } catch (error) {
     throw new Error(`Error updating ${displayFile}: ${error.message}`)
@@ -568,76 +591,185 @@ function commitMessage(template, displayFile) {
   return template.replace(/\{file\}/g, () => file)
 }
 
+// The commit a new one can be made again on, after the branch moved, or '' when
+// that would lose something: an earlier step's commit that is not on this branch
+// of origin, or its uncommitted changes to the display file outside the tags.
+function retryBase(file, ref) {
+  try {
+    const unpushed = git('rev-list', [
+      'rev-list',
+      '--max-count=1',
+      'HEAD',
+      // This branch only: another one of origin does not keep the commit here.
+      `^refs/remotes/origin/${ref.slice('refs/heads/'.length)}`,
+      '--'
+    ])
+    if (unpushed !== '') return ''
+    // As checked out, so line ending conversions do not count as changes.
+    const committed = aroundBlock(
+      git('cat-file', ['cat-file', '--filters', `HEAD:${gitPath(file)}`])
+    )
+    const current = aroundBlock(
+      fs.readFileSync(path.join(workspaceRoot(), file), 'utf8')
+    )
+    if (!committed || JSON.stringify(committed) !== JSON.stringify(current)) {
+      return ''
+    }
+    return git('rev-parse', ['rev-parse', '--verify', 'HEAD']).trim()
+  } catch {
+    return '' // no commit yet, no tracking ref, or a new display file
+  }
+}
+
+// Commits only the display file and the given card files. Returns what the push
+// needs, or null when there is nothing to commit.
+function commitUpdate(displayFile, cardFiles, token, message) {
+  const paths = [
+    displayFilePath(displayFile),
+    ...cardFiles
+      .map(file => workspacePath(file, 'card-path'))
+      .filter(file => fs.existsSync(file))
+  ].map(repoPath)
+
+  // Nothing to commit is a success, whatever is checked out. Ignored files
+  // are listed so that `git add` reports them instead of a silent no-op.
+  const changes = git('status', [
+    'status',
+    '--porcelain',
+    '--ignored',
+    '--',
+    ...paths
+  ]).trim()
+  if (changes === '') return null
+
+  // Every check runs before the first change to the index.
+  const branch = targetBranch()
+  const auth = pushAuth(token)
+  if (auth.noHooks.length > 0) assertNotLfs(paths)
+  const { secrets } = auth
+  const base = retryBase(paths[0], branch)
+
+  git('add', [...auth.noHooks, 'add', '--', ...paths], { secrets })
+  // Staged changes can cancel out against the new content.
+  const staged = git('diff', [
+    'diff',
+    '--cached',
+    '--name-only',
+    '--',
+    ...paths
+  ]).trim()
+  if (staged === '') return null
+
+  git(
+    'commit',
+    [
+      ...auth.noHooks,
+      ...COMMIT_USER,
+      ...COMMIT_EMAIL,
+      'commit',
+      '--only',
+      // A separate argument without a shell: the message is never parsed
+      // as an option or interpreted, whatever it starts with or contains.
+      '-m',
+      commitMessage(message, displayFile),
+      '--',
+      ...paths
+    ],
+    { secrets }
+  )
+  return { branch, auth, base }
+}
+
+// The tracking ref of the branch if someone else moved it on origin, or '' if it
+// did not move or cannot be read. Our own commit there is not a move: with
+// several push URLs, one can accept it while another refuses.
+function movedBranch(ref, base, token) {
+  try {
+    // The fetch URL can differ from the push URL the token was checked for.
+    const auth = pushAuth(token, originFetchAndPushUrls())
+    const tip = remoteTip(ref, auth)
+    const ours = git('rev-parse', ['rev-parse', '--verify', 'HEAD']).trim()
+    // Read before fetching: a fetch of an unmoved branch would still cut the
+    // history of a shallow clone.
+    if (!tip || tip === base || tip === ours) return ''
+    return fetchBranch(ref.slice('refs/heads/'.length), auth)
+  } catch (error) {
+    core.debug(`Could not read the branch again: ${error.message}`)
+    return ''
+  }
+}
+
+// Replaces our commit, which was not pushed, with the new tip of the branch,
+// then puts the cards back. The checkout keeps the other local changes, and
+// fails rather than overwrite one.
+function moveToNewTip(ref, tracking, cardFiles, noHooks, pushError) {
+  const cards = cardFiles
+    .filter(file => fs.existsSync(workspacePath(file, 'card-path')))
+    .map(file => [file, fs.readFileSync(workspacePath(file, 'card-path'))])
+  try {
+    git('checkout', [
+      ...noHooks,
+      'checkout',
+      '--quiet',
+      '--no-overwrite-ignore',
+      '--no-track',
+      '-B',
+      ref.slice('refs/heads/'.length),
+      tracking,
+      '--'
+    ])
+  } catch (error) {
+    throw new Error(
+      `${pushError.message}. The branch moved, but the commit could not be made again on it: ${error.message}`
+    )
+  }
+  for (const [file, bytes] of cards) {
+    // Checked again: the new tip can have other folders and symlinks.
+    const target = workspacePath(file, 'card-path')
+    fs.mkdirSync(path.dirname(target), { recursive: true })
+    // A link there is replaced, never written through to another file.
+    fs.rmSync(target, { force: true })
+    fs.writeFileSync(target, bytes)
+  }
+}
+
 // Commits only the display file and the given card files, then pushes them to
 // the checked out branch: the one the workflow runs on, or the `branch` input.
+// `applyUpdate` writes the block in the display file again, which is needed to
+// start over when the branch moved during the run.
 function pushUpdatedFile(
   displayFile,
   cardFiles = [],
   token = '',
-  message = DEFAULT_COMMIT_MESSAGE
+  message = DEFAULT_COMMIT_MESSAGE,
+  applyUpdate = null
 ) {
   try {
-    const paths = [
-      displayFilePath(displayFile),
-      ...cardFiles
-        .map(file => workspacePath(file, 'card-path'))
-        .filter(file => fs.existsSync(file))
-    ].map(repoPath)
-
-    // Nothing to commit is a success, whatever is checked out. Ignored files
-    // are listed so that `git add` reports them instead of a silent no-op.
-    const changes = git('status', [
-      'status',
-      '--porcelain',
-      '--ignored',
-      '--',
-      ...paths
-    ]).trim()
-    if (changes === '') {
-      core.debug('No changes detected. Skipping commit and push.')
-      return
+    for (let pushes = 1; ; pushes++) {
+      const commit = commitUpdate(displayFile, cardFiles, token, message)
+      if (!commit) {
+        core.debug('No changes detected. Skipping commit and push.')
+        return
+      }
+      const { branch, auth, base } = commit
+      try {
+        git('push', [...auth.noHooks, 'push', 'origin', `HEAD:${branch}`], auth)
+        core.debug(`Changes pushed to branch: ${branch}`)
+        return
+      } catch (pushError) {
+        // git's message is translated, so the branch is read instead.
+        const tracking =
+          applyUpdate && base && pushes < MAX_PUSHES
+            ? movedBranch(branch, base, token)
+            : ''
+        if (!tracking) throw pushError
+        core.info(
+          `The branch ${branch} moved during the run, trying again on its new tip, where the local branch stays.`
+        )
+        moveToNewTip(branch, tracking, cardFiles, auth.noHooks, pushError)
+        applyUpdate()
+      }
     }
-
-    // Every check runs before the first change to the index.
-    const branch = targetBranch()
-    const auth = pushAuth(token)
-    if (auth.noHooks.length > 0) assertNotLfs(paths)
-    const { secrets } = auth
-
-    git('add', [...auth.noHooks, 'add', '--', ...paths], { secrets })
-    // Staged changes can cancel out against the new content.
-    const staged = git('diff', [
-      'diff',
-      '--cached',
-      '--name-only',
-      '--',
-      ...paths
-    ]).trim()
-    if (staged === '') {
-      core.debug('No changes detected. Skipping commit and push.')
-      return
-    }
-
-    git(
-      'commit',
-      [
-        ...auth.noHooks,
-        ...COMMIT_USER,
-        ...COMMIT_EMAIL,
-        'commit',
-        '--only',
-        // A separate argument without a shell: the message is never parsed
-        // as an option or interpreted, whatever it starts with or contains.
-        '-m',
-        commitMessage(message, displayFile),
-        '--',
-        ...paths
-      ],
-      { secrets }
-    )
-    git('push', [...auth.noHooks, 'push', 'origin', `HEAD:${branch}`], auth)
-
-    core.debug(`Changes pushed to branch: ${branch}`)
   } catch (error) {
     throw new Error(`Error pushing changes: ${error.message}`)
   }
@@ -646,10 +778,12 @@ function pushUpdatedFile(
 export {
   COMMIT_EMAIL,
   COMMIT_USER,
+  MAX_PUSHES,
   assertBranchInput,
   currentBranchRef,
   fetchBranch,
   git,
+  gitPath,
   isSshUrl,
   originFetchAndPushUrls,
   originUrls,

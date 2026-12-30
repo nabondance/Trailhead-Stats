@@ -11,12 +11,16 @@ step() {
   local name="$1"
   shift
   echo "--- $name"
-  if "$@"; then
-    echo "$name: OK"
-  else
-    echo "$name: FAIL"
-    FAILED+=("$name")
-  fi
+  "$@"
+  case "$?" in
+    0) echo "$name: OK" ;;
+    # site-check.js without a browser. CI never skips it.
+    75) echo "$name: SKIPPED" ;;
+    *)
+      echo "$name: FAIL"
+      FAILED+=("$name")
+      ;;
+  esac
 }
 
 # Quoted glob: matches what CI's shell passes to Prettier.
@@ -50,6 +54,7 @@ step lint pnpm run lint
 step tests env CI=true pnpm exec vitest run
 step contract node scripts/agent/action-contract.js
 step build build_to_temp
+step site node scripts/ci/site-check.js
 step dist dist_untouched
 
 if [ "${#FAILED[@]}" -eq 0 ]; then
