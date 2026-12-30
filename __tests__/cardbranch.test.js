@@ -360,6 +360,21 @@ describe('publishCards', () => {
     expect(pushes).toBe(1)
   })
 
+  it('keeps the error of the push when origin cannot be read again', () => {
+    publish('first')
+    fs.writeFileSync(
+      path.join(remote, 'hooks', 'pre-receive'),
+      '#!/bin/sh\nmv HEAD HEAD.gone\nexit 1\n',
+      { mode: 0o755 }
+    )
+
+    expect(() => publish('second')).toThrow('git push failed')
+    expect(fs.existsSync(path.join(remote, 'HEAD.gone'))).toBe(true)
+    expect(core.debug).toHaveBeenCalledWith(
+      expect.stringContaining('Could not read the branch again: ')
+    )
+  })
+
   it('does not take its own commit for a move, with several push URLs', () => {
     publish('first')
     const mirror = path.join(tmp, 'mirror.git')
