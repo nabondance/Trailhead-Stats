@@ -1,5 +1,6 @@
 // The controls. Each one is built from its option, so a new input of action.yml
 // gets one by itself.
+import { isCompact } from '../src/inputRules.js'
 import { USERNAME, cleanValue } from './config.js'
 import { announce, el, svg } from './dom.js'
 import { sketch } from './pictures.js'
@@ -30,7 +31,9 @@ function createForm({ change, drawChoice, startColor, allValues }) {
 
   function builder(option) {
     if (isOnOff(option)) return checkbox
-    if (option.choices) return choice
+    if (option.choices) {
+      return describeOption(option).inCompact ? choiceOrBox : choice
+    }
     const { items, menu: values, quick } = describeOption(option)
     if (items) return sortedList
     if (values) return menu
@@ -94,6 +97,37 @@ function createForm({ change, drawChoice, startColor, allValues }) {
       ),
       help
     ]
+  }
+
+  // The compact card only shows or hides these. The box replaces the choices
+  // there, and gives back the display that it hid.
+  function choiceOrBox(context) {
+    const { option, id } = context
+    const { inCompact } = describeOption(option)
+    const choices = choice(context).filter(Boolean)
+    const { show } = controls.get(option.name)
+    const input = el('input', { type: 'checkbox', id: `${id}-shown` })
+    const box = el(
+      'label',
+      { class: 'check' },
+      input,
+      el('span', { class: 'label', title: option.name }, inCompact)
+    )
+    let shown = option.default
+    input.addEventListener('change', () => {
+      if (!input.checked) shown = allValues()[option.name]
+      const value = input.checked ? shown : 'hidden'
+      show(value)
+      change(option.name, value)
+    })
+    register(option, show)
+    controls.get(option.name).adapt = values => {
+      const isBox = isCompact(values)
+      box.hidden = !isBox
+      for (const element of choices) element.hidden = isBox
+      input.checked = values[option.name] !== 'hidden'
+    }
+    return [box, ...choices]
   }
 
   function menu({ option, id, label, help }) {

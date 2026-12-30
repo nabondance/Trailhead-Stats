@@ -1,6 +1,6 @@
 // The inputs that a run does nothing with, for one line of the log.
 import * as core from '@actions/core'
-import { isIgnored, unusedInCard } from './inputRules.js'
+import { isCompact, isIgnored, unusedInCard } from './inputRules.js'
 
 // The runner passes an input that is not set with its default, so only a
 // different value shows that it was. The same as action.yml, without `token`,
@@ -78,6 +78,15 @@ function unusedColor(name, values) {
     : undefined
 }
 
+// The compact card only reads whether it is `hidden`.
+function unusedDisplay(name, values) {
+  return name === 'show-certification' &&
+    isCompact(values) &&
+    values[name] !== 'hidden'
+    ? 'card-layout is compact'
+    : undefined
+}
+
 // Why the run is the same without this input, or undefined.
 function unusedReason(name, values) {
   const type = values['display-type']
@@ -92,7 +101,11 @@ function unusedReason(name, values) {
   if (type === 'text') {
     return CARD_ONLY.test(name) ? 'display-type is text' : undefined
   }
-  return unusedInCard(name, values) ?? unusedColor(name, values)
+  return (
+    unusedInCard(name, values) ??
+    unusedDisplay(name, values) ??
+    unusedColor(name, values)
+  )
 }
 
 // Takes the validated inputs for `commit`, which has several spellings.

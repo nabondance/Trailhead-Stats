@@ -42,6 +42,8 @@ function languageName(locale) {
 
 // The first match wins. `picture` is how the values are drawn: `card` is a small
 // example card, `bars` the skill bars, `display` a sketch of the display mode.
+// `inCompact` is the label of a box that replaces the choices on the compact card,
+// which only reads whether the value is `hidden`.
 // So that nobody has to type a value: `items` are the names to tick and to sort,
 // `menu` the values to pick from, and `quick` the usual ones, next to a field.
 const WORDING = [
@@ -146,7 +148,13 @@ const WORDING = [
   },
   { match: /^show-skill-custom-color-low$/, label: 'Low', set: OWN_COLORS },
   {
-    match: /^show-(certification|(super|event-)?badge|stamp)$/,
+    match: /^show-certification$/,
+    label: 'Show them as',
+    picture: 'display',
+    inCompact: 'Show my certifications'
+  },
+  {
+    match: /^show-((super|event-)?badge|stamp)$/,
     label: 'Show them as',
     picture: 'display'
   },

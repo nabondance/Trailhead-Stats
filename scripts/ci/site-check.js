@@ -268,6 +268,42 @@ async function createRepository(page, origin) {
   }
 }
 
+// The compact card has no display to choose, only a box, which must not lose the
+// one of the full card.
+async function useCompact(page, origin) {
+  await page.goto(`${origin}?card-layout=compact&show-certification=table`)
+  await started(page)
+  const box = '#option-show-certification-shown'
+  const expectBox = (message, isBox) =>
+    waitFor(
+      page,
+      message,
+      (selector, expected) => {
+        const isShown = id => document.querySelector(id).offsetParent !== null
+        return (
+          isShown(selector) === expected &&
+          isShown('#option-show-certification') !== expected
+        )
+      },
+      box,
+      isBox
+    )
+  await click(page, '#group-certifications summary')
+  await expectBox('The compact card offers the displays it does not have', true)
+  await click(page, box)
+  await shows(page, "show-certification: 'hidden'")
+  await click(page, box)
+  await shows(page, "show-certification: 'table'")
+  await click(page, '#group-card summary')
+  await click(page, 'label:has(> input[name="card-layout"][value="full"])')
+  await expectBox('The full card does not offer the displays', false)
+  const isKept = await page.$eval(
+    'input[name="show-certification"][value="table"]',
+    input => input.checked
+  )
+  if (!isKept) throw new Error('The full card lost the chosen display')
+}
+
 async function check(dir) {
   const server = await serve(dir)
   const errors = []
@@ -293,6 +329,7 @@ async function check(dir) {
     try {
       await use(page, origin)
       await createRepository(page, origin)
+      await useCompact(page, origin)
     } catch (error) {
       errors.push(error.message)
     }

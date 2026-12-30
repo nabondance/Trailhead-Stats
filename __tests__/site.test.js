@@ -593,6 +593,18 @@ describe('wording', () => {
         )
       }
     }
+    // Choices that all give the same card, once shown, are a box there.
+    const alike = options.filter(({ name, choices }) => {
+      if (!/^show-/.test(name) || !(choices?.length > 2)) return false
+      const drawn = choices
+        .filter(value => value !== 'hidden')
+        .map(value => card({ ...compact, [name]: value }))
+      const hidden = card({ ...compact, [name]: 'hidden' })
+      return new Set(drawn).size === 1 && drawn[0] !== hidden
+    })
+    const boxes = options.filter(item => describeOption(item).inCompact)
+    expect(boxes).toEqual(alike)
+    expect(boxes.map(({ name }) => name)).toEqual(['show-certification'])
   })
 })
 

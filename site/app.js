@@ -144,11 +144,9 @@ function start({ version, options, baseInputs, profiles, text }) {
         group.options.some(({ name }) => values[name] !== initial[name])
       )
       for (const option of group.options) {
-        form.controls.get(option.name).element.hidden = !isUseful(
-          option,
-          group,
-          values
-        )
+        const { element, adapt } = form.controls.get(option.name)
+        element.hidden = !isUseful(option, group, values)
+        adapt?.(values)
       }
       for (const set of $('groups').querySelectorAll('fieldset')) {
         set.hidden = !set.querySelector('.row:not([hidden])')

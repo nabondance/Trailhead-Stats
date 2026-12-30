@@ -213,6 +213,12 @@ describe('unused inputs', () => {
     expect(unusedReason('branch', values)).toBeUndefined()
   })
 
+  it('keeps show-certification when it hides them on the compact card', () => {
+    const compact = { ...BASE, ...CARD, 'card-layout': 'compact' }
+    const values = { ...compact, 'show-certification': 'hidden' }
+    expect(unusedReason('show-certification', values)).toBeUndefined()
+  })
+
   it.each([
     [
       'card-resolution',
@@ -223,6 +229,11 @@ describe('unused inputs', () => {
     [
       'show-badge-latest',
       { ...CARD, 'card-layout': 'compact' },
+      'card-layout is compact'
+    ],
+    [
+      'show-certification',
+      { ...CARD, 'card-layout': 'compact', 'show-certification': 'table' },
       'card-layout is compact'
     ],
     [
