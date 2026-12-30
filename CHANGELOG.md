@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.8.0](https://github.com/nabondance/Trailhead-Stats/compare/v3.7.0...v3.8.0) (2026-12-30)
+
+
+### Features
+
+* **ui:** help users without a profile repository to create it ([#363](https://github.com/nabondance/Trailhead-Stats/issues/363)) ([82ae1a6](https://github.com/nabondance/Trailhead-Stats/commit/82ae1a6340c37b83e249e21fa231c116dbbc688f))
+
+
+### Bug Fixes
+
+* **ui:** only offer the choices that change something ([#362](https://github.com/nabondance/Trailhead-Stats/issues/362)) ([316203a](https://github.com/nabondance/Trailhead-Stats/commit/316203ad540cf76b44ed92dfb91d8a29dba79d51))
+
 ## [3.7.0](https://github.com/nabondance/Trailhead-Stats/compare/v3.6.1...v3.7.0) (2026-12-30)
 
 
