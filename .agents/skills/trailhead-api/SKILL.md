@@ -35,8 +35,12 @@ Endpoints:
 - `community`: `https://community.api.trailhead.com/graphql`, only used by
   `src/mvpStatus.js` (see below)
 
-Profile queries use `{ slug, hasSlug: true }`. Paginated queries add `count` and
-`after`. The stamps query also takes `first`.
+Profile queries use `{ slug, hasSlug: true }`, and the badges query adds `count`
+and `after`. The stamps query takes `{ slug, first, after }`.
+
+The queries ask only for what the action reads, and only send the variables they
+declare. `__tests__/queryfields.test.js` fails when a field that is read is
+missing from a query, so a new one must be in its made-up answers too.
 
 Introspection is off on all three, so a field cannot be found by listing the
 schema. Before calling some data unavailable, check the sibling project
