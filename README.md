@@ -38,8 +38,8 @@ https://github.com/user-attachments/assets/c38ba9ac-c015-4c2d-8c25-153a21c4f89b
 
 Other ways to start:
 
-- **You have no profile README yet:** follow the [quickstart](QUICKSTART.md). It
-  uses a template, and takes 2 minutes.
+- **You have no profile README yet:** the configurator helps you create it, or
+  follow the [quickstart](QUICKSTART.md). It takes 2 minutes.
 - **You use an AI assistant:** [give it this prompt](#with-an-ai-assistant).
 - **You know GitHub Actions:** [write the workflow by hand](#by-hand).
 

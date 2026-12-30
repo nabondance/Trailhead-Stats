@@ -209,6 +209,39 @@ async function use(page, origin) {
   checkStep(await stepLines(page), 'After a reload of the shared link')
 }
 
+// The buttons for a user without a profile repository. Nothing opens: the
+// address is kept instead.
+async function createRepository(page, origin) {
+  await page
+    .browserContext()
+    .overridePermissions(origin, [
+      'clipboard-read',
+      'clipboard-sanitized-write'
+    ])
+  await page.evaluate(() => {
+    window.open = url => {
+      window.opened = url
+    }
+  })
+  await type(page, '#repository', USER)
+  for (const [action, start] of [
+    ['create', 'https://github.com/new?template_owner='],
+    ['replace', `https://github.com/${USER}/${USER}/edit/main/`]
+  ]) {
+    await click(page, `button[form="github"][value="${action}"]`)
+    await waitFor(
+      page,
+      `The "${action}" button did not open ${start}`,
+      text => window.opened?.startsWith(text),
+      start
+    )
+  }
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  if (!copied.startsWith('name:') || !copied.includes(EXPECTED[0])) {
+    throw new Error(`The workflow was not copied. In the clipboard: ${copied}`)
+  }
+}
+
 async function check(dir) {
   const server = await serve(dir)
   const errors = []
@@ -233,6 +266,7 @@ async function check(dir) {
     await watch(page, origin, errors)
     try {
       await use(page, origin)
+      await createRepository(page, origin)
     } catch (error) {
       errors.push(error.message)
     }

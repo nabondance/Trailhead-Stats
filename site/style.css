@@ -862,6 +862,26 @@ summary:hover > :first-child {
   margin-bottom: 0.75rem;
 }
 
+.new-repository {
+  padding: 0.875rem 1rem;
+  margin-top: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.new-repository h4 {
+  margin: 0 0 0.25rem;
+}
+
+.publish .new-repository ol {
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.new-repository .help {
+  margin-top: 0.25rem;
+}
+
 .github-fields label {
   display: block;
   margin-bottom: 0.25rem;
