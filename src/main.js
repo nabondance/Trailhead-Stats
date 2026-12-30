@@ -6,6 +6,7 @@ import { displayStats, prepareData } from './displayStats.js'
 import { toStatsOutput } from './statsOutput.js'
 import { ActionInputs } from './actionInputs.js'
 import {
+  currentBranchRef,
   updateStatsOnFile,
   pushUpdatedFile,
   switchToBranch
@@ -111,7 +112,11 @@ async function run() {
 
     // Write on the target branch, from the cards to the display file. Done
     // after every fetch, so a failed one leaves the checkout alone.
+    let isLost = false
     if (updatesFile && inputs.branch !== '') {
+      // Without a commit, restoring the checkout discards the update.
+      isLost =
+        !inputs.commit && currentBranchRef() !== `refs/heads/${inputs.branch}`
       restoreCheckout = switchToBranch(inputs.branch, inputs.token)
     }
 
@@ -141,6 +146,10 @@ async function run() {
           inputs.token,
           inputs.commitMessage,
           () => updateStatsOnFile(inputs.displayFile, dataContent)
+        )
+      } else if (isLost) {
+        core.warning(
+          `commit is false: the update of ${inputs.displayFile} on branch ${inputs.branch} is lost when the checkout is restored. Remove commit: false to keep it, or the branch input.`
         )
       } else {
         core.info(

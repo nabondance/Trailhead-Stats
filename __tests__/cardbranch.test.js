@@ -360,6 +360,23 @@ describe('publishCards', () => {
     expect(pushes).toBe(1)
   })
 
+  it('does not take its own commit for a move, with several push URLs', () => {
+    publish('first')
+    const mirror = path.join(tmp, 'mirror.git')
+    run(tmp, 'clone', '-q', '--bare', remote, mirror)
+    fs.writeFileSync(
+      path.join(mirror, 'hooks', 'pre-receive'),
+      '#!/bin/sh\nexit 1\n',
+      { mode: 0o755 }
+    )
+    run(ws, 'remote', 'set-url', '--add', '--push', 'origin', remote)
+    run(ws, 'remote', 'set-url', '--add', '--push', 'origin', mirror)
+
+    expect(() => publish('second')).toThrow('git push failed')
+    expect(content(CARDS[0])).toBe('second TScard-light.png')
+    expect(core.info).not.toHaveBeenCalled()
+  })
+
   it('works next to the branch input', () => {
     run(ws, 'push', '-q', 'origin', 'main:stats')
     const restore = switchToBranch('stats')

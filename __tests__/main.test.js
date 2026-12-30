@@ -21,7 +21,8 @@ vi.mock('../src/updateFile.js', async importOriginal => ({
   ...(await importOriginal()),
   updateStatsOnFile: vi.fn(),
   pushUpdatedFile: vi.fn(),
-  switchToBranch: vi.fn()
+  switchToBranch: vi.fn(),
+  currentBranchRef: vi.fn(() => 'refs/heads/main')
 }))
 vi.mock('../src/cardBranch.js', async importOriginal => ({
   ...(await importOriginal()),
@@ -151,6 +152,22 @@ describe('run', () => {
       'commit is false: README.md was updated and not committed.'
     )
   })
+
+  it.each([
+    ['refs/heads/main', 'warning', expect.stringMatching(/gh-pages is lost/)],
+    // Nothing is restored, so the update stays in the workspace.
+    ['refs/heads/gh-pages', 'info', expect.stringMatching(/not committed\.$/)]
+  ])(
+    'says what becomes of an update without a commit on a branch: from %s',
+    async (current, level, line) => {
+      updateFile.currentBranchRef.mockReturnValueOnce(current)
+      setInputs({ commit: 'false', branch: 'gh-pages' })
+
+      await main.run()
+
+      expect(core[level]).toHaveBeenCalledWith(line)
+    }
+  )
 
   it('says when only the output was set', async () => {
     setInputs({ 'display-type': 'output' })
