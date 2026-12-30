@@ -197,10 +197,7 @@ describe('cardGenerator Tests', () => {
     })
 
     it.each([
-      [
-        'setContent times out',
-        { setContent: 'Navigation timeout of 30000 ms exceeded' }
-      ],
+      ['setContent fails', { setContent: 'Target closed' }],
       ['the card element is missing', { card: null }]
     ])('closes the browser when %s', async (_label, failure) => {
       const close = vi.fn().mockResolvedValue(null)
@@ -211,7 +208,7 @@ describe('cardGenerator Tests', () => {
           on: vi.fn(),
           setViewport: vi.fn().mockResolvedValue(null),
           setContent: failure.setContent
-            ? vi.fn().mockRejectedValue(timeoutError(failure.setContent))
+            ? vi.fn().mockRejectedValue(new Error(failure.setContent))
             : vi.fn().mockResolvedValue(null),
           $: vi.fn().mockResolvedValue(failure.card)
         }),
@@ -567,6 +564,62 @@ describe('cardGenerator Tests', () => {
       )
     })
 
+    it('goes on when the card render times out twice', async () => {
+      core.warning.mockClear()
+      const setContent = vi
+        .fn()
+        .mockRejectedValue(timeoutError('Navigation timeout of 90000 ms'))
+      const evaluate = vi.fn()
+      const screenshot = vi.fn()
+      puppeteer.launch.mockResolvedValueOnce({
+        newPage: vi.fn().mockResolvedValue({
+          setJavaScriptEnabled: vi.fn(),
+          setRequestInterception: vi.fn(),
+          on: vi.fn(),
+          setViewport: vi.fn(),
+          setContent,
+          evaluate,
+          $: vi.fn().mockResolvedValue({
+            $$eval: vi.fn().mockResolvedValue([]),
+            boundingBox: vi
+              .fn()
+              .mockResolvedValue({ width: 840, height: 1500 }),
+            screenshot
+          })
+        }),
+        close: vi.fn()
+      })
+
+      await generateCard(mockData, mockInputs, 'light')
+
+      expect(setContent).toHaveBeenCalledTimes(2)
+      // What is still loading is stopped before the icons are counted.
+      expect(evaluate).toHaveBeenCalledTimes(1)
+      const stop = vi.fn()
+      vi.stubGlobal('window', { stop })
+      evaluate.mock.calls[0][0]()
+      vi.unstubAllGlobals()
+      expect(stop).toHaveBeenCalledTimes(1)
+      expect(screenshot).toHaveBeenCalledTimes(1)
+      expect(core.warning).toHaveBeenCalledWith(
+        'Card render timed out again, going on without what did not load: Navigation timeout of 90000 ms'
+      )
+    })
+
+    it('fails when the retry of a timed-out render fails otherwise', async () => {
+      const setContent = vi
+        .fn()
+        .mockRejectedValueOnce(timeoutError('90000 ms'))
+        .mockRejectedValueOnce(new Error('Target closed'))
+      const { close, screenshot } = mockBrowser(setContent)
+
+      await expect(generateCard(mockData, mockInputs, 'light')).rejects.toThrow(
+        'Target closed'
+      )
+      expect(screenshot).not.toHaveBeenCalled()
+      expect(close).toHaveBeenCalledTimes(1)
+    })
+
     describe('icons that fail to load', () => {
       const ICON = 'https://res.cloudinary.com/a.png'
       const OTHER = 'https://res.cloudinary.com/b.png'
@@ -643,6 +696,77 @@ describe('cardGenerator Tests', () => {
         expect(core.warning).toHaveBeenCalledExactlyOnceWith(
           'Card icons that did not load: 1'
         )
+      })
+
+      const icons = count =>
+        Array.from({ length: count }, (_, i) => `${ICON}?${i}`)
+      // The first `count` icons work.
+      const first = count => source => Number(source.split('?')[1]) < count
+
+      it.each([
+        [2, 2],
+        [3, 4],
+        [3, 5]
+      ])('throws when %d icons of %d are missing', async (lost, total) => {
+        const { page, card } = fakeCard(icons(total), first(total - lost))
+
+        await expect(reloadBrokenIcons(page, card)).rejects.toThrow(
+          `Card icons that did not load: ${lost} of ${total}. The card was not updated, run the workflow again later`
+        )
+        expect(core.warning).not.toHaveBeenCalled()
+      })
+
+      it.each([
+        [1, 1],
+        [2, 4],
+        [3, 6]
+      ])('only warns when %d icons of %d are missing', async (lost, total) => {
+        const { page, card } = fakeCard(icons(total), first(total - lost))
+
+        await reloadBrokenIcons(page, card)
+
+        expect(core.warning).toHaveBeenCalledExactlyOnceWith(
+          `Card icons that did not load: ${lost}`
+        )
+      })
+
+      it('counts each address once, and no inline image', async () => {
+        const inline = ['a', 'b', 'c'].map(name => `data:image/png,${name}`)
+        const down = fakeCard([...inline, ICON, OTHER], () => false)
+        down.icons.slice(0, 3).forEach(icon => (icon.naturalWidth = 64))
+        await expect(reloadBrokenIcons(down.page, down.card)).rejects.toThrow(
+          '2 of 2'
+        )
+
+        // Two of the six images, but one address of the three.
+        const repeated = fakeCard(
+          [ICON, ICON, OTHER, `${OTHER}?2`],
+          source => source !== ICON
+        )
+        await reloadBrokenIcons(repeated.page, repeated.card)
+        expect(core.warning).toHaveBeenCalledExactlyOnceWith(
+          'Card icons that did not load: 1'
+        )
+      })
+
+      it('counts a half-loaded icon as missing, and does not draw it', async () => {
+        const { page, card, icons } = fakeCard([ICON, OTHER], () => false)
+        for (const icon of icons) {
+          icon.naturalWidth = 64
+          icon.complete = true
+          icon.removeAttribute = vi.fn()
+        }
+        Object.assign(icons[0], { complete: false })
+        // Asking again does not give it a size: it keeps the one it has.
+        Object.defineProperty(icons[0], 'src', { get: () => ICON, set() {} })
+
+        await reloadBrokenIcons(page, card)
+
+        expect(core.warning).toHaveBeenCalledExactlyOnceWith(
+          'Card icons that did not load: 1'
+        )
+        expect(icons[0].removeAttribute).toHaveBeenCalledExactlyOnceWith('src')
+        expect(icons[1].removeAttribute).not.toHaveBeenCalled()
       })
 
       it('goes on when an icon never answers, but not after a crash', async () => {

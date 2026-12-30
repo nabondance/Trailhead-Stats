@@ -91,9 +91,18 @@ const ICON_RETRY_DELAYS = [1000, 3000]
 
 /* v8 ignore start -- these run in the browser */
 
+// One stopped halfway can have a size, but it is not complete.
 const brokenIcons = icons =>
   icons
-    .filter(icon => icon.src && icon.naturalWidth === 0)
+    .filter(
+      icon => icon.src && (icon.complete === false || icon.naturalWidth === 0)
+    )
+    .map(({ src }) => src)
+
+// An inline image is not fetched, so it says nothing about the image host.
+const fetchedIcons = icons =>
+  icons
+    .filter(icon => icon.src && !icon.src.startsWith('data:'))
     .map(({ src }) => src)
 
 function requestAgain(icons, addresses) {
@@ -105,11 +114,19 @@ function requestAgain(icons, addresses) {
 
 const stopLoading = () => window.stop()
 
+// Half of an icon must not show on the card.
+function dropPartialIcons(icons) {
+  for (const icon of icons) {
+    if (icon.complete === false) icon.removeAttribute('src')
+  }
+}
+
 /* v8 ignore stop */
 
 // A server can fail for one icon out of hundreds, and the page then shows a
 // broken image. Asks for these icons again. One that is really gone stays
-// broken, with a warning: it must not stop every later update of the card.
+// broken, with a warning: it must not stop every later update of the card. Most
+// of them missing is an outage, which must not replace the last good card.
 async function reloadBrokenIcons(page, card) {
   for (const delay of ICON_RETRY_DELAYS) {
     const broken = await card.$$eval('img', brokenIcons)
@@ -127,8 +144,17 @@ async function reloadBrokenIcons(page, card) {
       await page.evaluate(stopLoading)
     }
   }
-  const missing = new Set(await card.$$eval('img', brokenIcons)).size
-  if (missing > 0) core.warning(`Card icons that did not load: ${missing}`)
+  const broken = new Set(await card.$$eval('img', brokenIcons))
+  if (broken.size === 0) return
+  const fetched = new Set(await card.$$eval('img', fetchedIcons))
+  const lost = [...fetched].filter(src => broken.has(src)).length
+  if (lost >= 2 && lost > fetched.size / 2) {
+    throw new Error(
+      `Card icons that did not load: ${lost} of ${fetched.size}. The card was not updated, run the workflow again later`
+    )
+  }
+  core.warning(`Card icons that did not load: ${broken.size}`)
+  await card.$$eval('img', dropPartialIcons)
 }
 
 // The window the card is drawn in, in CSS pixels.
@@ -261,7 +287,17 @@ async function createCard(
     } catch (error) {
       if (error?.name !== 'TimeoutError') throw error
       core.warning(`Card render timed out, retrying once: ${error.message}`)
-      await page.setContent(cardHtml, contentOptions)
+      try {
+        await page.setContent(cardHtml, contentOptions)
+      } catch (retryError) {
+        if (retryError?.name !== 'TimeoutError') throw retryError
+        // An icon that never answers is a missing one: reloadBrokenIcons tells
+        // whether the card can do without it.
+        core.warning(
+          `Card render timed out again, going on without what did not load: ${retryError.message}`
+        )
+        await page.evaluate(stopLoading)
+      }
     }
 
     // Set viewport size if needed

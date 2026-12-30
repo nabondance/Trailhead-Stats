@@ -13,19 +13,20 @@ function response(url, { type = 'image/png', body = 'png', ...options } = {}) {
     resourceType: () => options.resourceType ?? 'image',
     redirectChain: () => (options.from ? [{ url: () => options.from }] : [])
   }
-  return {
-    request: () => request,
+  request.response = () => ({
     status: () => options.status ?? 200,
     headers: () => (type ? { 'content-type': type } : {}),
     buffer: options.buffer ?? (async () => Buffer.from(body))
-  }
+  })
+  return request
 }
 
 async function collect(...responses) {
   const on = vi.fn()
   const images = collectImages({ on })
   const [event, listener] = on.mock.calls[0]
-  expect(event).toBe('response')
+  // A stalled body that is stopped never finishes, so it is never waited for.
+  expect(event).toBe('requestfinished')
   responses.forEach(listener)
   return images()
 }
