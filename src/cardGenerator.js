@@ -242,15 +242,93 @@ async function generateCard(dataToFormat, inputs, styleTheme) {
   return cardFullPath
 }
 
+// Draws `htmlContent` in a new page of `browser` and writes its file. The card
+// previews of the CI draw with it too, so they show what the action writes.
+// `watch` takes the requests of the page, `timeout` is for each try to load the
+// card. Returns the card element.
+async function drawCard(
+  browser,
+  page,
+  htmlContent,
+  outputPath,
+  {
+    drawArt,
+    cardFormat,
+    cardResolution,
+    watch = restrictRequests,
+    timeout = 90000
+  } = {}
+) {
+  const isSvg = cardFormat === 'svg'
+  const cardHtml = isSvg ? svgHtml(htmlContent) : htmlContent
+
+  // The card needs no script, so none can run from its content
+  await page.setJavaScriptEnabled(false)
+  await watch(page)
+  const cardImages = isSvg ? collectImages(page) : undefined
+
+  // Load the card and wait until every image request has settled, so the
+  // screenshot never misses an icon. Big profiles fetch hundreds of icons
+  // from the Trailhead CDNs, which can exceed puppeteer's 30 s default on a
+  // shared runner, so allow longer and retry a timeout once on the same page.
+  const contentOptions = { waitUntil: 'networkidle0', timeout }
+  try {
+    await page.setContent(cardHtml, contentOptions)
+  } catch (error) {
+    if (error?.name !== 'TimeoutError') throw error
+    core.warning(`Card render timed out, retrying once: ${error.message}`)
+    try {
+      await page.setContent(cardHtml, contentOptions)
+    } catch (retryError) {
+      if (retryError?.name !== 'TimeoutError') throw retryError
+      // An icon that never answers is a missing one: reloadBrokenIcons tells
+      // whether the card can do without it.
+      core.warning(
+        `Card render timed out again, going on without what did not load: ${retryError.message}`
+      )
+      await page.evaluate(stopLoading)
+    }
+  }
+
+  // Set viewport size if needed
+  await page.setViewport(VIEWPORT)
+
+  // Take a screenshot of the card element
+  const cardSelector = '.card'
+  const card = await page.$(cardSelector)
+  if (!card) throw new Error(`${cardSelector} not found in the card HTML`)
+  await reloadBrokenIcons(page, card)
+  // An SVG is not captured, so it has no window to fit in and no resolution.
+  if (!isSvg) {
+    await fitTallCard(page, card)
+    await applyResolution(page, card, cardResolution)
+  }
+  await addArt(page, card, drawArt)
+  if (isSvg) {
+    await writeFile(
+      outputPath,
+      await cardSvg(browser, card, await cardImages())
+    )
+    return card
+  }
+  // Scrolling into view waits on a page script, and scripts are disabled.
+  // The page background is transparent and omitted, so the card's rounded
+  // corners stay transparent in the PNG.
+  await card.screenshot({
+    path: outputPath,
+    type: 'png',
+    omitBackground: true,
+    scrollIntoView: false
+  })
+  return card
+}
+
 async function createCard(
   htmlContent,
   outputPath,
   drawArt,
   { cardFormat, cardResolution }
 ) {
-  const isSvg = cardFormat === 'svg'
-  const cardHtml = isSvg ? svgHtml(htmlContent) : htmlContent
-
   // Launch a headless browser. Cold Chromium starts on shared runners can
   // exceed puppeteer's 30 s default, so allow longer and retry once.
   const executablePath = resolveBrowserPath()
@@ -271,64 +349,10 @@ async function createCard(
   // or timed-out render would hang the step instead of failing it.
   try {
     const page = await browser.newPage()
-
-    // The card needs no script, so none can run from its content
-    await page.setJavaScriptEnabled(false)
-    await restrictRequests(page)
-    const cardImages = isSvg ? collectImages(page) : undefined
-
-    // Load the card and wait until every image request has settled, so the
-    // screenshot never misses an icon. Big profiles fetch hundreds of icons
-    // from the Trailhead CDNs, which can exceed puppeteer's 30 s default on a
-    // shared runner, so allow longer and retry a timeout once on the same page.
-    const contentOptions = { waitUntil: 'networkidle0', timeout: 90000 }
-    try {
-      await page.setContent(cardHtml, contentOptions)
-    } catch (error) {
-      if (error?.name !== 'TimeoutError') throw error
-      core.warning(`Card render timed out, retrying once: ${error.message}`)
-      try {
-        await page.setContent(cardHtml, contentOptions)
-      } catch (retryError) {
-        if (retryError?.name !== 'TimeoutError') throw retryError
-        // An icon that never answers is a missing one: reloadBrokenIcons tells
-        // whether the card can do without it.
-        core.warning(
-          `Card render timed out again, going on without what did not load: ${retryError.message}`
-        )
-        await page.evaluate(stopLoading)
-      }
-    }
-
-    // Set viewport size if needed
-    await page.setViewport(VIEWPORT)
-
-    // Take a screenshot of the card element
-    const cardSelector = '.card'
-    const card = await page.$(cardSelector)
-    if (!card) throw new Error(`${cardSelector} not found in the card HTML`)
-    await reloadBrokenIcons(page, card)
-    // An SVG is not captured, so it has no window to fit in and no resolution.
-    if (!isSvg) {
-      await fitTallCard(page, card)
-      await applyResolution(page, card, cardResolution)
-    }
-    await addArt(page, card, drawArt)
-    if (isSvg) {
-      await writeFile(
-        outputPath,
-        await cardSvg(browser, card, await cardImages())
-      )
-      return
-    }
-    // Scrolling into view waits on a page script, and scripts are disabled.
-    // The page background is transparent and omitted, so the card's rounded
-    // corners stay transparent in the PNG.
-    await card.screenshot({
-      path: outputPath,
-      type: 'png',
-      omitBackground: true,
-      scrollIntoView: false
+    await drawCard(browser, page, htmlContent, outputPath, {
+      drawArt,
+      cardFormat,
+      cardResolution
     })
   } finally {
     await browser.close()
@@ -337,13 +361,10 @@ async function createCard(
 
 export {
   CARD_THEMES,
-  VIEWPORT,
   reloadBrokenIcons,
-  addArt,
-  applyResolution,
   cardFilePath,
   cardFiles,
-  fitTallCard,
+  drawCard,
   generateCard,
   isAllowedImageUrl,
   isAllowedRequest,

@@ -1,17 +1,9 @@
-// Renders card HTML to PNG the way src/cardGenerator.js createCard does
-// (scripts off, same request filter), but with one browser
-// for many cards and a record of anything the page complained about.
+// Renders card HTML with the drawCard of src/cardGenerator.js, so with the same
+// steps and request filter as the action, but with one browser for many cards
+// and a record of anything the page complained about.
 import fs from 'fs'
 import puppeteer from 'puppeteer-core'
-import {
-  VIEWPORT,
-  addArt,
-  applyResolution,
-  fitTallCard,
-  isAllowedRequest,
-  reloadBrokenIcons
-} from '../../../src/cardGenerator.js'
-import { cardSvg, collectImages, svgHtml } from '../../../src/cardSvg.js'
+import { drawCard, isAllowedRequest } from '../../../src/cardGenerator.js'
 import { findBrowser, resolveBrowserPath } from '../../../src/browserPath.js'
 
 async function launchBrowser() {
@@ -91,6 +83,34 @@ async function screenshotSvg(browser, svg, file, { width, height }) {
   }
 }
 
+// Like restrictRequests of the action, but keeps what went wrong.
+async function watchRequests(page, warnings) {
+  // Blocked requests are already reported below, so skip their echo here.
+  page.on('console', message => {
+    if (!message.text().startsWith('Failed to load resource')) {
+      warnings.add(`console ${message.type()}: ${message.text()}`)
+    }
+  })
+  page.on('pageerror', error => warnings.add(`page error: ${error.message}`))
+  await page.setRequestInterception(true)
+  page.on('request', request => {
+    const allowed = isAllowedRequest(request)
+    if (!allowed) {
+      warnings.add(
+        `blocked ${request.resourceType()} request: ${requestHost(request.url())}`
+      )
+    }
+    const resolved = allowed ? request.continue() : request.abort()
+    resolved.catch(() => {})
+  })
+  page.on('requestfailed', request => {
+    const reason = request.failure()?.errorText
+    if (reason !== 'net::ERR_FAILED') {
+      warnings.add(`failed request: ${requestHost(request.url())} (${reason})`)
+    }
+  })
+}
+
 // `drawArt` gives the generative background, see addArt. Returns the card size in
 // CSS pixels and the warnings seen while rendering. With `cardFormat: 'svg'`, the
 // SVG is written next to the PNG, which is then a picture of it.
@@ -103,68 +123,26 @@ async function renderCardPng(
   const page = await browser.newPage()
   const warnings = new Set()
   const isSvg = cardFormat === 'svg'
+  const output = isSvg ? file.replace(/\.png$/, '.svg') : file
   try {
-    await page.setJavaScriptEnabled(false)
-    // Blocked requests are already reported below, so skip their echo here.
-    page.on('console', message => {
-      if (!message.text().startsWith('Failed to load resource')) {
-        warnings.add(`console ${message.type()}: ${message.text()}`)
-      }
+    const card = await drawCard(browser, page, html, output, {
+      drawArt,
+      cardFormat,
+      cardResolution,
+      timeout,
+      watch: target => watchRequests(target, warnings)
     })
-    page.on('pageerror', error => warnings.add(`page error: ${error.message}`))
-    await page.setRequestInterception(true)
-    page.on('request', request => {
-      const allowed = isAllowedRequest(request)
-      if (!allowed) {
-        warnings.add(
-          `blocked ${request.resourceType()} request: ${requestHost(request.url())}`
-        )
-      }
-      const resolved = allowed ? request.continue() : request.abort()
-      resolved.catch(() => {})
-    })
-    page.on('requestfailed', request => {
-      const reason = request.failure()?.errorText
-      if (reason !== 'net::ERR_FAILED') {
-        warnings.add(
-          `failed request: ${requestHost(request.url())} (${reason})`
-        )
-      }
-    })
-
-    const cardImages = isSvg ? collectImages(page) : undefined
-    await page.setContent(isSvg ? svgHtml(html) : html, {
-      waitUntil: 'networkidle0',
-      timeout
-    })
-    await page.setViewport(VIEWPORT)
-    const card = await page.$('.card')
-    if (!card) throw new Error('.card not found in the card HTML')
-    await reloadBrokenIcons(page, card)
-    if (!isSvg) {
-      await fitTallCard(page, card)
-      await applyResolution(page, card, cardResolution)
-    }
-    await addArt(page, card, drawArt)
     const box = await card.boundingBox()
     const size = {
       width: Math.round(box.width),
       height: Math.round(box.height)
     }
     if (isSvg) {
-      const svg = await cardSvg(browser, card, await cardImages())
-      fs.writeFileSync(file.replace(/\.png$/, '.svg'), svg)
+      const svg = fs.readFileSync(output, 'utf8')
       await checkSafari(browser, svg)
       await screenshotSvg(browser, svg, file, {
         width: size.width,
         height: Math.ceil(box.height)
-      })
-    } else {
-      await card.screenshot({
-        path: file,
-        type: 'png',
-        omitBackground: true,
-        scrollIntoView: false
       })
     }
     return { ...size, warnings: [...warnings] }
