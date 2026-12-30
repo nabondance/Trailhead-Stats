@@ -358,7 +358,9 @@ updated at release time, so it may not match the code or this README.
 1. Draws the text or the two cards, light and dark. The cards are rendered by
    the [Chrome of the runner](docs/card.md#card-browser).
 1. Updates the file between the two tags.
-1. Commits and pushes, only if something changed.
+1. Commits and pushes, only if something changed. If the branch moved during the
+   run, the commit is made again on its new tip, and the local branch stays
+   there for the next steps.
 
 If Trailhead returns an error or incomplete data, the step fails and your file
 stays as it was.
