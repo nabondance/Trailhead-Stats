@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.6.1](https://github.com/nabondance/Trailhead-Stats/compare/v3.6.0...v3.6.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **core:** keep the last card when most icons do not load ([#355](https://github.com/nabondance/Trailhead-Stats/issues/355)) ([a45ab90](https://github.com/nabondance/Trailhead-Stats/commit/a45ab900580e7befdc66d1c2745edd6f46bbd1a9))
+* **core:** retry the push when the branch moved during the run ([#356](https://github.com/nabondance/Trailhead-Stats/issues/356)) ([9e7d45a](https://github.com/nabondance/Trailhead-Stats/commit/9e7d45abf1972b804f2d50a71c45a5950a1618cc))
+* **ui:** guide the users who are stuck in the setup ([#350](https://github.com/nabondance/Trailhead-Stats/issues/350)) ([55cc623](https://github.com/nabondance/Trailhead-Stats/commit/55cc6235cf36d260661982a1982044b48ddb4cec))
+
 ## [3.6.0](https://github.com/nabondance/Trailhead-Stats/compare/v3.5.0...v3.6.0) (2026-12-27)
 
 
