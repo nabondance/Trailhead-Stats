@@ -12,11 +12,13 @@ import {
   groupOfHeading,
   groupOptions,
   newFileUrl,
+  newRepositoryUrl,
   parseRepository,
   presetValues,
   readParams,
   startValues,
   stepYaml,
+  templateWorkflowUrl,
   toActionInputs,
   toParams,
   workflowYaml
@@ -463,30 +465,35 @@ function start({ version, options, baseInputs, profiles, text }) {
     $('markers').hidden = values['display-type'] === 'output'
   }
 
-  function buildPublish() {
-    const tabs = Object.keys(TABS).map(name => $(`tab-${name}`))
-    const select = selected => {
-      tab = selected.id.replace('tab-', '')
-      for (const item of tabs) {
-        item.setAttribute('aria-selected', item === selected)
-        item.tabIndex = item === selected ? 0 : -1
-      }
-      $('yaml').setAttribute('aria-labelledby', selected.id)
-      showYaml()
+  function tabButtons() {
+    return Object.keys(TABS).map(name => $(`tab-${name}`))
+  }
+
+  function selectTab(selected) {
+    tab = selected.id.replace('tab-', '')
+    for (const item of tabButtons()) {
+      item.setAttribute('aria-selected', item === selected)
+      item.tabIndex = item === selected ? 0 : -1
     }
+    $('yaml').setAttribute('aria-labelledby', selected.id)
+    showYaml()
+  }
+
+  function buildPublish() {
+    const tabs = tabButtons()
     for (const [index, item] of tabs.entries()) {
-      item.addEventListener('click', () => select(item))
+      item.addEventListener('click', () => selectTab(item))
       item.addEventListener('keydown', event => {
         if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
         const step = event.key === 'ArrowRight' ? 1 : -1
         const other = tabs.at((index + step) % tabs.length)
-        select(other)
+        selectTab(other)
         other.focus()
       })
     }
     // For a workflow that exists already.
     $('show-step').addEventListener('click', () => {
-      select($('tab-step'))
+      selectTab($('tab-step'))
       $('tab-step').focus()
     })
     const markers = $('markers').querySelector('pre code')
@@ -494,7 +501,7 @@ function start({ version, options, baseInputs, profiles, text }) {
     $('copy-yaml').addEventListener('click', () => copy(tabText(), $('yaml')))
     // The tab shows what was copied.
     $('copy-prompt').addEventListener('click', () => {
-      select($('tab-prompt'))
+      selectTab($('tab-prompt'))
       copy(tabText(), $('yaml'))
     })
     $('copy-markers').addEventListener('click', () => copy(MARKERS, markers))
@@ -506,10 +513,16 @@ function start({ version, options, baseInputs, profiles, text }) {
       $(`option-${USERNAME}`).focus()
     })
     $('github').addEventListener('submit', openGitHub)
+    // The link is for the repository of the last click.
+    $('github').addEventListener('input', () => {
+      $('workflow-file').hidden = true
+    })
   }
 
-  function openGitHub(event) {
+  // Each button of the form opens its own page of GitHub.
+  async function openGitHub(event) {
     event.preventDefault()
+    const action = event.submitter?.value
     const repository = parseRepository($('repository').value)
     const branch = $('repository-branch').value.trim() || 'main'
     const fail = (input, message) => {
@@ -533,11 +546,24 @@ function start({ version, options, baseInputs, profiles, text }) {
       return
     }
     $('repository-error').textContent = ''
-    window.open(
-      newFileUrl(repository, branch, workflowYaml(options, values, version)),
-      '_blank',
-      'noopener'
-    )
+    const open = url => window.open(url, '_blank', 'noopener')
+    if (action === 'create') {
+      open(newRepositoryUrl(repository))
+      return
+    }
+    const workflow = workflowYaml(options, values, version)
+    if (action !== 'replace') {
+      open(newFileUrl(repository, branch, workflow))
+      return
+    }
+    // The browser can refuse the copy, or block the new page without telling
+    // this one. The link always works.
+    const url = templateWorkflowUrl(repository, branch)
+    $('workflow-file').querySelector('a').href = url
+    $('workflow-file').hidden = false
+    // The tab shows what was copied. Without a copy, there is nothing to paste.
+    selectTab($('tab-workflow'))
+    if (await copy(workflow, $('yaml'))) open(url)
   }
 
   // On a small screen, one section at a time, each at its own scroll position.
@@ -562,10 +588,12 @@ function start({ version, options, baseInputs, profiles, text }) {
   }
 }
 
+// Whether the text is in the clipboard.
 async function copy(content, source) {
   try {
     await navigator.clipboard.writeText(content)
     announce('Copied')
+    return true
   } catch {
     if (source) getSelection().selectAllChildren(source)
     announce(
@@ -573,6 +601,7 @@ async function copy(content, source) {
         ? 'Your browser blocked the copy. The text is selected: copy it with the keyboard.'
         : 'Your browser blocked the copy. Copy the address of this page instead.'
     )
+    return false
   }
 }
 

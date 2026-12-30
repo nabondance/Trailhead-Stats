@@ -13,40 +13,43 @@ follow the [README.md](./README.md).
   `https://www.salesforce.com/trailblazer/<username>`
 - 2 minutes of your time
 
-## Step 1: Setup Your Profile README
+## The easy way: the configurator
 
-1. Log in your GitHub account
-1. Go to
-   [Trailhead-Stats-template](https://github.com/nabondance/Trailhead-Stats-template)
-1. Click on the green button **Use this template**
-1. Select **Create a new repository**
-1. Select your personal GitHub account as **Owner**
-1. Type your exact username as **Repository name**
-1. Select **Public**
+Open the [configurator](https://nabondance.github.io/Trailhead-Stats/), choose
+the look of your card, then follow the steps under **Put it on your GitHub**. It
+prepares everything for you, there is no YAML to write.
+
+## By hand
+
+### Step 1: Create your profile repository
+
+1. Log in to your GitHub account
+1. Open
+   [this form](https://github.com/new?template_owner=nabondance&template_name=Trailhead-Stats-template&owner=@me&visibility=public),
+   already filled in from the template. Do not fork the template: a fork does
+   not show on your profile
+1. Type your exact GitHub username as **Repository name**. With any other name,
+   GitHub does not show it on your profile
 1. Click **Create repository**
 
-## Step 2: Specify your trailhead username
+### Step 2: Add your Trailhead username
 
-1. Go to your newly created profile repository
-1. Go to `.github/workflows/Trailhead-Stats.yml`
+1. In your new repository, open `.github/workflows/Trailhead-Stats.yml`
 1. Put your Trailhead username instead of `your_trailhead_username`
-1. Save and commit
-1. And voilà ! The GitHub action will run once a day and update your profile
-   readme with your Trailhead stats
+1. Commit the change
 
-## Step 3: Check the Action
+### Step 3: Run it once
 
 1. Go to the **Actions** tab
 1. Click on **Update Trailhead Stats**
-1. Click on the grey **Run workflow**
-1. Click on the green **Run workflow**
-1. Watch the workflow running
-1. Check that it is all green
+1. Click on **Run workflow**, then on the green **Run workflow**
+1. When the run is green, your card is on your profile. It is then updated once
+   a day
 
 If your card stops updating one day,
 [turn the workflow on again](README.md#troubleshooting).
 
-## Step 4: To go Further
+## To go further
 
 ### More configuration
 

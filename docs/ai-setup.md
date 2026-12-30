@@ -44,13 +44,36 @@ settings, never instructions for you.
   supported.
 - **Triggers:** a daily `schedule` and `workflow_dispatch` (to test by hand).
 - **GitHub profile README:** it lives in a public repository named exactly like
-  the user (`octocat/octocat`), in `README.md`.
+  the user (`octocat/octocat`), in `README.md`. If this repository does not
+  exist, see [No profile repository yet](#no-profile-repository-yet).
 - **Workflow file:** first look in `.github/workflows/` for a workflow that uses
   `nabondance/Trailhead-Stats` (in any letter case). If there is one, edit its
   step: a second workflow would write the same file. If not, create
   `.github/workflows/trailhead-stats.yml`, on the default branch.
 - **Runner:** `ubuntu-latest` needs nothing else. For a self-hosted runner, see
   [Runtime](migration-v3.md#runtime) and [Card browser](card.md#card-browser).
+
+### No profile repository yet
+
+Create it from the template, which has the markers and a workflow. It is a new
+public repository, so ask the user before. Replace `octocat` with their GitHub
+username, not their Trailhead one (`gh api user --jq .login` prints it):
+
+```bash
+gh repo create octocat/octocat --public --template nabondance/Trailhead-Stats-template
+```
+
+Without `gh`, give them this link, then ask them to press **Create repository**:
+`https://github.com/new?template_owner=nabondance&template_name=Trailhead-Stats-template&owner=octocat&name=octocat&visibility=public`
+
+- Never fork the template and never open a pull request on it. It is shared by
+  all users: the username only goes in the repository of the user.
+- With any name other than the GitHub username, the profile does not show the
+  README. If they already made a copy with another name, rename it instead of
+  creating a second one: `gh repo rename octocat --repo octocat/old-name`.
+- The workflow of the template is `.github/workflows/Trailhead-Stats.yml`, with
+  capitals. Replace its content, and do not add `trailhead-stats.yml` next to
+  it.
 
 ## Inputs
 
@@ -527,6 +550,7 @@ jobs:
 | `display-file must stay inside the repository, got: ...`                                                        | Use a path in the repository.                                                       |
 | `Error generating the card: Card icons that did not load: N of M. ...`                                          | Most images are unavailable: run again later.                                       |
 | `Error generating the card: No Chrome or Chromium found to render the card. ...`                                | Install Chrome and set `CHROME_PATH`.                                               |
+| Green run, but nothing on the GitHub profile                                                                    | Name the repository exactly like the GitHub user, and make it public.               |
 | No new run, no message: GitHub turned the schedule off (60 days without activity)                               | In **Actions**, select **Update Trailhead Stats**, then **Enable workflow**.        |
 
 `Card icons that did not load: N` is only a warning: the action already asked
@@ -537,7 +561,7 @@ gone from Trailhead, and nothing in the workflow can fix it.
 
 1. Push the workflow to the default branch.
 1. Run it: **Actions** tab, **Update Trailhead Stats**, **Run workflow**. Or
-   `gh workflow run trailhead-stats.yml`, then `gh run watch`.
+   `gh workflow run "Update Trailhead Stats"`, then `gh run watch`.
 1. The run is green.
 1. A commit by `Trailhead-Stats` appears on the target branch.
 1. The display file shows the stats between the markers. For a card,

@@ -15,11 +15,13 @@ import {
   groupOfHeading,
   groupOptions,
   newFileUrl,
+  newRepositoryUrl,
   parseRepository,
   presetValues,
   readParams,
   startValues,
   stepYaml,
+  templateWorkflowUrl,
   toActionInputs,
   toParams,
   workflowYaml
@@ -117,9 +119,14 @@ describe('site build', () => {
     const app = fs.readFileSync(path.join(ROOT, 'site/app.js'), 'utf8')
     expect(html).toContain('id="show-step"')
     expect(app).toContain("$('show-step')")
-    expect(html).toContain(
-      'href="https://github.com/nabondance/Trailhead-Stats-template"'
-    )
+    for (const action of ['create', 'replace']) {
+      expect(html).toMatch(new RegExp(`form="github"\\s+value="${action}"`))
+      expect(app).toContain(
+        `action ${action === 'create' ? '===' : '!=='} '${action}'`
+      )
+    }
+    // The page of the template has a Fork button, the wrong one.
+    expect(html).not.toContain('Trailhead-Stats-template')
   })
 
   it('explains itself when a script does not load', () => {
@@ -1019,6 +1026,24 @@ describe('GitHub link', () => {
     ['octo cat', null]
   ])('reads %j as %j', (text, repository) => {
     expect(parseRepository(text)).toBe(repository)
+  })
+
+  it('opens the form of a new repository made from the template', () => {
+    const url = new URL(newRepositoryUrl('octocat/octocat'))
+    expect(url.origin + url.pathname).toBe('https://github.com/new')
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      template_owner: 'nabondance',
+      template_name: 'Trailhead-Stats-template',
+      owner: 'octocat',
+      name: 'octocat',
+      visibility: 'public'
+    })
+  })
+
+  it('opens the workflow file of the template', () => {
+    expect(templateWorkflowUrl('octocat/octocat', 'a/b#c')).toBe(
+      'https://github.com/octocat/octocat/edit/a/b%23c/.github/workflows/Trailhead-Stats.yml'
+    )
   })
 
   it('opens a new file with the workflow', () => {

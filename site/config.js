@@ -13,6 +13,9 @@ import {
 const USERNAME = 'trailhead-username'
 const USERNAME_PLACEHOLDER = 'your_trailhead_username'
 const WORKFLOW_FILE = '.github/workflows/trailhead-stats.yml'
+// The repository that new users copy, and the workflow file it has.
+const TEMPLATE = { owner: 'nabondance', name: 'Trailhead-Stats-template' }
+const TEMPLATE_WORKFLOW_FILE = '.github/workflows/Trailhead-Stats.yml'
 const GUIDE_URL =
   'https://raw.githubusercontent.com/nabondance/Trailhead-Stats/main/docs/ai-setup.md'
 const MAX_LENGTH = 256
@@ -445,11 +448,33 @@ function parseRepository(text) {
   return valid ? `${owner}/${name}` : null
 }
 
+// A repository or a branch, in an address.
+const encodePath = path => path.split('/').map(encodeURIComponent).join('/')
+
+// GitHub opens its form for a new repository, copied from the template. No page
+// of the template itself, where Fork is next to the right button.
+function newRepositoryUrl(repository) {
+  const [owner, name] = repository.split('/')
+  const query = new URLSearchParams({
+    template_owner: TEMPLATE.owner,
+    template_name: TEMPLATE.name,
+    owner,
+    name,
+    visibility: 'public'
+  })
+  return `https://github.com/new?${query}`
+}
+
+// GitHub opens its editor on the workflow that came with the template. It takes
+// no content for a file that exists.
+function templateWorkflowUrl(repository, branch) {
+  return `https://github.com/${encodePath(repository)}/edit/${encodePath(branch)}/${TEMPLATE_WORKFLOW_FILE}`
+}
+
 // GitHub opens its editor on a new file, with this name and content.
 function newFileUrl(repository, branch, content) {
-  const path = branch.split('/').map(encodeURIComponent).join('/')
   const query = new URLSearchParams({ filename: WORKFLOW_FILE, value: content })
-  return `https://github.com/${repository}/new/${path}?${query.toString().replaceAll('+', '%20')}`
+  return `https://github.com/${encodePath(repository)}/new/${encodePath(branch)}?${query.toString().replaceAll('+', '%20')}`
 }
 
 export {
@@ -462,11 +487,13 @@ export {
   groupOptions,
   isIgnored,
   newFileUrl,
+  newRepositoryUrl,
   parseRepository,
   presetValues,
   readParams,
   startValues,
   stepYaml,
+  templateWorkflowUrl,
   toActionInputs,
   toParams,
   workflowYaml

@@ -209,6 +209,65 @@ async function use(page, origin) {
   checkStep(await stepLines(page), 'After a reload of the shared link')
 }
 
+// The buttons for a user without a profile repository. Nothing opens: the
+// address is kept instead.
+async function createRepository(page, origin) {
+  await page
+    .browserContext()
+    .overridePermissions(origin, [
+      'clipboard-read',
+      'clipboard-sanitized-write'
+    ])
+  await page.evaluate(() => {
+    window.open = url => {
+      window.opened = url
+    }
+  })
+  await type(page, '#repository', USER)
+  for (const [action, start] of [
+    ['create', 'https://github.com/new?template_owner='],
+    ['replace', `https://github.com/${USER}/${USER}/edit/main/`]
+  ]) {
+    await click(page, `button[form="github"][value="${action}"]`)
+    await waitFor(
+      page,
+      `The "${action}" button did not open ${start}`,
+      text => window.opened?.startsWith(text),
+      start
+    )
+  }
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  if (!copied.startsWith('name:') || !copied.includes(EXPECTED[0])) {
+    throw new Error(`The workflow was not copied. In the clipboard: ${copied}`)
+  }
+
+  // Another repository, in a browser that refuses the copy.
+  await page.evaluate(() => {
+    window.opened = undefined
+    navigator.clipboard.writeText = () => Promise.reject(new Error('refused'))
+  })
+  await type(page, '#repository', `${USER}/other`)
+  if (await page.$eval('#workflow-file', node => node.checkVisibility())) {
+    throw new Error('The link to the workflow file is for the old repository')
+  }
+  await click(page, 'button[form="github"][value="replace"]')
+  await waitFor(
+    page,
+    'No link to the workflow file when the copy is refused',
+    start => {
+      const link = document.querySelector('#workflow-file a')
+      return link.checkVisibility() && link.href.startsWith(start)
+    },
+    `https://github.com/${USER}/other/edit/main/`
+  )
+  await waitFor(page, 'The page does not say that the copy is refused', () =>
+    document.getElementById('status').textContent.includes('blocked the copy')
+  )
+  if (await page.evaluate(() => window.opened)) {
+    throw new Error('GitHub opened without a copy of the workflow')
+  }
+}
+
 async function check(dir) {
   const server = await serve(dir)
   const errors = []
@@ -233,6 +292,7 @@ async function check(dir) {
     await watch(page, origin, errors)
     try {
       await use(page, origin)
+      await createRepository(page, origin)
     } catch (error) {
       errors.push(error.message)
     }

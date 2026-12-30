@@ -185,24 +185,55 @@
                 filled in: check it, then commit.
               </p>
               <p class="help">
-                No profile repository yet?
-                <a
-                  href="https://github.com/nabondance/Trailhead-Stats-template"
-                  target="_blank"
-                  rel="noopener"
-                  >Create it from the template</a
-                >
-                with <b>Use this template</b>, and name it like your GitHub
-                username. It already has the workflow: replace its step. A
-                GitHub 404 page means the repository or the branch does not
+                A GitHub 404 page means the repository or the branch does not
                 exist.
               </p>
+              <div class="new-repository" id="new-repository">
+                <h4>No profile repository yet?</h4>
+                <p>
+                  Type your exact GitHub username above, then use these two
+                  buttons instead.
+                </p>
+                <ol>
+                  <li>
+                    <button
+                      type="submit"
+                      form="github"
+                      value="create"
+                      class="button-plain">
+                      Create my repository
+                    </button>
+                    <p class="help">
+                      GitHub opens with everything filled in: press
+                      <b>Create repository</b>.
+                    </p>
+                  </li>
+                  <li>
+                    <button
+                      type="submit"
+                      form="github"
+                      value="replace"
+                      class="button-plain">
+                      Open its workflow file
+                    </button>
+                    <p class="help">
+                      Your workflow is copied: select everything in the file,
+                      paste, then commit.
+                    </p>
+                    <p id="workflow-file" hidden>
+                      GitHub did not open?
+                      <a target="_blank" rel="noopener">Open the file</a>
+                    </p>
+                  </li>
+                </ol>
+              </div>
             </li>
             <li id="markers">
               <h3>Choose the place</h3>
               <p>
                 Add these two lines to <code id="display-file"></code>, where
-                you want your stats.
+                you want your stats. A repository created with the button above
+                already has them in its <code>README.md</code>.
               </p>
               <div class="markers">
                 <pre
