@@ -374,7 +374,8 @@ describe('publishCards', () => {
 
     expect(() => publish('second')).toThrow('git push failed')
     expect(content(CARDS[0])).toBe('second TScard-light.png')
-    expect(core.info).not.toHaveBeenCalled()
+    // Only the first push says something.
+    expect(core.info.mock.calls).toEqual([['Pushed the cards to branch cards.']])
   })
 
   it('works next to the branch input', () => {
