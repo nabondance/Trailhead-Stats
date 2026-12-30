@@ -978,6 +978,29 @@ describe('skill bars with a zero point range', () => {
     expect(bars).toEqual([{ width: 800, color: high }])
   })
 
+  it('counts the drawn skills in the title, not show-skill-number', async () => {
+    const { html } = await renderBars(fullProfile(), { showSkillNumber: 5 })
+    expect(html).toContain('<h2>Top 3 Skills')
+  })
+
+  it('has a singular title for a single skill', async () => {
+    const { html } = await renderBars(
+      withSkills([{ skill: { name: 'Apex' }, earnedPointsSum: 12000 }])
+    )
+    expect(html).toMatch(/<h2>Top 1 Skill:?<\/h2>/)
+  })
+
+  it.each([
+    ['a profile without a skill', withSkills([]), 5],
+    ['show-skill-number 0', fullProfile(), 0],
+    ['a negative show-skill-number', fullProfile(), -1]
+  ])('has no skills section for %s', async (_, profile, showSkillNumber) => {
+    const { html, bars } = await renderBars(profile, { showSkillNumber })
+    expect(bars).toEqual([])
+    expect(html).not.toContain('class="skills-bar-chart"')
+    expect(html).not.toMatch(/<h2>Top [^<]*Skill/)
+  })
+
   it('draws equal full-width bars when every skill has the same points', async () => {
     const { html, bars } = await renderBars(
       withSkills(

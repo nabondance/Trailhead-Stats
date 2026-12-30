@@ -339,7 +339,10 @@ function summarize({ id, lead, options }, values, initial) {
   if (id === 'counters') return valueLabel(leadOption, values[lead])
   if (values[lead] === 'hidden') return 'Hidden'
   if (id === 'skills') {
-    return `Top ${isCompact(values) ? 3 : values['show-skill-number']}`
+    if (isCompact(values)) return 'Top 3'
+    // At 0 or less, the card has no skills
+    const number = values['show-skill-number']
+    return parseInt(number) <= 0 ? 'Hidden' : `Top ${number}`
   }
   if (isCompact(values) && lead) return VALUES.icon
   if (leadOption) return valueLabel(leadOption, values[lead])

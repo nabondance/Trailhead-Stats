@@ -14,10 +14,12 @@ function skillsSection(data, inputs, styleTheme) {
   let skillsBarChartHtml = ``
   if (inputs.showSkill == 'visible' && data.skillPointsDetails) {
     const skills = topSkills(data.skillPointsDetails, numberTopSkills)
+    // No section, rather than a title without any bar
+    if (skills.length === 0) return skillsBarChartHtml
 
     // Generate the HTML for the skills bar chart
     skillsBarChartHtml = heading(
-      `Top ${formatNumber(numberTopSkills, inputs.locale)} Skill${numberTopSkills > 1 ? 's' : ''}`,
+      `Top ${formatNumber(skills.length, inputs.locale)} Skill${skills.length > 1 ? 's' : ''}`,
       inputs
     )
     skillsBarChartHtml += '<div class="skills-bar-chart">'
@@ -37,7 +39,10 @@ function skillsSection(data, inputs, styleTheme) {
 
 function topSkills(skills, number) {
   // Sort a copy by points, descending: the stats output reads the same data
-  return [...skills].sort((a, b) => b.points - a.points).slice(0, number)
+  // A negative number would cut from the end of the list, so it counts as 0
+  return [...skills]
+    .sort((a, b) => b.points - a.points)
+    .slice(0, Math.max(number, 0))
 }
 
 // With `modern`, the default theme is one color per skill. Another theme and the
