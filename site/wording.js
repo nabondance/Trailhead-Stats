@@ -1,7 +1,14 @@
 // Friendlier words and pictures for the options, all optional: without an entry
 // here, an option keeps the text of action.yml and its values are made readable.
 import { COUNTERS } from '../src/card/counters.js'
-import { isCompact, isIgnored, unusedInCard } from '../src/inputRules.js'
+import {
+  CUSTOM_COLORS,
+  isCompact,
+  isIgnored,
+  sameAsDefault,
+  unusedInCard,
+  unusedWithoutCard
+} from '../src/inputRules.js'
 
 const VALUES = {
   hidden: 'Hidden',
@@ -42,6 +49,8 @@ function languageName(locale) {
 
 // The first match wins. `picture` is how the values are drawn: `card` is a small
 // example card, `bars` the skill bars, `display` a sketch of the display mode.
+// `inCompact` is the label of a box that replaces the choices on the compact card,
+// which only reads whether the value is `hidden`.
 // So that nobody has to type a value: `items` are the names to tick and to sort,
 // `menu` the values to pick from, and `quick` the usual ones, next to a field.
 const WORDING = [
@@ -146,7 +155,13 @@ const WORDING = [
   },
   { match: /^show-skill-custom-color-low$/, label: 'Low', set: OWN_COLORS },
   {
-    match: /^show-(certification|(super|event-)?badge|stamp)$/,
+    match: /^show-certification$/,
+    label: 'Show them as',
+    picture: 'display',
+    inCompact: 'Show my certifications'
+  },
+  {
+    match: /^show-((super|event-)?badge|stamp)$/,
     label: 'Show them as',
     picture: 'display'
   },
@@ -252,9 +267,19 @@ const isOnOff = ({ kind, choices }) =>
 
 // An option that would do nothing with the current values is not offered.
 function isUseful(option, { lead }, values) {
-  return (
-    !isIgnored(option.name, values) && !unusedInCard(option.name, values, lead)
-  )
+  const { name } = option
+  if (isIgnored(name, values) || unusedWithoutCard(name, values)) return false
+  if (values['display-type'] === 'text') return true
+  // The three colors replace the theme. One is empty while it is typed, and the
+  // theme must not come back above it.
+  const hasOwnColors = CUSTOM_COLORS.some(color => values[color])
+  if (name === 'show-skill-theme' && hasOwnColors) return false
+  return !unusedInCard(name, values, lead)
+}
+
+// Nor is a choice that would give the same card as the default one.
+function isUsefulChoice({ name, default: initial }, value, values) {
+  return value === initial || !sameAsDefault(name, { ...values, [name]: value })
 }
 
 // The user sees these at once, or they only change the card. A sentence does not
@@ -339,6 +364,7 @@ export {
   describeOption,
   isOnOff,
   isUseful,
+  isUsefulChoice,
   summarize,
   valueLabel
 }

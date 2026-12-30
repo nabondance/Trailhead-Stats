@@ -1,6 +1,12 @@
 // The inputs that a run does nothing with, for one line of the log.
 import * as core from '@actions/core'
-import { isIgnored, unusedInCard } from './inputRules.js'
+import {
+  CUSTOM_COLORS,
+  isIgnored,
+  sameAsDefault,
+  unusedInCard,
+  unusedWithoutCard
+} from './inputRules.js'
 
 // The runner passes an input that is not set with its default, so only a
 // different value shows that it was. The same as action.yml, without `token`,
@@ -57,18 +63,9 @@ const INPUT_DEFAULTS = {
   'show-stamp-limit': ''
 }
 
-// The inputs that the text display does not read, apart from the file ones.
-const CARD_ONLY =
-  /^(card-|dark-style$|certification-|show-(?!(mvp|agentblazer|sfdx-hardis|next-rank)$))/
-
-const CUSTOM_COLORS = ['high', 'medium', 'low'].map(
-  level => `show-skill-custom-color-${level}`
-)
-
 // The custom colors replace the theme, but only the three together.
 function unusedColor(name, values) {
-  const all = CUSTOM_COLORS.every(color => values[color])
-  if (all) {
+  if (CUSTOM_COLORS.every(color => values[color])) {
     return name === 'show-skill-theme'
       ? 'the three custom colors replace it'
       : undefined
@@ -80,19 +77,19 @@ function unusedColor(name, values) {
 
 // Why the run is the same without this input, or undefined.
 function unusedReason(name, values) {
-  const type = values['display-type']
-  if (name === 'display-type') return undefined
-  if (type === 'output') return 'display-type is output'
+  const reason = unusedWithoutCard(name, values)
+  if (reason) return reason
   if (isIgnored(name, values)) {
-    if (type === 'text' && /^card-/.test(name)) return 'display-type is text'
     // Without a commit, `branch` still does something: the update is written on
     // it, and lost when the checkout is restored.
     return name === 'branch' ? undefined : 'commit is false'
   }
-  if (type === 'text') {
-    return CARD_ONLY.test(name) ? 'display-type is text' : undefined
-  }
-  return unusedInCard(name, values) ?? unusedColor(name, values)
+  if (values['display-type'] === 'text') return undefined
+  return (
+    unusedInCard(name, values) ??
+    sameAsDefault(name, values) ??
+    unusedColor(name, values)
+  )
 }
 
 // Takes the validated inputs for `commit`, which has several spellings.

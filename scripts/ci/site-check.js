@@ -268,6 +268,124 @@ async function createRepository(page, origin) {
   }
 }
 
+// The compact card has no display to choose, only a box, which must not lose the
+// one of the full card. Opening a part of the form closes the others.
+async function useCompact(page, origin) {
+  await page.goto(`${origin}?card-layout=compact&show-certification=table`)
+  await started(page)
+  const box = '#option-show-certification-shown'
+  const expectBox = (message, isBox) =>
+    waitFor(
+      page,
+      message,
+      (selector, expected) => {
+        const isShown = id => document.querySelector(id).offsetParent !== null
+        return (
+          isShown(selector) === expected &&
+          isShown('#option-show-certification') !== expected
+        )
+      },
+      box,
+      isBox
+    )
+  await click(page, '#group-certifications summary')
+  await expectBox('The compact card offers the displays it does not have', true)
+  await click(page, box)
+  await shows(page, "show-certification: 'hidden'")
+  await click(page, box)
+  await shows(page, "show-certification: 'table'")
+  await click(page, '#group-card summary')
+  await click(page, 'label:has(> input[name="card-layout"][value="full"])')
+  await expectBox('The full card does not offer the displays', false)
+  const isKept = await page.$eval(
+    'input[name="show-certification"][value="table"]',
+    input => input.checked
+  )
+  if (!isKept) throw new Error('The full card lost the chosen display')
+  // The box does not bring back what a reset has undone.
+  await click(page, '#reset')
+  await click(page, '#group-certifications summary')
+  await click(
+    page,
+    'label:has(> input[name="show-certification"][value="hidden"])'
+  )
+  await click(page, '#group-card summary')
+  await click(page, 'label:has(> input[name="card-layout"][value="compact"])')
+  await click(page, '#group-certifications summary')
+  await click(page, box)
+  await waitFor(
+    page,
+    'The box gave back a display from before the reset',
+    () => !document.getElementById('yaml').textContent.includes('certification')
+  )
+}
+
+// What does nothing with the other choices is not offered.
+async function useWithoutEffect(page, origin) {
+  await page.goto(
+    `${origin}?show-certification=number&certification-expired=dimmed`
+  )
+  await started(page)
+  await waitFor(
+    page,
+    'A count of the certifications can still be faded',
+    () => {
+      const input = value =>
+        document.querySelector(
+          `input[name="certification-expired"][value="${value}"]`
+        )
+      return (
+        input('dimmed').closest('label').hidden &&
+        input('visible').checked &&
+        !input('hidden').closest('label').hidden
+      )
+    }
+  )
+  await page.goto(`${origin}?display-type=text`)
+  await started(page)
+  await waitFor(page, 'The text still has the choices of the card', () => {
+    const isHidden = id => document.getElementById(`group-${id}`).hidden
+    return isHidden('skills') && isHidden('certifications') && !isHidden('rank')
+  })
+}
+
+// A choice stays under the pointer when it hides others above it.
+async function useInPlace(page, origin, width, height) {
+  const topOf = selector =>
+    page.$eval(selector, node => node.getBoundingClientRect().top)
+  async function expectInPlace(selector, action) {
+    const before = await topOf(selector)
+    await action()
+    const moved = Math.round((await topOf(selector)) - before)
+    if (moved !== 0) throw new Error(`${selector} moved by ${moved}px`)
+  }
+  const pick = selector => () => page.click(selector)
+
+  await page.setViewport({ width, height })
+  await page.goto(origin)
+  await started(page)
+  await click(page, '#group-file summary')
+  for (const type of ['text', 'output', 'card']) {
+    const choice = `label:has(> input[name="display-type"][value="${type}"])`
+    await page.$eval(choice, node => node.scrollIntoView({ block: 'nearest' }))
+    await expectInPlace(choice, pick(choice))
+  }
+
+  const gap = () =>
+    page.$eval('#groups', node => parseFloat(node.style.paddingTop) || 0)
+  if ((await gap()) !== 0) throw new Error('The card has a gap in its choices')
+
+  await click(page, '#group-skills summary')
+  const own = '#group-skills fieldset .check'
+  await page.$eval(own, node => node.scrollIntoView({ block: 'center' }))
+  await expectInPlace(own, pick(own))
+  const high = '#option-show-skill-custom-color-high'
+  await page.click(high, { count: 3 })
+  for (const key of '#c23934') {
+    await expectInPlace(high, () => page.keyboard.type(key))
+  }
+}
+
 async function check(dir) {
   const server = await serve(dir)
   const errors = []
@@ -293,6 +411,12 @@ async function check(dir) {
     try {
       await use(page, origin)
       await createRepository(page, origin)
+      await useCompact(page, origin)
+      await useWithoutEffect(page, origin)
+      await useInPlace(page, origin, 1400, 1000)
+      // All the choices fit, so there is nothing to scroll.
+      await useInPlace(page, origin, 1400, 2400)
+      await useInPlace(page, origin, 390, 844)
     } catch (error) {
       errors.push(error.message)
     }

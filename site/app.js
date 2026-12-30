@@ -49,7 +49,7 @@ const PAGE_COLORS = {
   'high-contrast': '#010409'
 }
 const STAGE_MESSAGES = {
-  text: 'Text: your file gets this list instead of a card. Most choices have no effect on it.',
+  text: 'Text: your file gets this list instead of a card.',
   output:
     'Data only: nothing is written to your file. The next steps of your workflow get the stats as JSON.'
 }
@@ -119,12 +119,14 @@ function start({ version, options, baseInputs, profiles, text }) {
     if (values[name] === value) return
     values = { ...values, [name]: value }
     if (name === 'dark-style') theme = 'dark'
-    update()
+    const { element } = form.controls.get(name)
+    keepInPlace(element.closest('fieldset') ?? element, update)
     showPart(groupOf({ name }).id)
   }
 
   function replaceValues(next) {
     values = next
+    $('groups').style.paddingTop = ''
     for (const [name, control] of form.controls) control.show(values[name])
     update()
   }
@@ -144,11 +146,9 @@ function start({ version, options, baseInputs, profiles, text }) {
         group.options.some(({ name }) => values[name] !== initial[name])
       )
       for (const option of group.options) {
-        form.controls.get(option.name).element.hidden = !isUseful(
-          option,
-          group,
-          values
-        )
+        const { element, adapt } = form.controls.get(option.name)
+        element.hidden = !isUseful(option, group, values)
+        adapt?.(values)
       }
       for (const set of $('groups').querySelectorAll('fieldset')) {
         set.hidden = !set.querySelector('.row:not([hidden])')
@@ -174,6 +174,30 @@ function start({ version, options, baseInputs, profiles, text }) {
   function keepListHeight() {
     $('groups').style.minHeight =
       `${$('groups').getBoundingClientRect().height}px`
+  }
+
+  // A choice can also hide some above it, and must stay under the pointer. Where
+  // the page cannot scroll that far, the list keeps their place at its top.
+  function keepInPlace(element, action) {
+    const { top } = element.getBoundingClientRect()
+    const moved = () => element.getBoundingClientRect().top - top
+    action()
+    const list = $('groups')
+    const kept = parseFloat(list.style.paddingTop) || 0
+    list.style.paddingTop = `${Math.max(0, kept - Math.max(0, moved()))}px`
+    let pane = element.parentElement
+    while (pane && !/auto|scroll/.test(getComputedStyle(pane).overflowY)) {
+      pane = pane.parentElement
+    }
+    ;(pane ?? document.scrollingElement).scrollBy({
+      top: moved(),
+      behavior: 'instant'
+    })
+    const missing = -moved()
+    if (missing >= 1) {
+      const now = parseFloat(list.style.paddingTop)
+      list.style.paddingTop = `${now + missing}px`
+    }
   }
 
   function sameValues(other) {
@@ -216,7 +240,7 @@ function start({ version, options, baseInputs, profiles, text }) {
       )
       if (group.id === 'file') details.lastElementChild.append(tokenNote())
       details.addEventListener('toggle', () => {
-        $('groups').style.minHeight = ''
+        $('groups').style.minHeight = $('groups').style.paddingTop = ''
         if (!details.open) return
         pictures.refresh()
         details.scrollIntoView({ block: 'nearest', behavior: motion() })

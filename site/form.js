@@ -1,9 +1,15 @@
 // The controls. Each one is built from its option, so a new input of action.yml
 // gets one by itself.
+import { isCompact } from '../src/inputRules.js'
 import { USERNAME, cleanValue } from './config.js'
 import { announce, el, svg } from './dom.js'
 import { sketch } from './pictures.js'
-import { describeOption, isOnOff, valueLabel } from './wording.js'
+import {
+  describeOption,
+  isOnOff,
+  isUsefulChoice,
+  valueLabel
+} from './wording.js'
 
 // `change(name, value)` is called with valid values only. `drawChoice(option,
 // value, kind)` gives the picture of a value, and `startColor(option)` the color
@@ -30,7 +36,9 @@ function createForm({ change, drawChoice, startColor, allValues }) {
 
   function builder(option) {
     if (isOnOff(option)) return checkbox
-    if (option.choices) return choice
+    if (option.choices) {
+      return describeOption(option).inCompact ? choiceOrBox : choice
+    }
     const { items, menu: values, quick } = describeOption(option)
     if (items) return sortedList
     if (values) return menu
@@ -66,6 +74,7 @@ function createForm({ change, drawChoice, startColor, allValues }) {
           ? sketch(option, value)
           : picture && drawChoice(option, value, picture)
       return {
+        value,
         input,
         tile: el(
           'label',
@@ -79,6 +88,17 @@ function createForm({ change, drawChoice, startColor, allValues }) {
     register(option, value => {
       for (const { input } of tiles) input.checked = input.value === value
     })
+    // A choice that does nothing now is left out, and the default one, which
+    // gives the same card, is ticked for it.
+    controls.get(option.name).adapt = values => {
+      const current = values[option.name]
+      const isUseful = value => isUsefulChoice(option, value, values)
+      const ticked = isUseful(current) ? current : option.default
+      for (const { value, input, tile } of tiles) {
+        tile.hidden = !isUseful(value)
+        input.checked = value === ticked
+      }
+    }
     return [
       label,
       el(
@@ -94,6 +114,38 @@ function createForm({ change, drawChoice, startColor, allValues }) {
       ),
       help
     ]
+  }
+
+  // The compact card only shows or hides these. The box replaces the choices
+  // there, and gives back the display that it hid.
+  function choiceOrBox(context) {
+    const { option, id } = context
+    const { inCompact } = describeOption(option)
+    const choices = choice(context).filter(Boolean)
+    const { show, adapt } = controls.get(option.name)
+    const input = el('input', { type: 'checkbox', id: `${id}-shown` })
+    const box = el(
+      'label',
+      { class: 'check' },
+      input,
+      el('span', { class: 'label', title: option.name }, inCompact)
+    )
+    let shown = option.default
+    input.addEventListener('change', () => {
+      const value = input.checked ? shown : 'hidden'
+      show(value)
+      change(option.name, value)
+    })
+    register(option, show)
+    controls.get(option.name).adapt = values => {
+      adapt(values)
+      const isBox = isCompact(values)
+      box.hidden = !isBox
+      for (const element of choices) element.hidden = isBox
+      input.checked = values[option.name] !== 'hidden'
+      if (input.checked) shown = values[option.name]
+    }
+    return [box, ...choices]
   }
 
   function menu({ option, id, label, help }) {

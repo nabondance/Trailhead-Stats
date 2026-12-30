@@ -31,6 +31,7 @@ import {
   describeOption,
   isOnOff,
   isUseful,
+  isUsefulChoice,
   summarize,
   valueLabel
 } from '../site/wording.js'
@@ -42,6 +43,12 @@ import {
   artDrawer
 } from '../src/card/backgrounds/index.js'
 import { generateHtmlContent } from '../src/card/html.js'
+import { displayStats, prepareData } from '../src/displayStats.js'
+import {
+  certificationsProfile,
+  fullProfile,
+  stampsProfile
+} from './fixtures/trailhead.js'
 
 const HOSTILE = `a'b"<img src=x onerror=alert(1)>: #&`
 const FULL = PRESETS.find(({ id }) => id === 'full')
@@ -593,6 +600,127 @@ describe('wording', () => {
         )
       }
     }
+    // Choices that all give the same card, once shown, are a box there.
+    const alike = options.filter(({ name, choices }) => {
+      if (!/^show-/.test(name) || !(choices?.length > 2)) return false
+      const drawn = choices
+        .filter(value => value !== 'hidden')
+        .map(value => card({ ...compact, [name]: value }))
+      const hidden = card({ ...compact, [name]: 'hidden' })
+      return new Set(drawn).size === 1 && drawn[0] !== hidden
+    })
+    const boxes = options.filter(item => describeOption(item).inCompact)
+    expect(boxes).toEqual(alike)
+    expect(boxes.map(({ name }) => name)).toEqual(['show-certification'])
+  })
+})
+
+describe('choices that do nothing', () => {
+  const LISTS = ['certification', 'badge', 'superbadge', 'event-badge', 'stamp']
+  const CARDS = ['full', 'compact'].flatMap(layout =>
+    [undefined, 'hidden', 'icon', 'number'].flatMap(display =>
+      ['hidden', 'pill'].map(counter => ({
+        'card-layout': layout,
+        'show-counter': counter,
+        ...(display &&
+          Object.fromEntries(LISTS.map(list => [`show-${list}`, display])))
+      }))
+    )
+  )
+  const CONTEXTS = [
+    ...CARDS,
+    { 'card-format': 'svg' },
+    { 'card-style': 'classic' },
+    {
+      'show-skill-custom-color-high': '#111',
+      'show-skill-custom-color-medium': '#222',
+      'show-skill-custom-color-low': '#333'
+    },
+    { 'display-type': 'text' },
+    { 'display-type': 'output' }
+  ]
+  const LOOKS = ['light', 'dark']
+  const tried = ({ name, kind, choices }) =>
+    choices ??
+    { boolean: ['true', 'false'], integer: ['1', '3'] }[kind] ??
+    { locale: ['', 'de'], 'show-counter-list': ['badges', 'points'] }[name]
+
+  // The colors only work together, and the page fills the three of them.
+  const isTried = ({ name }) => !name.startsWith('show-skill-custom-color-')
+
+  async function result(values, profiles) {
+    const inputs = toActionInputs(options, values, data.baseInputs)
+    if (inputs.displayType === 'output') return ''
+    const { cardFormat, cardResolution, cardLink } = inputs
+    const drawn = profiles.map(profile =>
+      inputs.displayType === 'text'
+        ? displayStats(inputs, profile)
+        : LOOKS.map(look => [
+            generateHtmlContent(profile, inputs, look),
+            artDrawer(profile, inputs, look)?.(500)
+          ])
+    )
+    const file = [cardFormat, cardFormat === 'png' && cardResolution, cardLink]
+    return JSON.stringify([await Promise.all(drawn), file])
+  }
+
+  it.each(CONTEXTS.map(context => [JSON.stringify(context), context]))(
+    'are not offered with %s',
+    async (_, context) => {
+      const profiles = [
+        data.profiles[0].data,
+        ...[fullProfile(), certificationsProfile(), stampsProfile()].map(
+          responses => prepareData(...responses)
+        )
+      ]
+      const values = withValues(context)
+      const useless = []
+      for (const group of groupOptions(options)) {
+        if (['you', 'file'].includes(group.id)) continue
+        for (const item of group.options.filter(isTried)) {
+          if (!isUseful(item, group, values)) continue
+          const { inCompact } = describeOption(item)
+          const isBox = inCompact && values['card-layout'] === 'compact'
+          const offered = isBox
+            ? ['hidden', item.default]
+            : tried(item).filter(value => isUsefulChoice(item, value, values))
+          const results = await Promise.all(
+            offered.map(value =>
+              result({ ...values, [item.name]: value }, profiles)
+            )
+          )
+          if (new Set(results).size < offered.length) useless.push(item.name)
+        }
+      }
+      expect(useless).toEqual([])
+    }
+  )
+
+  it('leaves the theme out while one of the own colors is typed', () => {
+    const skills = groupOptions(options).find(({ id }) => id === 'skills')
+    const offered = values =>
+      isUseful(option('show-skill-theme'), skills, withValues(values))
+    expect(offered({})).toBe(true)
+    expect(
+      offered({
+        'show-skill-custom-color-medium': '#222',
+        'show-skill-custom-color-low': '#333'
+      })
+    ).toBe(false)
+  })
+
+  it('keeps the filters of the certifications without their logos', () => {
+    const expired = option('certification-expired')
+    const offered = display =>
+      expired.choices.filter(value =>
+        isUsefulChoice(
+          expired,
+          value,
+          withValues({ 'show-certification': display })
+        )
+      )
+    expect(offered('number')).toEqual(['visible', 'hidden'])
+    expect(offered('icon')).toEqual(expired.choices)
   })
 })
 
