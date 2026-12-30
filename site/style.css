@@ -840,6 +840,10 @@ summary:hover > :first-child {
   margin-bottom: 0.75rem;
 }
 
+.new-repository .help {
+  margin-top: 0.25rem;
+}
+
 .publish li .help + .help {
   margin-top: 0.5rem;
 }
@@ -876,10 +880,6 @@ summary:hover > :first-child {
 .publish .new-repository ol {
   gap: 0.75rem;
   margin-top: 0.75rem;
-}
-
-.new-repository .help {
-  margin-top: 0.25rem;
 }
 
 .github-fields label {
