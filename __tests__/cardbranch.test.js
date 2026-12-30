@@ -7,6 +7,7 @@ import childProcess from 'child_process'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
+import * as core from '@actions/core'
 import {
   assertCardBranch,
   cardBranchLink,
@@ -79,6 +80,7 @@ function pushBranch(name, files, { orphan = false } = {}) {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks()
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'th-cardbr-')))
   ws = path.join(tmp, 'ws')
   remote = path.join(tmp, 'remote.git')
@@ -273,11 +275,121 @@ describe('publishCards', () => {
         return real(command, args, options)
       })
     try {
-      expect(() => publish('second')).toThrow('git push failed')
+      // The new commit is checked like any other: it is not made of cards.
+      expect(() => publish('second')).toThrow('holds other files than cards')
     } finally {
       spy.mockRestore()
     }
     expect(tip()).toBe(theirs)
+  })
+
+  // Runs `move` on the remote before each push, as someone else would.
+  function publishWhileMoving(text, move) {
+    const real = childProcess.execFileSync
+    let pushes = 0
+    const spy = vi
+      .spyOn(childProcess, 'execFileSync')
+      .mockImplementation((command, args, options) => {
+        if (args.includes('push')) move((pushes += 1), real)
+        return real(command, args, options)
+      })
+    try {
+      publish(text)
+    } finally {
+      spy.mockRestore()
+    }
+    return pushes
+  }
+
+  // Another run publishes its card: a new single commit on the branch.
+  function otherCard(name, real) {
+    const git = (args, input) =>
+      real('git', [...IDENTITY, ...args], {
+        cwd: remote,
+        encoding: 'utf8',
+        input
+      }).trim()
+    const blob = git(['hash-object', '-w', '--stdin'], name)
+    const tree = git(['mktree'], `100644 blob ${blob}\t${name}\n`)
+    git([
+      'update-ref',
+      'refs/heads/cards',
+      git(['commit-tree', tree, '-m', 'o'])
+    ])
+  }
+
+  it('starts over when the branch moved between the read and the push', () => {
+    publish('first')
+    const pushes = publishWhileMoving('second', (count, real) => {
+      if (count === 1) otherCard('TScard-light.svg', real)
+    })
+
+    expect(pushes).toBe(2)
+    expect(files().sort()).toEqual([...CARDS, 'TScard-light.svg'].sort())
+    expect(content(CARDS[0])).toBe('second TScard-light.png')
+    expect(history()).toBe('1')
+    expect(core.info).toHaveBeenCalledWith(
+      'The branch refs/heads/cards moved during the run, trying again.'
+    )
+  })
+
+  it('stops after 3 pushes when the branch keeps moving', () => {
+    let pushes = 0
+
+    expect(() =>
+      publishWhileMoving('mine', (count, real) => {
+        pushes = count
+        otherCard(`TScard-${count % 2 ? 'light' : 'dark'}.svg`, real)
+      })
+    ).toThrow('git push failed')
+    expect(pushes).toBe(3)
+  })
+
+  it('pushes once when the remote refuses for another reason', () => {
+    publish('first')
+    fs.writeFileSync(
+      path.join(remote, 'hooks', 'pre-receive'),
+      '#!/bin/sh\nexit 1\n',
+      { mode: 0o755 }
+    )
+    let pushes = 0
+
+    expect(() =>
+      publishWhileMoving('second', count => (pushes = count))
+    ).toThrow('git push failed')
+    expect(pushes).toBe(1)
+  })
+
+  it('keeps the error of the push when origin cannot be read again', () => {
+    publish('first')
+    fs.writeFileSync(
+      path.join(remote, 'hooks', 'pre-receive'),
+      '#!/bin/sh\nmv HEAD HEAD.gone\nexit 1\n',
+      { mode: 0o755 }
+    )
+
+    expect(() => publish('second')).toThrow('git push failed')
+    expect(fs.existsSync(path.join(remote, 'HEAD.gone'))).toBe(true)
+    expect(core.debug).toHaveBeenCalledWith(
+      expect.stringContaining('Could not read the branch again: ')
+    )
+  })
+
+  it('does not take its own commit for a move, with several push URLs', () => {
+    publish('first')
+    const mirror = path.join(tmp, 'mirror.git')
+    run(tmp, 'clone', '-q', '--bare', remote, mirror)
+    fs.writeFileSync(
+      path.join(mirror, 'hooks', 'pre-receive'),
+      '#!/bin/sh\nexit 1\n',
+      { mode: 0o755 }
+    )
+    run(ws, 'remote', 'set-url', '--add', '--push', 'origin', remote)
+    run(ws, 'remote', 'set-url', '--add', '--push', 'origin', mirror)
+
+    expect(() => publish('second')).toThrow('git push failed')
+    expect(content(CARDS[0])).toBe('second TScard-light.png')
+    expect(core.info).not.toHaveBeenCalled()
   })
 
   it('works next to the branch input', () => {

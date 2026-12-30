@@ -454,6 +454,7 @@ async function drawGlows(encoder, glows, uris) {
 
 // Characters that XML does not allow, even escaped: one makes the whole card
 // unreadable.
+// eslint-disable-next-line no-control-regex -- it finds them to remove them
 const INVALID_XML = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g
 
 // The SVG of a card that is loaded and laid out. The card page runs no script,

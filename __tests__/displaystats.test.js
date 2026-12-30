@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { displayStats, prepareData } from '../src/displayStats.js'
 import * as cardGenerator from '../src/cardGenerator.js'
-import * as core from '@actions/core'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
@@ -434,9 +433,6 @@ describe('displayStats Function', () => {
   })
 
   it('should throw if there is no rank in md', async () => {
-    // Mock other data as empty or minimal for this test
-    const mockEmptyData = { data: { profile: {} } }
-
     await expect(
       render(
         mockInputs,
@@ -452,9 +448,6 @@ describe('displayStats Function', () => {
   })
 
   it('should throw if there is no rank in html', async () => {
-    // Mock other data as empty or minimal for this test
-    const mockEmptyData = { data: { profile: {} } }
-
     mockInputs.fileFormat = 'html'
 
     await expect(
@@ -472,9 +465,6 @@ describe('displayStats Function', () => {
   })
 
   it('should throw if there is no rank in card', async () => {
-    // Mock other data as empty or minimal for this test
-    const mockEmptyData = { data: { profile: {} } }
-
     mockInputs.fileFormat = 'card'
 
     await expect(
@@ -492,9 +482,6 @@ describe('displayStats Function', () => {
   })
 
   it('should fail if the display type is not allowed', async () => {
-    // Mock other data as empty or minimal for this test
-    const mockEmptyData = { data: { profile: {} } }
-
     mockInputs.displayType = 'badType'
 
     await expect(
@@ -512,9 +499,6 @@ describe('displayStats Function', () => {
   })
 
   it('should correctly format and display rank stats', async () => {
-    // Mock other data as empty or minimal for this test
-    const mockEmptyData = { data: { profile: {} } }
-
     const result = await render(
       mockInputs,
       mockTrailheadRankData, // thRank

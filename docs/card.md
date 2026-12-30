@@ -439,6 +439,9 @@ with:
 - When most of the icons still fail, and at least two, the images are
   unavailable: the run fails and your last card stays. Run it again later.
 
+Two cards in one repository need two different `card-path`, or they overwrite
+each other. Each one also needs its own `display-file`.
+
 ## Card browser
 
 The card is rendered by a headless Chrome or Chromium found on the runner. On
