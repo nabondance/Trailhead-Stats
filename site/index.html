@@ -139,6 +139,13 @@
           <ol>
             <li>
               <h3>Create the workflow file</h3>
+              <p class="existing">
+                Already have a Trailhead Stats workflow? Do not create another
+                one: replace the step in your file.
+                <button type="button" class="link" id="show-step">
+                  Show the step
+                </button>
+              </p>
               <p class="message" id="missing" hidden>
                 Your Trailhead username is still missing.
                 <button type="button" class="link" id="missing-fix">
@@ -173,9 +180,22 @@
               </form>
               <p class="help" id="repository-help">
                 The file goes in your profile repository,
-                <code>octocat/octocat</code>, which must exist. For another one,
-                type <code>octocat/my-site</code>. GitHub opens with everything
+                <code>octocat/octocat</code>. For another one, type
+                <code>octocat/my-site</code>. GitHub opens with everything
                 filled in: check it, then commit.
+              </p>
+              <p class="help">
+                No profile repository yet?
+                <a
+                  href="https://github.com/nabondance/Trailhead-Stats-template"
+                  target="_blank"
+                  rel="noopener"
+                  >Create it from the template</a
+                >
+                with <b>Use this template</b>, and name it like your GitHub
+                username. It already has the workflow: replace its step. A
+                GitHub 404 page means the repository or the branch does not
+                exist.
               </p>
             </li>
             <li id="markers">
@@ -199,7 +219,9 @@
               <p>
                 On GitHub, open <b>Actions</b>, then
                 <b>Update Trailhead Stats</b>, and press <b>Run workflow</b>.
-                After that it runs every day.
+                After that it runs every day. GitHub stops this after 60 days
+                without activity in a public repository: press
+                <b>Enable workflow</b> there.
               </p>
             </li>
           </ol>
