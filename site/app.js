@@ -513,6 +513,10 @@ function start({ version, options, baseInputs, profiles, text }) {
       $(`option-${USERNAME}`).focus()
     })
     $('github').addEventListener('submit', openGitHub)
+    // The link is for the repository of the last click.
+    $('github').addEventListener('input', () => {
+      $('workflow-file').hidden = true
+    })
   }
 
   // Each button of the form opens its own page of GitHub.
@@ -552,11 +556,14 @@ function start({ version, options, baseInputs, profiles, text }) {
       open(newFileUrl(repository, branch, workflow))
       return
     }
+    // The browser can refuse the copy, or block the new page without telling
+    // this one. The link always works.
+    const url = templateWorkflowUrl(repository, branch)
+    $('workflow-file').querySelector('a').href = url
+    $('workflow-file').hidden = false
     // The tab shows what was copied. Without a copy, there is nothing to paste.
     selectTab($('tab-workflow'))
-    if (await copy(workflow, $('yaml'))) {
-      open(templateWorkflowUrl(repository, branch))
-    }
+    if (await copy(workflow, $('yaml'))) open(url)
   }
 
   // On a small screen, one section at a time, each at its own scroll position.
