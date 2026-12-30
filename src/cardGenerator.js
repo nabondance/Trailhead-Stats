@@ -88,6 +88,9 @@ function cardFiles(cardPath, cardFormat) {
 
 // How long to wait before each new request of the icons that failed.
 const ICON_RETRY_DELAYS = [1000, 3000]
+// How long an icon asked for again has to load, and how often to look.
+const ICON_WAIT = 30000
+const ICON_POLL = 250
 
 /* v8 ignore start -- these run in the browser */
 
@@ -112,6 +115,10 @@ function requestAgain(icons, addresses) {
   }
 }
 
+const loadingIcons = (icons, addresses) =>
+  icons.filter(icon => icon.complete === false && addresses.includes(icon.src))
+    .length
+
 const stopLoading = () => window.stop()
 
 // Half of an icon must not show on the card.
@@ -122,6 +129,18 @@ function dropPartialIcons(icons) {
 }
 
 /* v8 ignore stop */
+
+// Waits until these icons are loaded or in error. Not for an idle network:
+// puppeteer counts a request as done when its response starts, so a slow icon
+// would be asked for again halfway.
+async function waitForIcons(page, card, addresses) {
+  for (let waited = 0; waited < ICON_WAIT; waited += ICON_POLL) {
+    await sleep(ICON_POLL)
+    if ((await card.$$eval('img', loadingIcons, addresses)) === 0) return
+  }
+  // A request left open would hold the next try.
+  await page.evaluate(stopLoading)
+}
 
 // A server can fail for one icon out of hundreds, and the page then shows a
 // broken image. Asks for these icons again. One that is really gone stays
@@ -136,17 +155,14 @@ async function reloadBrokenIcons(page, card) {
     core.info(`Card icons to load again: ${addresses.length}`)
     await sleep(delay)
     await card.$$eval('img', requestAgain, addresses)
-    try {
-      await page.waitForNetworkIdle({ idleTime: 500, timeout: 30000 })
-    } catch (error) {
-      if (error?.name !== 'TimeoutError') throw error
-      // A request left open would block the next wait for the network.
-      await page.evaluate(stopLoading)
-    }
+    await waitForIcons(page, card, addresses)
   }
   const broken = new Set(await card.$$eval('img', brokenIcons))
   if (broken.size === 0) return
-  const fetched = new Set(await card.$$eval('img', fetchedIcons))
+  // A blocked address is not an outage: running again would not help.
+  const fetched = new Set(
+    (await card.$$eval('img', fetchedIcons)).filter(isAllowedImageUrl)
+  )
   const lost = [...fetched].filter(src => broken.has(src)).length
   if (lost >= 2 && lost > fetched.size / 2) {
     throw new Error(
