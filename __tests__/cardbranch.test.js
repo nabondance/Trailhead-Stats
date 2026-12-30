@@ -389,7 +389,10 @@ describe('publishCards', () => {
 
     expect(() => publish('second')).toThrow('git push failed')
     expect(content(CARDS[0])).toBe('second TScard-light.png')
-    expect(core.info).not.toHaveBeenCalled()
+    // Only the first push says something.
+    expect(core.info.mock.calls).toEqual([
+      ['Pushed the cards to branch cards.']
+    ])
   })
 
   it('works next to the branch input', () => {
@@ -413,6 +416,18 @@ describe('publishCards', () => {
     expect(() => publish('x', { cards: ['../TScard-light.png'] })).toThrow(
       'card-path must stay inside the repository'
     )
+  })
+})
+
+describe('what the publication says', () => {
+  it('tells whether the cards were pushed', () => {
+    publish('first')
+    publish('first')
+
+    expect(core.info.mock.calls).toEqual([
+      ['Pushed the cards to branch cards.'],
+      ['The cards on branch cards did not change.']
+    ])
   })
 })
 

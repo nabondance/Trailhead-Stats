@@ -14,6 +14,7 @@ import {
   switchToBranch,
   workspacePath,
   linkFromDisplayFile,
+  git,
   gitPath
 } from '../src/updateFile.js'
 
@@ -1617,7 +1618,7 @@ describe('pushUpdatedFile when the branch moved during the run', () => {
     )
     expect(remoteLog()).toBe('Trailhead-Stats|stats\nt|other\nt|init')
     expect(run(ws, 'status', '--porcelain')).toBe('')
-    expect(core.info).toHaveBeenCalledTimes(1)
+    expect(core.info).toHaveBeenCalledTimes(2)
     expect(core.info).toHaveBeenCalledWith(
       'The branch refs/heads/main moved during the run, trying again on its new tip, where the local branch stays.'
     )
@@ -1927,5 +1928,191 @@ describe('gitPath', () => {
   it('writes a path with slashes, whatever the platform separator', () => {
     expect(gitPath('docs\\stats\\README.md', '\\')).toBe('docs/stats/README.md')
     expect(gitPath(path.join('docs', 'README.md'))).toBe('docs/README.md')
+  })
+})
+
+describe('what the run says', () => {
+  const lines = () => core.info.mock.calls.map(([line]) => line)
+  const warnings = () => core.warning.mock.calls.map(([line]) => line)
+  const commitAll = cwd => {
+    run(cwd, 'add', '.')
+    run(cwd, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'x')
+  }
+
+  it('names the file and the branch of the commit', () => {
+    write('README.md', 'updated')
+
+    pushUpdatedFile('README.md')
+
+    expect(lines()).toEqual(['Pushed a commit to main: README.md.'])
+  })
+
+  it('says that the file is up to date', () => {
+    pushUpdatedFile('README.md')
+
+    expect(lines()).toEqual([
+      'README.md is already up to date, nothing to commit.'
+    ])
+    expect(warnings()).toEqual([])
+  })
+
+  it('says it for the cards too', () => {
+    write('images/card.png', 'card')
+    commitAll(ws)
+
+    pushUpdatedFile('README.md', ['images/card.png'])
+
+    expect(lines()).toEqual([
+      'README.md and the cards are already up to date, nothing to commit.'
+    ])
+  })
+
+  it('warns when display-file is in another repository', () => {
+    run(ws, 'init', '-q', '-b', 'main', 'site')
+    write('site/README.md', TAGGED)
+    commitAll(path.join(ws, 'site'))
+    updateStatsOnFile('site/README.md', 'new stats')
+
+    pushUpdatedFile('site/README.md')
+
+    expect(warnings()).toEqual([
+      'site/README.md was written but is not committed: it is inside another git repository, site, and only the one at the root of the workspace is committed.'
+    ])
+    expect(lines()).toEqual([])
+    expect(remoteLog()).toBe('t|init')
+  })
+
+  it('warns when the cards are in another repository', () => {
+    run(ws, 'init', '-q', '-b', 'main', 'site')
+    write('site/card.png', 'card')
+    commitAll(path.join(ws, 'site'))
+    write('site/card.png', 'new card')
+
+    pushUpdatedFile('README.md', ['site/card.png'])
+
+    expect(warnings()).toEqual([
+      expect.stringMatching(/^site\/card\.png was written but is not committed/)
+    ])
+    expect(lines()).toEqual([])
+  })
+
+  it('warns about a display-file in a submodule', () => {
+    const library = path.join(tmp, 'library')
+    run(tmp, 'init', '-q', '-b', 'main', library)
+    fs.writeFileSync(path.join(library, 'README.md'), TAGGED)
+    commitAll(library)
+    run(
+      ws,
+      '-c',
+      'protocol.file.allow=always',
+      'submodule',
+      'add',
+      '-q',
+      library,
+      'mod'
+    )
+    commitAll(ws)
+    updateStatsOnFile('mod/README.md', 'new stats')
+
+    pushUpdatedFile('mod/README.md')
+
+    expect(warnings()).toEqual([
+      expect.stringContaining('inside another git repository, mod')
+    ])
+    expect(lines()).toEqual([])
+  })
+
+  it('warns about a name with another case', () => {
+    // As on a disk that ignores case, whatever the one of the test.
+    run(ws, 'config', 'core.ignorecase', 'true')
+    write('readme.md', TAGGED)
+    updateStatsOnFile('readme.md', 'new stats')
+
+    pushUpdatedFile('readme.md')
+
+    expect(warnings()).toEqual([
+      'readme.md was written but is not committed: git tracks it as README.md: write display-file with the same case.'
+    ])
+    expect(lines()).toEqual([])
+  })
+
+  it('does not warn about a new file', () => {
+    write('NEW.md', 'new')
+
+    pushUpdatedFile('NEW.md')
+
+    expect(warnings()).toEqual([])
+    expect(lines()).toEqual(['Pushed a commit to main: NEW.md.'])
+  })
+
+  it('shows the two tags when they are missing', () => {
+    write('README.md', 'No tags here')
+
+    expect(() => updateStatsOnFile('README.md', 'x')).toThrow(
+      'Add these two lines where the stats go:\n<!--TH_Stats:start-->\n<!--TH_Stats:end-->'
+    )
+  })
+
+  it('says how to create a display file that does not exist', () => {
+    expect(() => updateStatsOnFile('nowhere.md', 'x')).toThrow(
+      /Error updating nowhere\.md: ENOENT.*Create the file with these two lines, or check display-file and the checked out branch:\n<!--TH_Stats:start-->/s
+    )
+  })
+
+  const failGit = error =>
+    vi.spyOn(childProcess, 'execFileSync').mockImplementation(() => {
+      throw Object.assign(new Error('failed'), error)
+    })
+  const messageOf = () => {
+    try {
+      git('push', ['push'])
+    } catch (error) {
+      return error.message
+    } finally {
+      vi.restoreAllMocks()
+    }
+  }
+
+  it.each([
+    [
+      "remote: Permission to o/r.git denied to github-actions[bot].\nfatal: unable to access 'https://github.com/o/r/': The requested URL returned error: 403",
+      'Add `permissions: contents: write` to the job.'
+    ],
+    [
+      "fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+      'git has no credentials for origin: give the `token` input'
+    ]
+  ])('keeps the message of git and adds what to do: %s', (stderr, hint) => {
+    failGit({ status: 128, stderr })
+
+    const message = messageOf()
+
+    expect(message).toContain(`git push failed: ${stderr}\n${hint}`)
+  })
+
+  it('adds nothing to a refusal for someone else', () => {
+    const stderr = 'remote: Permission to o/r.git denied to octocat.'
+    failGit({ status: 128, stderr })
+
+    expect(messageOf()).toBe(`git push failed: ${stderr}`)
+  })
+
+  it('says that git is not installed', () => {
+    failGit({ code: 'ENOENT', status: null })
+
+    expect(messageOf()).toBe(
+      'git push failed: git was not found. Install it on the runner and add it to PATH'
+    )
+  })
+
+  it('never lets git wait for an answer', () => {
+    const spy = vi.spyOn(childProcess, 'execFileSync')
+
+    pushUpdatedFile('README.md')
+
+    for (const [, , options] of spy.mock.calls) {
+      expect(options.env.GIT_TERMINAL_PROMPT).toBe('0')
+    }
+    spy.mockRestore()
   })
 })

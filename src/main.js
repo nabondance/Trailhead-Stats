@@ -6,11 +6,13 @@ import { displayStats, prepareData } from './displayStats.js'
 import { toStatsOutput } from './statsOutput.js'
 import { ActionInputs } from './actionInputs.js'
 import {
+  currentBranchRef,
   updateStatsOnFile,
   pushUpdatedFile,
   switchToBranch
 } from './updateFile.js'
 import { assertCardBranch, publishCards } from './cardBranch.js'
+import { reportUnusedInputs } from './unusedInputs.js'
 import { cardFiles } from './cardGenerator.js'
 import {
   fetchTrailblazerRankInfo,
@@ -58,6 +60,7 @@ async function run() {
   let cardFolder = ''
   try {
     const inputs = new ActionInputs()
+    reportUnusedInputs(inputs)
     core.debug(`Getting stats for ${inputs.trailheadUsername}`)
 
     // Get stats. The calls are independent, so they run concurrently.
@@ -109,7 +112,11 @@ async function run() {
 
     // Write on the target branch, from the cards to the display file. Done
     // after every fetch, so a failed one leaves the checkout alone.
+    let isLost = false
     if (updatesFile && inputs.branch !== '') {
+      // Without a commit, restoring the checkout discards the update.
+      isLost =
+        !inputs.commit && currentBranchRef() !== `refs/heads/${inputs.branch}`
       restoreCheckout = switchToBranch(inputs.branch, inputs.token)
     }
 
@@ -140,10 +147,21 @@ async function run() {
           inputs.commitMessage,
           () => updateStatsOnFile(inputs.displayFile, dataContent)
         )
+      } else if (isLost) {
+        core.warning(
+          `commit is false: the update of ${inputs.displayFile} on branch ${inputs.branch} is lost when the checkout is restored. Remove commit: false to keep it, or the branch input.`
+        )
+      } else {
+        core.info(
+          `commit is false: ${inputs.displayFile} was updated and not committed.`
+        )
       }
     }
 
     core.setOutput('stats', toStatsOutput(username, data))
+    if (!updatesFile) {
+      core.info('display-type is output: only the stats output was set.')
+    }
   } catch (error) {
     // Fail the workflow step if an error occurs
     core.setFailed(error.message)

@@ -21,7 +21,8 @@ vi.mock('../src/updateFile.js', async importOriginal => ({
   ...(await importOriginal()),
   updateStatsOnFile: vi.fn(),
   pushUpdatedFile: vi.fn(),
-  switchToBranch: vi.fn()
+  switchToBranch: vi.fn(),
+  currentBranchRef: vi.fn(() => 'refs/heads/main')
 }))
 vi.mock('../src/cardBranch.js', async importOriginal => ({
   ...(await importOriginal()),
@@ -140,6 +141,63 @@ describe('run', () => {
     updateFile.pushUpdatedFile.mock.calls[0][4]()
     const [first, again] = updateFile.updateStatsOnFile.mock.calls
     expect(again).toEqual(first)
+  })
+
+  it('says when the file was updated and not committed', async () => {
+    setInputs({ commit: 'false' })
+
+    await main.run()
+
+    expect(core.info).toHaveBeenCalledWith(
+      'commit is false: README.md was updated and not committed.'
+    )
+  })
+
+  it.each([
+    ['refs/heads/main', 'warning', expect.stringMatching(/gh-pages is lost/)],
+    // Nothing is restored, so the update stays in the workspace.
+    ['refs/heads/gh-pages', 'info', expect.stringMatching(/not committed\.$/)]
+  ])(
+    'says what becomes of an update without a commit on a branch: from %s',
+    async (current, level, line) => {
+      updateFile.currentBranchRef.mockReturnValueOnce(current)
+      setInputs({ commit: 'false', branch: 'gh-pages' })
+
+      await main.run()
+
+      expect(core[level]).toHaveBeenCalledWith(line)
+    }
+  )
+
+  it('says when only the output was set', async () => {
+    setInputs({ 'display-type': 'output' })
+
+    await main.run()
+
+    expect(core.info).toHaveBeenCalledWith(
+      'display-type is output: only the stats output was set.'
+    )
+  })
+
+  it('lists the inputs without effect, never the token', async () => {
+    setInputs({ 'card-style': 'classic', 'card-layout': 'compact' })
+
+    await main.run()
+
+    expect(core.info).toHaveBeenCalledWith(
+      'Inputs without effect here: card-layout, card-style (display-type is text)'
+    )
+    expect(JSON.stringify(core.info.mock.calls)).not.toContain('gh-token')
+  })
+
+  it('lists nothing with the default inputs', async () => {
+    setInputs()
+
+    await main.run()
+
+    expect(core.info).not.toHaveBeenCalledWith(
+      expect.stringContaining('without effect')
+    )
   })
 
   it('shows the MVP status by default', async () => {
