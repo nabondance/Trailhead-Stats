@@ -44,8 +44,9 @@ Marketplace box ticked, releases it for good, moves the major tag (`v3`,
 built from the latest release, never from `main`, so a change to `site/` or
 `src/card/` shows there only after the next release. Leave both steps to the
 owner. Never edit `CHANGELOG.md`, the version or a tag by hand. Dependabot
-auto-merges do not start `release.yml`: run it (`gh workflow run release.yml`)
-and let the checks pass before merging the release PR.
+auto-merges start no workflow, so `ci.yml` and `release.yml` also run daily. To
+release at once after one, run `gh workflow run release.yml` and let the checks
+pass before merging the release PR.
 
 ## Code Map
 

@@ -6,8 +6,8 @@
 #
 # Pushes made with GITHUB_TOKEN start no workflow, so the release PR is written
 # with a GitHub App token and its required checks run. The same rule means a
-# Dependabot auto-merge does not run this workflow: run it by hand to refresh
-# the release PR before merging it.
+# Dependabot auto-merge does not run this workflow: a daily run takes those
+# merges into the release PR. To release at once, run it by hand first.
 ---
 name: Release
 
@@ -15,6 +15,9 @@ on: # yamllint disable-line
   push:
     branches:
       - main
+  # After the daily run of ci.yml.
+  schedule:
+    - cron: '23 4 * * *'
   workflow_dispatch:
 
 permissions: {}

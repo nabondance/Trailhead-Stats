@@ -15,13 +15,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # One PR for all of them: two lockfile changes merged one after the other
+    # can break the lockfile.
     groups:
-      npm-development:
-        dependency-type: development
+      npm-minor-patch:
         update-types:
           - minor
-          - patch
-      npm-production:
-        dependency-type: production
-        update-types:
           - patch
