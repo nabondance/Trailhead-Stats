@@ -80,6 +80,7 @@ function pushBranch(name, files, { orphan = false } = {}) {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks()
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'th-cardbr-')))
   ws = path.join(tmp, 'ws')
   remote = path.join(tmp, 'remote.git')
@@ -380,6 +381,18 @@ describe('publishCards', () => {
     expect(() => publish('x', { cards: ['../TScard-light.png'] })).toThrow(
       'card-path must stay inside the repository'
     )
+  })
+})
+
+describe('what the publication says', () => {
+  it('tells whether the cards were pushed', () => {
+    publish('first')
+    publish('first')
+
+    expect(core.info.mock.calls).toEqual([
+      ['Pushed the cards to branch cards.'],
+      ['The cards on branch cards did not change.']
+    ])
   })
 })
 

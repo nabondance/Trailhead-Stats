@@ -1,6 +1,7 @@
 // The logic of the configurator, without the page: values, presets, link and
 // YAML. An option is an entry of data.json, built from action.yml. Values are
 // kept as the strings that go in the YAML, always valid.
+import { isIgnored } from '../src/inputRules.js'
 import {
   validateBranchNameField,
   validateCounterListField,
@@ -165,23 +166,6 @@ const PRESETS = [
     }
   }
 ]
-
-// The options about files that the action does not read with these values. They
-// stay out of the form and of the YAML: without a commit, a branch would even
-// lose the update.
-function isIgnored(name, values) {
-  if (values['display-type'] === 'output') {
-    return /^(display-file|file-format|card-path|commit|commit-message|(card-)?branch)$/.test(
-      name
-    )
-  }
-  if (/^card-(path|branch)$/.test(name) && values['display-type'] === 'text') {
-    return true
-  }
-  return (
-    values.commit === 'false' && /^(commit-message|(card-)?branch)$/.test(name)
-  )
-}
 
 const groupOf = ({ name }) => GROUPS.find(({ match }) => match.test(name))
 

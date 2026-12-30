@@ -11,6 +11,7 @@ import {
   switchToBranch
 } from './updateFile.js'
 import { assertCardBranch, publishCards } from './cardBranch.js'
+import { reportUnusedInputs } from './unusedInputs.js'
 import { cardFiles } from './cardGenerator.js'
 import {
   fetchTrailblazerRankInfo,
@@ -58,6 +59,7 @@ async function run() {
   let cardFolder = ''
   try {
     const inputs = new ActionInputs()
+    reportUnusedInputs(inputs)
     core.debug(`Getting stats for ${inputs.trailheadUsername}`)
 
     // Get stats. The calls are independent, so they run concurrently.
@@ -140,10 +142,17 @@ async function run() {
           inputs.commitMessage,
           () => updateStatsOnFile(inputs.displayFile, dataContent)
         )
+      } else {
+        core.info(
+          `commit is false: ${inputs.displayFile} was updated and not committed.`
+        )
       }
     }
 
     core.setOutput('stats', toStatsOutput(username, data))
+    if (!updatesFile) {
+      core.info('display-type is output: only the stats output was set.')
+    }
   } catch (error) {
     // Fail the workflow step if an error occurs
     core.setFailed(error.message)

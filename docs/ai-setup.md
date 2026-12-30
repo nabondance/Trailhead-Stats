@@ -503,11 +503,13 @@ jobs:
 | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `Input required and not supplied: trailhead-username`                                                           | Set `trailhead-username`.                                                           |
 | `Error updating README.md: Start or end tag not found in README.md`                                             | Add both markers to the display file.                                               |
-| `Error updating README.md: ENOENT: ...`                                                                         | Add `actions/checkout`, or fix `display-file`.                                      |
+| `Error updating README.md: ENOENT: ...`                                                                         | Add `actions/checkout`, fix `display-file`, or create the file with both markers.   |
 | `Could not fetch Trailhead ... : the profile is private, make it public on Trailhead`                           | Make the Trailhead profile public.                                                  |
 | `Could not fetch Trailhead ... : profile not found (...)`                                                       | Check `trailhead-username`.                                                         |
 | `Error pushing changes: git push failed: ...` with `403`                                                        | Add `permissions: contents: write` to the job.                                      |
 | `Error pushing changes: git push failed: ...` on a protected branch                                             | Set `token`, or set `branch`.                                                       |
+| `... git push failed: ... could not read Username ...` (or `git fetch`, `git ls-remote`)                        | Set `token`, or remove `persist-credentials: false`.                                |
+| `... git ... failed: git was not found. ...`                                                                    | Install git on the runner and add it to `PATH`.                                     |
 | `Error pushing changes: cannot commit from a detached HEAD (pull request or tag checkout). ...`                 | Run on `schedule`, `push` or `workflow_dispatch`.                                   |
 | `Error switching to branch stats: branch stats does not exist on origin. Create it first: ...`                  | Create and push the branch.                                                         |
 | `Error publishing the cards on branch cards: the branch already exists and ...`                                 | Use another name in `card-branch`, or delete the branch if nothing in it is needed. |

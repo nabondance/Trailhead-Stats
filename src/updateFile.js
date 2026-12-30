@@ -115,13 +115,31 @@ function repoPath(file) {
   )
 }
 
+// What to do about a failure of git, added after its own message. Only the parts
+// that git does not translate are matched.
+const GIT_HINTS = [
+  [
+    /denied to github-actions\[bot\]/,
+    'Add `permissions: contents: write` to the job.'
+  ],
+  [
+    /terminal prompts disabled|could not read (Username|Password)/,
+    'git has no credentials for origin: give the `token` input, or keep the credentials of actions/checkout (remove `persist-credentials: false`).'
+  ]
+]
+
 // Runs git without a shell, so input values are never interpreted. The error
 // names the command but never echoes its arguments or environment, and any
 // secret is scrubbed from git's own output. Tokens are removed from the
 // environment, so hooks and filters do not inherit them.
 function git(label, args, { env, input, secrets = [] } = {}) {
-  // Paths are file names, never patterns: `*` or `[` match themselves.
-  const gitEnv = { ...(env || process.env), GIT_LITERAL_PATHSPECS: '1' }
+  const gitEnv = {
+    ...(env || process.env),
+    // Paths are file names, never patterns: `*` or `[` match themselves.
+    GIT_LITERAL_PATHSPECS: '1',
+    // Without credentials, git fails at once instead of waiting for them.
+    GIT_TERMINAL_PROMPT: '0'
+  }
   delete gitEnv.GITHUB_TOKEN
   delete gitEnv.INPUT_TOKEN
   try {
@@ -137,6 +155,12 @@ function git(label, args, { env, input, secrets = [] } = {}) {
     let detail =
       String(error.stderr || '').trim() || `exit code ${error.status}`
     for (const secret of secrets) detail = detail.split(secret).join('***')
+    // A missing folder to run in gives the same code as a missing git.
+    if (error.code === 'ENOENT' && exists(workspaceRoot())) {
+      detail = 'git was not found. Install it on the runner and add it to PATH'
+    }
+    const hint = GIT_HINTS.find(([match]) => match.test(detail))?.[1]
+    if (hint) detail = `${detail}\n${hint}`
     const failure = new Error(`git ${label} failed: ${detail}`)
     failure.status = error.status
     throw failure
@@ -549,12 +573,16 @@ function aroundBlock(content) {
   return [content.substring(0, start), content.substring(end + END_TAG.length)]
 }
 
+const TAG_LINES = `${START_TAG}\n${END_TAG}`
+
 function updateStatsOnFile(displayFile, dataContent) {
   try {
     const filePath = displayFilePath(displayFile)
     const around = aroundBlock(fs.readFileSync(filePath, 'utf8'))
     if (!around) {
-      throw new Error(`Start or end tag not found in ${displayFile}`)
+      throw new Error(
+        `Start or end tag not found in ${displayFile}. Add these two lines where the stats go:\n${TAG_LINES}`
+      )
     }
 
     const [before, after] = around
@@ -565,7 +593,11 @@ function updateStatsOnFile(displayFile, dataContent) {
     )
     core.debug('File updated successfully.')
   } catch (error) {
-    throw new Error(`Error updating ${displayFile}: ${error.message}`)
+    const hint =
+      error.code === 'ENOENT'
+        ? `. Create the file with these two lines, or check display-file and the checked out branch:\n${TAG_LINES}`
+        : ''
+    throw new Error(`Error updating ${displayFile}: ${error.message}${hint}`)
   }
 }
 
@@ -607,6 +639,32 @@ function retryBase(file) {
   }
 }
 
+// A file that git does not track and that `git status` does not list, not even
+// as ignored, can never be committed: the run would look up to date.
+function warnIfNeverCommitted(file) {
+  const listed = (command, ...options) =>
+    git(command, [command, '-z', ...options, '--', file]) !== ''
+  if (listed('ls-files') || listed('status', '--porcelain', '--ignored')) {
+    return false
+  }
+  const parts = file.split(path.sep)
+  const nested = parts
+    .slice(0, -1)
+    .map((_, i) => parts.slice(0, i + 1).join('/'))
+    .find(folder => exists(path.join(workspaceRoot(), folder, '.git')))
+  const otherCase = git('ls-files', ['ls-files', '-z'])
+    .split('\0')
+    .find(tracked => tracked.toLowerCase() === file.toLowerCase())
+  let reason = 'git does not list it'
+  if (nested) {
+    reason = `it is inside another git repository, ${nested}, and only the one at the root of the workspace is committed`
+  } else if (otherCase) {
+    reason = `git tracks it as ${otherCase}: write display-file with the same case`
+  }
+  core.warning(`${file} was written but is not committed: ${reason}.`)
+  return true
+}
+
 // Commits only the display file and the given card files. Returns what the push
 // needs, or null when there is nothing to commit.
 function commitUpdate(displayFile, cardFiles, token, message) {
@@ -616,7 +674,6 @@ function commitUpdate(displayFile, cardFiles, token, message) {
       .map(file => workspacePath(file, 'card-path'))
       .filter(file => fs.existsSync(file))
   ].map(repoPath)
-
   // Nothing to commit is a success, whatever is checked out. Ignored files
   // are listed so that `git add` reports them instead of a silent no-op.
   const changes = git('status', [
@@ -626,7 +683,17 @@ function commitUpdate(displayFile, cardFiles, token, message) {
     '--',
     ...paths
   ]).trim()
-  if (changes === '') return null
+  const neverCommitted = warnIfNeverCommitted(paths[0])
+  const upToDate = () => {
+    // The warning already says why nothing is committed.
+    if (!neverCommitted) {
+      core.info(
+        `${paths[0]}${cardFiles.length > 0 ? ' and the cards are' : ' is'} already up to date, nothing to commit.`
+      )
+    }
+    return null
+  }
+  if (changes === '') return upToDate()
 
   // Every check runs before the first change to the index.
   const branch = targetBranch()
@@ -641,10 +708,13 @@ function commitUpdate(displayFile, cardFiles, token, message) {
     'diff',
     '--cached',
     '--name-only',
+    '-z',
     '--',
     ...paths
-  ]).trim()
-  if (staged === '') return null
+  ])
+    .split('\0')
+    .filter(Boolean)
+  if (staged.length === 0) return upToDate()
 
   git(
     'commit',
@@ -663,7 +733,7 @@ function commitUpdate(displayFile, cardFiles, token, message) {
     ],
     { secrets }
   )
-  return { branch, auth, base }
+  return { branch, auth, base, staged }
 }
 
 // The tracking ref of the branch if it is no longer at `base` on origin, or ''
@@ -731,10 +801,12 @@ function pushUpdatedFile(
         core.debug('No changes detected. Skipping commit and push.')
         return
       }
-      const { branch, auth, base } = commit
+      const { branch, auth, base, staged } = commit
       try {
         git('push', [...auth.noHooks, 'push', 'origin', `HEAD:${branch}`], auth)
         core.debug(`Changes pushed to branch: ${branch}`)
+        const name = branch.slice('refs/heads/'.length)
+        core.info(`Pushed a commit to ${name}: ${staged.join(', ')}.`)
         return
       } catch (pushError) {
         // git's message is translated, so the branch is read instead.

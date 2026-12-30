@@ -201,6 +201,7 @@ function pushCards(cards, inputs, ref, auth, lastTry) {
     git('rev-parse', ['rev-parse', `${current}^{tree}`]).trim() === tree
   ) {
     core.debug('No card changed. Skipping the push of the cards.')
+    core.info(`The cards on branch ${cardBranch} did not change.`)
     return true
   }
   const commit = git('commit-tree', [
@@ -229,6 +230,7 @@ function pushCards(cards, inputs, ref, auth, lastTry) {
     return false
   }
   core.debug(`Cards pushed to branch: ${cardBranch}`)
+  core.info(`Pushed the cards to branch ${cardBranch}.`)
   return true
 }
 

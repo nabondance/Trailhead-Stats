@@ -1,7 +1,7 @@
 // Friendlier words and pictures for the options, all optional: without an entry
 // here, an option keeps the text of action.yml and its values are made readable.
-import { isIgnored } from './config.js'
-import { COUNTERS, parseCounters } from '../src/card/counters.js'
+import { COUNTERS } from '../src/card/counters.js'
+import { isCompact, isIgnored, unusedInCard } from '../src/inputRules.js'
 
 const VALUES = {
   hidden: 'Hidden',
@@ -40,20 +40,8 @@ function languageName(locale) {
   }
 }
 
-// The compact card has a fixed content.
-const isCompact = values => values['card-layout'] === 'compact'
-
-// The certifications that the card names or counts outside of their own part.
-// The compact card has no latest achievements.
-const usesCertifications = values =>
-  (!isCompact(values) && values['show-certification-latest'] === 'visible') ||
-  (values['show-counter'] !== 'hidden' &&
-    parseCounters(values['show-counter-list']).includes('certifications'))
-
 // The first match wins. `picture` is how the values are drawn: `card` is a small
 // example card, `bars` the skill bars, `display` a sketch of the display mode.
-// `needs` is the value of another option without which this one does nothing.
-// `alsoFor` tells when it still does something although its part is hidden.
 // So that nobody has to type a value: `items` are the names to tick and to sort,
 // `menu` the values to pick from, and `quick` the usual ones, next to a field.
 const WORDING = [
@@ -85,7 +73,6 @@ const WORDING = [
   },
   {
     match: /^card-resolution$/,
-    needs: { 'card-format': 'png' },
     label: 'Sharpness',
     // The small pictures would all look the same.
     picture: undefined,
@@ -172,18 +159,15 @@ const WORDING = [
   },
   {
     match: /^show-certification-maintenance$/,
-    label: 'Maintenance due dates',
-    needs: { 'show-certification': 'detail' }
+    label: 'Maintenance due dates'
   },
   {
     match: /^certification-expired$/,
-    label: 'Expired ones',
-    alsoFor: usesCertifications
+    label: 'Expired ones'
   },
   {
     match: /^certification-retired$/,
-    label: 'Retired ones',
-    alsoFor: usesCertifications
+    label: 'Retired ones'
   },
   {
     match: /^certification-sort$/,
@@ -266,29 +250,11 @@ const isOnOff = ({ kind, choices }) =>
     choices.includes('hidden') &&
     choices.includes('visible'))
 
-// Only these inputs still change the compact card.
-const IN_COMPACT =
-  /^show-(skill(-theme|-custom-color-.*)?|certification(-limit)?|counter(-list)?)$/
-
 // An option that would do nothing with the current values is not offered.
 function isUseful(option, { lead }, values) {
-  if (isIgnored(option.name, values)) return false
-  if (
-    isCompact(values) &&
-    option.name.startsWith('show-') &&
-    !IN_COMPACT.test(option.name)
-  ) {
-    return false
-  }
-  const isCount = !isCompact(values) && values[lead] === 'number'
-  if (isCount && /(-limit|^certification-sort)$/.test(option.name)) return false
-  const { needs = {}, alsoFor } = describeOption(option)
-  const isSet = ([name, value]) => values[name] === value
-  const isDrawn =
-    option.name === lead ||
-    values[lead] !== 'hidden' ||
-    Boolean(alsoFor?.(values))
-  return isDrawn && Object.entries(needs).every(isSet)
+  return (
+    !isIgnored(option.name, values) && !unusedInCard(option.name, values, lead)
+  )
 }
 
 // The user sees these at once, or they only change the card. A sentence does not

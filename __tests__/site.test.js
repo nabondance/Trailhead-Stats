@@ -32,6 +32,7 @@ import {
   summarize,
   valueLabel
 } from '../site/wording.js'
+import { leadOf } from '../src/inputRules.js'
 import { fitFrame, setArt } from '../site/pictures.js'
 import {
   ART_STYLE_ID,
@@ -228,6 +229,15 @@ describe('options', () => {
     const names = groups.flatMap(group => group.options.map(({ name }) => name))
     expect(names.sort()).toEqual(options.map(({ name }) => name).sort())
     for (const { lead } of groups) if (lead) expect(option(lead)).toBeDefined()
+  })
+
+  // The action has no groups, so it finds the lead by the name.
+  it('gives the action the same lead as the page', () => {
+    for (const { lead, options: members } of groupOptions(options)) {
+      for (const { name } of members) {
+        expect([name, leadOf(name)]).toEqual([name, lead])
+      }
+    }
   })
 
   it('offers the sharpness of a PNG only', () => {
