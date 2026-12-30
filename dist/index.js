@@ -78731,6 +78731,20 @@ function isIgnored(name, values) {
   )
 }
 
+// The inputs that the text display does not read.
+const CARD_ONLY =
+  /^(card-|dark-style$|certification-|show-(?!(mvp|agentblazer|sfdx-hardis|next-rank)$))/
+
+// Why the text or the output is the same with any value of this input.
+function unusedWithoutCard(name, { 'display-type': type }) {
+  if (type === 'output' && !/^(display-type|trailhead-username)$/.test(name)) {
+    return 'display-type is output'
+  }
+  return type === 'text' && CARD_ONLY.test(name)
+    ? 'display-type is text'
+    : undefined
+}
+
 // The compact card has a fixed content.
 const isCompact = values => values['card-layout'] === 'compact'
 
@@ -78789,6 +78803,29 @@ function unusedInCard(name, values, lead = leadOf(name)) {
   )
   return unmet && `${unmet[0]} is ${values[unmet[0]]}`
 }
+
+// Why this value gives the same card as the default one, or undefined. Another
+// value of the input still changes the card.
+function sameAsDefault(name, values) {
+  const display = values['show-certification']
+  if (name === 'show-certification') {
+    return isCompact(values) && display !== 'hidden'
+      ? 'card-layout is compact'
+      : undefined
+  }
+  // Without their logos, there is nothing to dim.
+  const hasLogos =
+    display !== 'hidden' && (display !== 'number' || isCompact(values))
+  return /^certification-(expired|retired)$/.test(name) &&
+    values[name] === 'dimmed' &&
+    !hasLogos
+    ? `show-certification is ${display}`
+    : undefined
+}
+
+const CUSTOM_COLORS = ['high', 'medium', 'low'].map(
+  level => `show-skill-custom-color-${level}`
+)
 
 
 
@@ -78852,18 +78889,9 @@ const INPUT_DEFAULTS = {
   'show-stamp-limit': ''
 }
 
-// The inputs that the text display does not read, apart from the file ones.
-const CARD_ONLY =
-  /^(card-|dark-style$|certification-|show-(?!(mvp|agentblazer|sfdx-hardis|next-rank)$))/
-
-const CUSTOM_COLORS = ['high', 'medium', 'low'].map(
-  level => `show-skill-custom-color-${level}`
-)
-
 // The custom colors replace the theme, but only the three together.
 function unusedColor(name, values) {
-  const all = CUSTOM_COLORS.every(color => values[color])
-  if (all) {
+  if (CUSTOM_COLORS.every(color => values[color])) {
     return name === 'show-skill-theme'
       ? 'the three custom colors replace it'
       : undefined
@@ -78875,19 +78903,19 @@ function unusedColor(name, values) {
 
 // Why the run is the same without this input, or undefined.
 function unusedReason(name, values) {
-  const type = values['display-type']
-  if (name === 'display-type') return undefined
-  if (type === 'output') return 'display-type is output'
+  const reason = unusedWithoutCard(name, values)
+  if (reason) return reason
   if (isIgnored(name, values)) {
-    if (type === 'text' && /^card-/.test(name)) return 'display-type is text'
     // Without a commit, `branch` still does something: the update is written on
     // it, and lost when the checkout is restored.
     return name === 'branch' ? undefined : 'commit is false'
   }
-  if (type === 'text') {
-    return CARD_ONLY.test(name) ? 'display-type is text' : undefined
-  }
-  return unusedInCard(name, values) ?? unusedColor(name, values)
+  if (values['display-type'] === 'text') return undefined
+  return (
+    unusedInCard(name, values) ??
+    sameAsDefault(name, values) ??
+    unusedColor(name, values)
+  )
 }
 
 // Takes the validated inputs for `commit`, which has several spellings.
