@@ -2,7 +2,6 @@
 import * as core from '@actions/core'
 import {
   CUSTOM_COLORS,
-  hasCustomColors,
   isIgnored,
   sameAsDefault,
   unusedInCard,
@@ -64,8 +63,9 @@ const INPUT_DEFAULTS = {
   'show-stamp-limit': ''
 }
 
+// The custom colors replace the theme, but only the three together.
 function unusedColor(name, values) {
-  if (hasCustomColors(values)) {
+  if (CUSTOM_COLORS.every(color => values[color])) {
     return name === 'show-skill-theme'
       ? 'the three custom colors replace it'
       : undefined

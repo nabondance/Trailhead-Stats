@@ -114,12 +114,9 @@ function sameAsDefault(name, values) {
 const CUSTOM_COLORS = ['high', 'medium', 'low'].map(
   level => `show-skill-custom-color-${level}`
 )
-// They replace the theme, but only the three together.
-const hasCustomColors = values => CUSTOM_COLORS.every(color => values[color])
 
 export {
   CUSTOM_COLORS,
-  hasCustomColors,
   isCompact,
   isIgnored,
   leadOf,

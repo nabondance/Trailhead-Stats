@@ -696,6 +696,19 @@ describe('choices that do nothing', () => {
     }
   )
 
+  it('leaves the theme out while one of the own colors is typed', () => {
+    const skills = groupOptions(options).find(({ id }) => id === 'skills')
+    const offered = values =>
+      isUseful(option('show-skill-theme'), skills, withValues(values))
+    expect(offered({})).toBe(true)
+    expect(
+      offered({
+        'show-skill-custom-color-medium': '#222',
+        'show-skill-custom-color-low': '#333'
+      })
+    ).toBe(false)
+  })
+
   it('keeps the filters of the certifications without their logos', () => {
     const expired = option('certification-expired')
     const offered = display =>

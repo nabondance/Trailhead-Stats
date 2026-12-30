@@ -342,10 +342,43 @@ async function useWithoutEffect(page, origin) {
     }
   )
   await page.goto(`${origin}?display-type=text`)
+  await started(page)
   await waitFor(page, 'The text still has the choices of the card', () => {
     const isHidden = id => document.getElementById(`group-${id}`).hidden
     return isHidden('skills') && isHidden('certifications') && !isHidden('rank')
   })
+}
+
+// A choice stays under the pointer when it hides others above it.
+async function useInPlace(page, origin) {
+  const topOf = selector =>
+    page.$eval(selector, node => node.getBoundingClientRect().top)
+  async function expectInPlace(selector, action) {
+    const before = await topOf(selector)
+    await action()
+    const moved = Math.round((await topOf(selector)) - before)
+    if (moved !== 0) throw new Error(`${selector} moved by ${moved}px`)
+  }
+  const pick = selector => () => page.click(selector)
+
+  await page.goto(origin)
+  await started(page)
+  await click(page, '#group-file summary')
+  for (const type of ['text', 'output', 'card']) {
+    const choice = `label:has(> input[name="display-type"][value="${type}"])`
+    await page.$eval(choice, node => node.scrollIntoView({ block: 'nearest' }))
+    await expectInPlace(choice, pick(choice))
+  }
+
+  await click(page, '#group-skills summary')
+  const own = '#group-skills fieldset .check'
+  await page.$eval(own, node => node.scrollIntoView({ block: 'center' }))
+  await expectInPlace(own, pick(own))
+  const high = '#option-show-skill-custom-color-high'
+  await page.click(high, { count: 3 })
+  for (const key of '#c23934') {
+    await expectInPlace(high, () => page.keyboard.type(key))
+  }
 }
 
 async function check(dir) {
@@ -375,6 +408,7 @@ async function check(dir) {
       await createRepository(page, origin)
       await useCompact(page, origin)
       await useWithoutEffect(page, origin)
+      await useInPlace(page, origin)
     } catch (error) {
       errors.push(error.message)
     }

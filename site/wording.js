@@ -2,7 +2,7 @@
 // here, an option keeps the text of action.yml and its values are made readable.
 import { COUNTERS } from '../src/card/counters.js'
 import {
-  hasCustomColors,
+  CUSTOM_COLORS,
   isCompact,
   isIgnored,
   sameAsDefault,
@@ -270,7 +270,10 @@ function isUseful(option, { lead }, values) {
   const { name } = option
   if (isIgnored(name, values) || unusedWithoutCard(name, values)) return false
   if (values['display-type'] === 'text') return true
-  if (name === 'show-skill-theme' && hasCustomColors(values)) return false
+  // The three colors replace the theme. One is empty while it is typed, and the
+  // theme must not come back above it.
+  const hasOwnColors = CUSTOM_COLORS.some(color => values[color])
+  if (name === 'show-skill-theme' && hasOwnColors) return false
   return !unusedInCard(name, values, lead)
 }
 

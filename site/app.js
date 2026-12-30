@@ -119,7 +119,8 @@ function start({ version, options, baseInputs, profiles, text }) {
     if (values[name] === value) return
     values = { ...values, [name]: value }
     if (name === 'dark-style') theme = 'dark'
-    update()
+    const { element } = form.controls.get(name)
+    keepInPlace(element.closest('fieldset') ?? element, update)
     showPart(groupOf({ name }).id)
   }
 
@@ -172,6 +173,20 @@ function start({ version, options, baseInputs, profiles, text }) {
   function keepListHeight() {
     $('groups').style.minHeight =
       `${$('groups').getBoundingClientRect().height}px`
+  }
+
+  // A choice can also hide some above it, and must stay under the pointer.
+  function keepInPlace(element, action) {
+    const { top } = element.getBoundingClientRect()
+    action()
+    let pane = element.parentElement
+    while (pane && !/auto|scroll/.test(getComputedStyle(pane).overflowY)) {
+      pane = pane.parentElement
+    }
+    ;(pane ?? document.scrollingElement).scrollBy({
+      top: element.getBoundingClientRect().top - top,
+      behavior: 'instant'
+    })
   }
 
   function sameValues(other) {
