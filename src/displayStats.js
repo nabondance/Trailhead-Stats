@@ -364,4 +364,4 @@ async function displayStatsCard(inputs, dataToFormat) {
   }
 }
 
-export { displayStats, displayStatsCard, prepareData }
+export { displayStats, prepareData }

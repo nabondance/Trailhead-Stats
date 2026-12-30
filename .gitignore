@@ -121,4 +121,5 @@ _site/
 # Agent setup
 .claude/settings.local.json
 .claude/worktrees/
+.worktrees/
 .agent-output/

@@ -58,10 +58,4 @@ function resolveBrowserPath(env = process.env, exists = isExecutableFile) {
   )
 }
 
-export {
-  BROWSER_ENV_VARS,
-  BROWSER_CANDIDATES,
-  isExecutableFile,
-  findBrowser,
-  resolveBrowserPath
-}
+export { BROWSER_CANDIDATES, isExecutableFile, findBrowser, resolveBrowserPath }

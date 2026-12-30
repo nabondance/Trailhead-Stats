@@ -10,7 +10,8 @@ const MESSAGE =
   'dist/ is frozen: @main users run it, and only release PRs may change it. ' +
   'Use `bash scripts/agent/verify.sh`, which builds to a temp folder.'
 
-const WORKTREES = '.claude/worktrees'
+// Where the worktrees are, under the main checkout.
+const WORKTREE_FOLDERS = ['.claude/worktrees', '.worktrees']
 const TEMP_VARIABLE = /^\$\{?(?:TMPDIR|TMP|TEMP)\}?(?=\/|$)/
 const HOME_PREFIX = /^(?:~|\$\{?HOME\}?)(?=\/|$)/
 const LEADING_VARIABLES = /^(?:\$(?:\(\)|\{[^}]*\}|\w+)\/*)+(.*)$/
@@ -200,10 +201,11 @@ function parseShell(text) {
 // Worktrees can sit several folders deep because branch names contain `/`.
 // Their top folder is the one holding a `.git` entry.
 function pathInsideWorktree(relative, root) {
-  if (!relative.startsWith(`${WORKTREES}/`)) return relative
-  const parts = relative.slice(WORKTREES.length + 1).split('/')
+  const folder = WORKTREE_FOLDERS.find(name => relative.startsWith(`${name}/`))
+  if (!folder) return relative
+  const parts = relative.slice(folder.length + 1).split('/')
   for (let depth = 1; depth <= parts.length; depth++) {
-    const top = path.join(root, WORKTREES, ...parts.slice(0, depth))
+    const top = path.join(root, folder, ...parts.slice(0, depth))
     if (fs.existsSync(path.join(top, '.git'))) {
       return parts.slice(depth).join('/')
     }

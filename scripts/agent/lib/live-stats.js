@@ -1,5 +1,6 @@
 // Fetches every stat the action needs for one public Trailhead profile, the
-// same calls as src/main.js. Throws on a private or missing profile.
+// Trailhead calls of src/main.js. The optional ones, from other services, are
+// left to the caller. Throws on a private or missing profile.
 import {
   fetchTrailblazerRankInfo,
   fetchTrailblazerBadgeLists,
