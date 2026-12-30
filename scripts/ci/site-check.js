@@ -350,7 +350,7 @@ async function useWithoutEffect(page, origin) {
 }
 
 // A choice stays under the pointer when it hides others above it.
-async function useInPlace(page, origin) {
+async function useInPlace(page, origin, width, height) {
   const topOf = selector =>
     page.$eval(selector, node => node.getBoundingClientRect().top)
   async function expectInPlace(selector, action) {
@@ -361,6 +361,7 @@ async function useInPlace(page, origin) {
   }
   const pick = selector => () => page.click(selector)
 
+  await page.setViewport({ width, height })
   await page.goto(origin)
   await started(page)
   await click(page, '#group-file summary')
@@ -369,6 +370,10 @@ async function useInPlace(page, origin) {
     await page.$eval(choice, node => node.scrollIntoView({ block: 'nearest' }))
     await expectInPlace(choice, pick(choice))
   }
+
+  const gap = () =>
+    page.$eval('#groups', node => parseFloat(node.style.paddingTop) || 0)
+  if ((await gap()) !== 0) throw new Error('The card has a gap in its choices')
 
   await click(page, '#group-skills summary')
   const own = '#group-skills fieldset .check'
@@ -408,7 +413,10 @@ async function check(dir) {
       await createRepository(page, origin)
       await useCompact(page, origin)
       await useWithoutEffect(page, origin)
-      await useInPlace(page, origin)
+      await useInPlace(page, origin, 1400, 1000)
+      // All the choices fit, so there is nothing to scroll.
+      await useInPlace(page, origin, 1400, 2400)
+      await useInPlace(page, origin, 390, 844)
     } catch (error) {
       errors.push(error.message)
     }

@@ -126,6 +126,7 @@ function start({ version, options, baseInputs, profiles, text }) {
 
   function replaceValues(next) {
     values = next
+    $('groups').style.paddingTop = ''
     for (const [name, control] of form.controls) control.show(values[name])
     update()
   }
@@ -175,18 +176,28 @@ function start({ version, options, baseInputs, profiles, text }) {
       `${$('groups').getBoundingClientRect().height}px`
   }
 
-  // A choice can also hide some above it, and must stay under the pointer.
+  // A choice can also hide some above it, and must stay under the pointer. Where
+  // the page cannot scroll that far, the list keeps their place at its top.
   function keepInPlace(element, action) {
     const { top } = element.getBoundingClientRect()
+    const moved = () => element.getBoundingClientRect().top - top
     action()
+    const list = $('groups')
+    const kept = parseFloat(list.style.paddingTop) || 0
+    list.style.paddingTop = `${Math.max(0, kept - Math.max(0, moved()))}px`
     let pane = element.parentElement
     while (pane && !/auto|scroll/.test(getComputedStyle(pane).overflowY)) {
       pane = pane.parentElement
     }
     ;(pane ?? document.scrollingElement).scrollBy({
-      top: element.getBoundingClientRect().top - top,
+      top: moved(),
       behavior: 'instant'
     })
+    const missing = -moved()
+    if (missing >= 1) {
+      const now = parseFloat(list.style.paddingTop)
+      list.style.paddingTop = `${now + missing}px`
+    }
   }
 
   function sameValues(other) {
@@ -229,7 +240,7 @@ function start({ version, options, baseInputs, profiles, text }) {
       )
       if (group.id === 'file') details.lastElementChild.append(tokenNote())
       details.addEventListener('toggle', () => {
-        $('groups').style.minHeight = ''
+        $('groups').style.minHeight = $('groups').style.paddingTop = ''
         if (!details.open) return
         pictures.refresh()
         details.scrollIntoView({ block: 'nearest', behavior: motion() })
