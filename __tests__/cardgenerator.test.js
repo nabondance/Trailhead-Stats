@@ -631,6 +631,8 @@ describe('cardGenerator Tests', () => {
         const requests = {}
         const icons = sources.map(source => ({
           naturalWidth: 0,
+          complete: true,
+          removeAttribute: vi.fn(),
           get src() {
             return source
           },
@@ -639,7 +641,7 @@ describe('cardGenerator Tests', () => {
             this.naturalWidth = loads(value, requests[value]) ? 64 : 0
           }
         }))
-        const page = { waitForNetworkIdle: vi.fn(), evaluate: vi.fn() }
+        const page = { evaluate: vi.fn() }
         const card = {
           $$eval: vi.fn(async (_, run, ...args) => run(icons, ...args))
         }
@@ -648,8 +650,12 @@ describe('cardGenerator Tests', () => {
 
       beforeEach(() => {
         core.warning.mockClear()
-        sleep.mockClear()
+        sleep.mockReset()
       })
+
+      // The waits before a new try, without the polls of the icons.
+      const delays = () =>
+        sleep.mock.calls.flat().filter(delay => delay !== 250)
 
       it('waits for nothing when every icon loaded', async () => {
         const { page, card, icons } = fakeCard([ICON, ''], () => true)
@@ -657,7 +663,6 @@ describe('cardGenerator Tests', () => {
         await reloadBrokenIcons(page, card)
 
         expect(sleep).not.toHaveBeenCalled()
-        expect(page.waitForNetworkIdle).not.toHaveBeenCalled()
         expect(core.warning).not.toHaveBeenCalled()
       })
 
@@ -670,7 +675,7 @@ describe('cardGenerator Tests', () => {
         await reloadBrokenIcons(page, card)
 
         expect(requests).toEqual({ [ICON]: 2 })
-        expect(sleep.mock.calls).toEqual([[1000]])
+        expect(delays()).toEqual([1000])
         expect(core.warning).not.toHaveBeenCalled()
       })
 
@@ -682,7 +687,7 @@ describe('cardGenerator Tests', () => {
         await reloadBrokenIcons(page, card)
 
         expect(requests).toEqual({ [ICON]: 1, [OTHER]: 4 })
-        expect(sleep.mock.calls).toEqual([[1000], [3000]])
+        expect(delays()).toEqual([1000, 3000])
         expect(core.warning).toHaveBeenCalledExactlyOnceWith(
           'Card icons that did not load: 1'
         )
@@ -749,6 +754,46 @@ describe('cardGenerator Tests', () => {
         )
       })
 
+      it('leaves blocked addresses out of the outage count', async () => {
+        const blocked = [1, 2, 3].map(i => `${BLOCKED}?${i}`)
+
+        // Three of the four are missing, but only one that could load.
+        const one = fakeCard([...blocked.slice(0, 2), ICON], () => false)
+        await reloadBrokenIcons(one.page, one.card)
+        expect(core.warning).toHaveBeenCalledExactlyOnceWith(
+          'Card icons that did not load: 3'
+        )
+
+        const down = fakeCard([...blocked, ICON, OTHER], () => false)
+        await expect(reloadBrokenIcons(down.page, down.card)).rejects.toThrow(
+          'Card icons that did not load: 2 of 2.'
+        )
+      })
+
+      it('waits for a slow icon instead of asking for it again', async () => {
+        const { page, card, icons } = fakeCard([ICON], () => false)
+        let asked = 0
+        Object.defineProperty(icons[0], 'src', {
+          get: () => ICON,
+          set() {
+            asked++
+            icons[0].complete = false
+          }
+        })
+        // The body comes a few polls after the start of the response.
+        let polls = 0
+        sleep.mockImplementation(async delay => {
+          if (delay !== 250 || ++polls < 8) return
+          Object.assign(icons[0], { complete: true, naturalWidth: 64 })
+        })
+
+        await reloadBrokenIcons(page, card)
+
+        expect(asked).toBe(1)
+        expect(page.evaluate).not.toHaveBeenCalled()
+        expect(core.warning).not.toHaveBeenCalled()
+      })
+
       it('counts a half-loaded icon as missing, and does not draw it', async () => {
         const { page, card, icons } = fakeCard([ICON, OTHER], () => false)
         for (const icon of icons) {
@@ -769,18 +814,18 @@ describe('cardGenerator Tests', () => {
         expect(icons[1].removeAttribute).not.toHaveBeenCalled()
       })
 
-      it('goes on when an icon never answers, but not after a crash', async () => {
-        const { page, card } = fakeCard([ICON], () => false)
-        page.waitForNetworkIdle.mockRejectedValue(timeoutError('30000 ms'))
+      it('stops an icon that never ends, after 30 s', async () => {
+        const { page, card, icons } = fakeCard([ICON], () => false)
+        icons[0].complete = false
+
         await reloadBrokenIcons(page, card)
-        expect(core.warning).toHaveBeenCalledTimes(1)
+
+        expect(core.warning).toHaveBeenCalledExactlyOnceWith(
+          'Card icons that did not load: 1'
+        )
         // The requests still open are stopped, after each try.
         expect(page.evaluate).toHaveBeenCalledTimes(2)
-
-        page.waitForNetworkIdle.mockRejectedValue(new Error('Target closed'))
-        await expect(reloadBrokenIcons(page, card)).rejects.toThrow(
-          'Target closed'
-        )
+        expect(sleep.mock.calls.flat().filter(d => d === 250)).toHaveLength(240)
       })
     })
 
