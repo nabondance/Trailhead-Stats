@@ -13,7 +13,8 @@ import {
   pushUpdatedFile,
   switchToBranch,
   workspacePath,
-  linkFromDisplayFile
+  linkFromDisplayFile,
+  gitPath
 } from '../src/updateFile.js'
 
 vi.mock('@actions/core')
@@ -1618,7 +1619,7 @@ describe('pushUpdatedFile when the branch moved during the run', () => {
     expect(run(ws, 'status', '--porcelain')).toBe('')
     expect(core.info).toHaveBeenCalledTimes(1)
     expect(core.info).toHaveBeenCalledWith(
-      'The branch refs/heads/main moved during the run, trying again.'
+      'The branch refs/heads/main moved during the run, trying again on its new tip, where the local branch stays.'
     )
   })
 
@@ -1820,7 +1821,7 @@ describe('pushUpdatedFile when the branch moved during the run', () => {
       .mockImplementation((command, args, options) =>
         realExecFileSync(
           command,
-          args.includes('push') || args.includes('fetch')
+          args.some(arg => ['push', 'fetch', 'ls-remote'].includes(arg))
             ? args.map(arg => (arg === 'origin' ? remote : arg))
             : args,
           options
@@ -1829,13 +1830,16 @@ describe('pushUpdatedFile when the branch moved during the run', () => {
     apply()
     pushUpdatedFile('README.md', [], token, 'stats', apply)
 
-    const network = spy.mock.calls.filter(
-      ([, args]) => args.includes('push') || args.includes('fetch')
+    const network = spy.mock.calls.filter(([, args]) =>
+      args.some(arg => ['push', 'fetch', 'ls-remote'].includes(arg))
     )
     spy.mockRestore()
-    expect(network).toHaveLength(3)
+    expect(network).toHaveLength(4)
     for (const [, args, options] of network) {
-      expect(args).toContain('core.hooksPath=/dev/null')
+      // ls-remote runs no hook.
+      if (!args.includes('ls-remote')) {
+        expect(args).toContain('core.hooksPath=/dev/null')
+      }
       expect(args.join(' ')).not.toContain(basic)
       expect(options.env.GIT_CONFIG_VALUE_1).toBe(
         `AUTHORIZATION: basic ${basic}`
@@ -1843,5 +1847,85 @@ describe('pushUpdatedFile when the branch moved during the run', () => {
     }
     expect(fs.existsSync(marker)).toBe(false)
     expect(show('other.txt')).toBe('other')
+  })
+
+  it.each([
+    ['changed', true],
+    ['added', false]
+  ])(
+    'replaces a link the other commit %s at a card path, not its target',
+    (_label, existing) => {
+      if (existing) {
+        write(CARD, 'old')
+        commitAll(ws, 'cards')
+        run(ws, 'push', '-q', 'origin', 'main')
+      }
+      run(tmp, 'clone', '-q', remote, other)
+      fs.writeFileSync(path.join(other, 'notes.txt'), 'theirs')
+      fs.mkdirSync(path.join(other, 'images'), { recursive: true })
+      fs.rmSync(path.join(other, CARD), { force: true })
+      fs.symlinkSync('../notes.txt', path.join(other, CARD))
+      commitAll(other, 'link')
+      run(other, 'push', '-q', 'origin', 'main')
+      push([CARD])
+
+      expect(show('notes.txt')).toBe('theirs')
+      expect(read('notes.txt')).toBe('theirs')
+      expect(show(CARD)).toBe('mine')
+      expect(run(remote, 'ls-tree', 'main', CARD)).toMatch(/^100644 /)
+    }
+  )
+
+  it('never drops a commit that is only on another branch of origin', () => {
+    pushOther({ 'first.txt': 'first' })
+    run(other, 'checkout', '-q', '-b', 'feature')
+    fs.writeFileSync(path.join(other, 'feature.txt'), 'feature')
+    commitAll(other, 'feature')
+    run(other, 'push', '-q', 'origin', 'feature')
+    // An earlier step brought the feature branch into main, without pushing.
+    run(ws, 'fetch', '-q', 'origin')
+    run(ws, 'merge', '-q', '--ff-only', 'origin/feature')
+    pushOther({ 'other.txt': 'other' })
+
+    expect(() => push()).toThrow(/^Error pushing changes: git push failed: /)
+    expect(run(ws, 'log', '--format=%s')).toBe('stats\nfeature\nother\ninit')
+    expect(core.info).not.toHaveBeenCalled()
+  })
+
+  it('does not take its own commit for a move, with several push URLs', () => {
+    const mirror = path.join(tmp, 'mirror.git')
+    run(tmp, 'clone', '-q', '--bare', remote, mirror)
+    fs.writeFileSync(
+      path.join(mirror, 'hooks', 'pre-receive'),
+      '#!/bin/sh\nexit 1\n',
+      { mode: 0o755 }
+    )
+    run(ws, 'remote', 'set-url', '--add', '--push', 'origin', remote)
+    run(ws, 'remote', 'set-url', '--add', '--push', 'origin', mirror)
+
+    expect(() => push()).toThrow(/^Error pushing changes: git push failed: /)
+    expect(remoteLog().split('\n')[0]).toBe('Trailhead-Stats|stats')
+    expect(core.info).not.toHaveBeenCalled()
+  })
+
+  it('leaves the history of a clone alone when the branch did not move', () => {
+    for (const name of ['a', 'b', 'c']) {
+      write(`${name}.txt`, name)
+      commitAll(ws, name)
+    }
+    run(ws, 'push', '-q', 'origin', 'main')
+    fs.rmSync(ws, { recursive: true })
+    run(tmp, 'clone', '-q', '--depth=3', `file://${remote}`, ws)
+    refusingRemote()
+
+    expect(() => push()).toThrow(/protected branch/)
+    expect(run(ws, 'log', '--format=%s')).toBe('stats\nc\nb\na')
+  })
+})
+
+describe('gitPath', () => {
+  it('writes a path with slashes, whatever the platform separator', () => {
+    expect(gitPath('docs\\stats\\README.md', '\\')).toBe('docs/stats/README.md')
+    expect(gitPath(path.join('docs', 'README.md'))).toBe('docs/README.md')
   })
 })

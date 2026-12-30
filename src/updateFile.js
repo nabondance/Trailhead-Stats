@@ -389,6 +389,20 @@ function currentBranchRef() {
   }
 }
 
+// A path as git writes it in `HEAD:path`: with `/`, on Windows too.
+function gitPath(file, separator = path.sep) {
+  return file.split(separator).join('/')
+}
+
+// The commit of this exact branch on origin, or '' without it.
+function remoteTip(ref, auth) {
+  const line = git('ls-remote', ['ls-remote', 'origin', ref], auth)
+    .split('\n')
+    .map(text => text.split('\t'))
+    .find(([, name]) => name === ref)
+  return line?.[0] || ''
+}
+
 // Whether origin has this exact branch. `ls-remote` exits 2 when nothing
 // matches, and its patterns match ref suffixes, so the name is compared too.
 function remoteHasBranch(ref, auth) {
@@ -578,22 +592,22 @@ function commitMessage(template, displayFile) {
 }
 
 // The commit a new one can be made again on, after the branch moved, or '' when
-// that would lose something: an earlier step's commit that is not on origin, or
-// its uncommitted changes to the display file outside the tags.
-function retryBase(file) {
+// that would lose something: an earlier step's commit that is not on this branch
+// of origin, or its uncommitted changes to the display file outside the tags.
+function retryBase(file, ref) {
   try {
     const unpushed = git('rev-list', [
       'rev-list',
       '--max-count=1',
       'HEAD',
-      '--not',
-      '--remotes=origin',
+      // This branch only: another one of origin does not keep the commit here.
+      `^refs/remotes/origin/${ref.slice('refs/heads/'.length)}`,
       '--'
     ])
     if (unpushed !== '') return ''
     // As checked out, so line ending conversions do not count as changes.
     const committed = aroundBlock(
-      git('cat-file', ['cat-file', '--filters', `HEAD:${file}`])
+      git('cat-file', ['cat-file', '--filters', `HEAD:${gitPath(file)}`])
     )
     const current = aroundBlock(
       fs.readFileSync(path.join(workspaceRoot(), file), 'utf8')
@@ -603,7 +617,7 @@ function retryBase(file) {
     }
     return git('rev-parse', ['rev-parse', '--verify', 'HEAD']).trim()
   } catch {
-    return '' // no commit yet, or the display file is new
+    return '' // no commit yet, no tracking ref, or a new display file
   }
 }
 
@@ -633,7 +647,7 @@ function commitUpdate(displayFile, cardFiles, token, message) {
   const auth = pushAuth(token)
   if (auth.noHooks.length > 0) assertNotLfs(paths)
   const { secrets } = auth
-  const base = retryBase(paths[0])
+  const base = retryBase(paths[0], branch)
 
   git('add', [...auth.noHooks, 'add', '--', ...paths], { secrets })
   // Staged changes can cancel out against the new content.
@@ -666,15 +680,19 @@ function commitUpdate(displayFile, cardFiles, token, message) {
   return { branch, auth, base }
 }
 
-// The tracking ref of the branch if it is no longer at `base` on origin, or ''
-// if it did not move or cannot be read.
+// The tracking ref of the branch if someone else moved it on origin, or '' if it
+// did not move or cannot be read. Our own commit there is not a move: with
+// several push URLs, one can accept it while another refuses.
 function movedBranch(ref, base, token) {
   try {
     // The fetch URL can differ from the push URL the token was checked for.
     const auth = pushAuth(token, originFetchAndPushUrls())
-    const tracking = fetchBranch(ref.slice('refs/heads/'.length), auth)
-    const tip = git('rev-parse', ['rev-parse', '--verify', tracking]).trim()
-    return tip === base ? '' : tracking
+    const tip = remoteTip(ref, auth)
+    const ours = git('rev-parse', ['rev-parse', '--verify', 'HEAD']).trim()
+    // Read before fetching: a fetch of an unmoved branch would still cut the
+    // history of a shallow clone.
+    if (!tip || tip === base || tip === ours) return ''
+    return fetchBranch(ref.slice('refs/heads/'.length), auth)
   } catch (error) {
     core.debug(`Could not read the branch again: ${error.message}`)
     return ''
@@ -709,6 +727,8 @@ function moveToNewTip(ref, tracking, cardFiles, noHooks, pushError) {
     // Checked again: the new tip can have other folders and symlinks.
     const target = workspacePath(file, 'card-path')
     fs.mkdirSync(path.dirname(target), { recursive: true })
+    // A link there is replaced, never written through to another file.
+    fs.rmSync(target, { force: true })
     fs.writeFileSync(target, bytes)
   }
 }
@@ -743,7 +763,9 @@ function pushUpdatedFile(
             ? movedBranch(branch, base, token)
             : ''
         if (!tracking) throw pushError
-        core.info(`The branch ${branch} moved during the run, trying again.`)
+        core.info(
+          `The branch ${branch} moved during the run, trying again on its new tip, where the local branch stays.`
+        )
         moveToNewTip(branch, tracking, cardFiles, auth.noHooks, pushError)
         applyUpdate()
       }
@@ -761,6 +783,7 @@ export {
   currentBranchRef,
   fetchBranch,
   git,
+  gitPath,
   isSshUrl,
   originFetchAndPushUrls,
   originUrls,

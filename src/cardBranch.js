@@ -107,10 +107,13 @@ function readRemote(ref, auth) {
   }
 }
 
-// Whether the branch is no longer at `commit`. False when it cannot be read.
-function hasMoved(ref, commit, auth) {
+// Whether someone else moved the branch from `checked`. With several push URLs,
+// one can accept `ours` while another refuses: that is not a move. False when it
+// cannot be read.
+function hasMoved(ref, checked, ours, auth) {
   try {
-    return readRemote(ref, auth).tip !== commit
+    const { tip } = readRemote(ref, auth)
+    return tip !== checked && tip !== ours
   } catch (error) {
     core.debug(`Could not read the branch again: ${error.message}`)
     return false
@@ -225,7 +228,7 @@ function pushCards(cards, inputs, ref, auth, lastTry) {
       auth
     )
   } catch (error) {
-    if (lastTry || !hasMoved(ref, current, auth)) throw error
+    if (lastTry || !hasMoved(ref, current, commit, auth)) throw error
     return false
   }
   core.debug(`Cards pushed to branch: ${cardBranch}`)
