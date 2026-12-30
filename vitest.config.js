@@ -6,7 +6,12 @@ export default defineConfig({
     clearMocks: true,
     environment: 'node',
     include: ['**/*.test.js'],
-    exclude: [...configDefaults.exclude, '**/dist/**', '.claude/worktrees/**'],
+    exclude: [
+      ...configDefaults.exclude,
+      '**/dist/**',
+      '.claude/worktrees/**',
+      '.worktrees/**'
+    ],
     coverage: {
       enabled: true,
       provider: 'v8',

@@ -18,9 +18,10 @@ Never create repo issues, labels or milestones. Never touch `dist/`.
    prefix.
    ```bash
    gh project item-list 1 --owner nabondance --format json --limit 500 \
-     --jq '[.items[] | select((.version // "" | test("^v3\\.[0-9]+$"))
+     --jq '[.items[] | select((.version // "" | test("^v3(\\.[0-9]+){1,2}$"))
          and .status != "Done" and .status != "On Hold")]
-       | group_by(.version | ltrimstr("v3.") | tonumber) | (.[0] // [])[]
+       | group_by(.version | ltrimstr("v3.") | split(".") | map(tonumber))
+       | (.[0] // [])[]
        | {id, title, version, status, type}'
    ```
 2. **Pick** the item named by the user, else the first with status `Ready Prio`.

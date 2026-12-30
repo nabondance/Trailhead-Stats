@@ -367,6 +367,40 @@ describe('wording', () => {
     }
   })
 
+  // The form puts an input in a part of the card by the words of its name, and
+  // hides it when the option that leads this part is `hidden`.
+  it('offers every input of action.yml with the default values', () => {
+    // Not offered at first: why, and the values that bring it, if any does.
+    const exceptions = {
+      token: { why: 'a secret has no place in a shared link' },
+      'show-badge-limit': {
+        why: 'the badges are hidden by default',
+        when: { 'show-badge': 'icon' }
+      },
+      'show-counter-list': {
+        why: 'the counters are a line of text by default',
+        when: { 'show-counter': 'pill' }
+      }
+    }
+    const offered = values =>
+      groupOptions(options).flatMap(group =>
+        group.options
+          .filter(item => isUseful(item, group, withValues(values)))
+          .map(({ name }) => name)
+      )
+    const shown = offered({})
+    const hidden = [...readActionInputs().keys()].filter(
+      name => !shown.includes(name)
+    )
+    expect(
+      hidden.sort(),
+      'The configurator does not offer exactly these inputs with the default values. For a new one, change its name or the groups of site/config.js so that it shows, or add it to `exceptions` with the reason'
+    ).toEqual(Object.keys(exceptions).sort())
+    for (const [name, { when }] of Object.entries(exceptions)) {
+      if (when) expect(offered(when)).toContain(name)
+    }
+  })
+
   // Only the friendlier words are optional: the option must still work.
   it('falls back to action.yml for what it does not know', () => {
     const glow = {

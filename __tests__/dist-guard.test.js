@@ -224,6 +224,8 @@ describe('dist-guard paths', () => {
     ['/repo/dist/index.js', true],
     ['dist/licenses.txt', true],
     ['/repo/.claude/worktrees/feature/dist/index.js', true],
+    ['/repo/.worktrees/feature/dist/index.js', true],
+    ['/repo/.worktrees/feature/src/main.js', false],
     ['/repo/src/main.js', false],
     ['/repo/packages/dist/index.js', false],
     ['/tmp/dist/index.js', false]
@@ -231,39 +233,47 @@ describe('dist-guard paths', () => {
     expect(isDistPath(file, root)).toBe(expected)
   })
 
-  describe('with a worktree on a type/name branch', () => {
-    let repo
+  describe.each(['.claude/worktrees', '.worktrees'])(
+    'with a worktree of %s on a type/name branch',
+    folder => {
+      let repo
 
-    beforeAll(() => {
-      repo = fs.mkdtempSync(path.join(os.tmpdir(), 'dist-guard-'))
-      const worktree = path.join(repo, '.claude/worktrees/feat/foo')
-      fs.mkdirSync(worktree, { recursive: true })
-      fs.writeFileSync(path.join(worktree, '.git'), 'gitdir: elsewhere\n')
-    })
+      beforeAll(() => {
+        repo = fs.mkdtempSync(path.join(os.tmpdir(), 'dist-guard-'))
+        const worktree = path.join(repo, folder, 'feat/foo')
+        fs.mkdirSync(worktree, { recursive: true })
+        fs.writeFileSync(path.join(worktree, '.git'), 'gitdir: elsewhere\n')
+      })
 
-    afterAll(() => {
-      fs.rmSync(repo, { recursive: true, force: true })
-    })
+      afterAll(() => {
+        fs.rmSync(repo, { recursive: true, force: true })
+      })
 
-    it.each([
-      ['.claude/worktrees/feat/foo/dist', true],
-      ['.claude/worktrees/feat/foo/dist/index.js', true],
-      ['.claude/worktrees/feat/foo/src/main.js', false],
-      ['.claude/worktrees/feat/foo/packages/dist/index.js', false],
-      ['.claude/worktrees/feat/foo/node_modules/x/dist/index.js', false]
-    ])('%s → %s', (file, expected) => {
-      expect(isDistPath(path.join(repo, file), repo)).toBe(expected)
-    })
+      it.each([
+        ['feat/foo/dist', true],
+        ['feat/foo/dist/index.js', true],
+        ['feat/foo/src/main.js', false],
+        ['feat/foo/packages/dist/index.js', false],
+        ['feat/foo/node_modules/x/dist/index.js', false]
+      ])('%s → %s', (file, expected) => {
+        expect(isDistPath(path.join(repo, folder, file), repo)).toBe(expected)
+      })
 
-    it('blocks a relative delete from the worktree', () => {
-      const cwd = path.join(repo, '.claude/worktrees/feat/foo')
-      expect(isBlockedCommand('rm -rf dist', { root: repo, cwd })).toBe(true)
-    })
+      it('blocks a relative delete from the worktree', () => {
+        const cwd = path.join(repo, folder, 'feat/foo')
+        expect(isBlockedCommand('rm -rf dist', { root: repo, cwd })).toBe(true)
+      })
 
-    it('blocks restoring the whole worktree from another branch', () => {
-      const cwd = path.join(repo, '.claude/worktrees/feat/foo')
-      const command = 'git checkout origin/other -- .'
-      expect(isBlockedCommand(command, { root: repo, cwd })).toBe(true)
-    })
-  })
+      it('blocks restoring the whole worktree from another branch', () => {
+        const cwd = path.join(repo, folder, 'feat/foo')
+        const command = 'git checkout origin/other -- .'
+        expect(isBlockedCommand(command, { root: repo, cwd })).toBe(true)
+      })
+
+      it('blocks a delete from the main checkout', () => {
+        const command = `rm -rf ${folder}/feat/foo/dist`
+        expect(isBlockedCommand(command, { root: repo, cwd: repo })).toBe(true)
+      })
+    }
+  )
 })

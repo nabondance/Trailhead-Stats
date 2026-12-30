@@ -49,26 +49,27 @@ and let the checks pass before merging the release PR.
 
 ## Code Map
 
-| File                   | Purpose                                                     |
-| ---------------------- | ----------------------------------------------------------- |
-| `action.yml`           | Public contract: inputs, outputs, runtime                   |
-| `src/main.js`          | Orchestrates fetch, display, file update, push              |
-| `src/actionInputs.js`  | Reads and validates inputs (`validators.js`)                |
-| `src/getStats.js`      | Trailhead GraphQL calls (`queries.js`)                      |
-| `src/mvpStatus.js`     | Salesforce MVP status, optional (`optionalFetch.js`)        |
-| `src/sfdxHardis.js`    | sfdx-hardis training badge, optional (`optionalFetch.js`)   |
-| `src/displayStats.js`  | Normalizes data, renders text and card                      |
-| `src/statsOutput.js`   | Shape of the public JSON `stats` output                     |
-| `src/rankStatus.js`    | Agentblazer level and progress to the next rank             |
-| `src/card/`            | Card HTML, one module per section (`html.js`, `cardCss.js`) |
-| `src/cardGenerator.js` | Card PNG or SVG through Puppeteer                           |
-| `src/browserPath.js`   | Finds the Chrome or Chromium of the runner                  |
-| `src/cardSvg.js`       | SVG file of a card, with its icons embedded                 |
-| `src/updateFile.js`    | Replaces the tagged block, commits and pushes               |
-| `src/cardBranch.js`    | Publishes the cards on `card-branch`, one commit            |
-| `site/`                | Configurator page, runs `src/card/` in the browser          |
-| `scripts/site/`        | Builds the page from `action.yml` and example profiles      |
-| `scripts/ci/`          | Card previews of the PR comment (`scenarios.js`)            |
+| File                   | Purpose                                                   |
+| ---------------------- | --------------------------------------------------------- |
+| `action.yml`           | Public contract: inputs, outputs, runtime                 |
+| `src/main.js`          | Orchestrates fetch, display, file update, push            |
+| `src/actionInputs.js`  | Reads and validates inputs (`validators.js`)              |
+| `src/getStats.js`      | Trailhead GraphQL calls (`queries.js`)                    |
+| `src/mvpStatus.js`     | Salesforce MVP status, optional (`optionalFetch.js`)      |
+| `src/sfdxHardis.js`    | sfdx-hardis training badge, optional (`optionalFetch.js`) |
+| `src/displayStats.js`  | Normalizes data, renders text and card                    |
+| `src/statsOutput.js`   | Shape of the public JSON `stats` output                   |
+| `src/rankStatus.js`    | Agentblazer level and progress to the next rank           |
+| `src/cardCss.js`       | Styles of the card                                        |
+| `src/card/`            | Card HTML, one module per section (`html.js`)             |
+| `src/cardGenerator.js` | Card PNG or SVG through Puppeteer                         |
+| `src/browserPath.js`   | Finds the Chrome or Chromium of the runner                |
+| `src/cardSvg.js`       | SVG file of a card, with its icons embedded               |
+| `src/updateFile.js`    | Replaces the tagged block, commits and pushes             |
+| `src/cardBranch.js`    | Publishes the cards on `card-branch`, one commit          |
+| `site/`                | Configurator page, runs `src/card/` in the browser        |
+| `scripts/site/`        | Builds the page from `action.yml` and example profiles    |
+| `scripts/ci/`          | Card previews of the PR comment (`scenarios.js`)          |
 
 User docs: `README.md` (start, inputs, outputs), `docs/card.md` (each card
 option, with pictures), `docs/ai-setup.md` (for the assistants of the users),
@@ -94,11 +95,14 @@ option, with pictures), `docs/ai-setup.md` (for the assistants of the users),
 - Changing `action.yml` inputs means updating `actionInputs.js`, the README
   tables and `docs/ai-setup.md` too. `action-contract` checks them. For a card
   input, also explain it in `docs/card.md`, which nothing checks. The
-  configurator shows a new input by itself, with its text of `action.yml`:
-  friendlier words go in `site/wording.js`, and so does what replaces typing
-  (`items`, `menu` or `quick`). Each value of a card input also has to show in a
-  CI preview: add it to a scenario of `scripts/ci/scenarios.js` that has room
-  for it, not to a new one.
+  configurator takes a new input by itself, with its text of `action.yml`, but
+  puts it in a part of the card by the words of its name, and hides it when the
+  option that leads this part is `hidden`: `site.test.js` fails until the input
+  is offered or listed there as an exception. Friendlier words go in
+  `site/wording.js`, and so does what replaces typing (`items`, `menu` or
+  `quick`). Each value of a card input also has to show in a CI preview: add it
+  to a scenario of `scripts/ci/scenarios.js` that has room for it, not to a new
+  one.
 - `__tests__/__snapshots__/golden.test.js.snap` is the v2 output baseline.
   Update it only for an intended output change, and say so in the PR.
 
