@@ -413,6 +413,19 @@ describe('wording', () => {
     )
   })
 
+  it('sums up the skills as hidden when the card draws none', () => {
+    const skills = groupOptions(options).find(({ id }) => id === 'skills')
+    const summary = number =>
+      summarize(
+        skills,
+        { ...startValues(options), 'show-skill-number': number },
+        startValues(options)
+      )
+    expect(summary('0')).toBe('Hidden')
+    expect(summary('-1')).toBe('Hidden')
+    expect(summary('3')).toBe('Top 3')
+  })
+
   it('draws a new value or a new choice about the look', () => {
     const background = option('card-background')
     expect(valueLabel(background, 'night-sky')).toBe('Night sky')

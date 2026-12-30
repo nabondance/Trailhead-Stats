@@ -61,7 +61,7 @@ describe('card-style modern', () => {
     const headings = [...html.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)]
     expect(headings.map(([tag]) => tag)).toEqual([
       '<h2>Latest achievements</h2>',
-      '<h2>Top 5 Skills</h2>',
+      '<h2>Top 3 Skills</h2>',
       '<h2>2 Certifications</h2>',
       '<h2>2 Badges</h2>',
       '<h2>1 Superbadge</h2>',

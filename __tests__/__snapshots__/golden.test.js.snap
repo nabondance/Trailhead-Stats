@@ -188,7 +188,7 @@ exports[`golden output: empty profile > renders the dark card html 1`] = `
                         
                         
 
-                        <h2>Top 5 Skills:</h2><div class="skills-bar-chart"></div>
+                        
                         
                         
                         
@@ -365,7 +365,7 @@ exports[`golden output: empty profile > renders the light card html 1`] = `
                         
                         
 
-                        <h2>Top 5 Skills:</h2><div class="skills-bar-chart"></div>
+                        
                         
                         
                         
@@ -806,7 +806,7 @@ exports[`golden output: empty profile > renders the modern dark card html 1`] = 
                     <div class="card-content">
                         
 
-                        <h2>Top 5 Skills</h2><div class="skills-bar-chart"></div>
+                        
                         
                         
                         
@@ -1247,7 +1247,7 @@ exports[`golden output: empty profile > renders the modern light card html 1`] =
                     <div class="card-content">
                         
 
-                        <h2>Top 5 Skills</h2><div class="skills-bar-chart"></div>
+                        
                         
                         
                         
@@ -1495,7 +1495,7 @@ exports[`golden output: full profile > renders the dark card html 1`] = `
                         <p>Last Event Badge: World Tour Paris</p>
                         <p>Last Stamp: Community Live</p>
 
-                        <h2>Top 5 Skills:</h2><div class="skills-bar-chart">
+                        <h2>Top 3 Skills:</h2><div class="skills-bar-chart">
       <div class="skill-container">
         <div class="skill-bar" style="width: 800px; background-color: #6e5494;">
           <span class="skill-name">Apex</span>
@@ -1711,7 +1711,7 @@ exports[`golden output: full profile > renders the light card html 1`] = `
                         <p>Last Event Badge: World Tour Paris</p>
                         <p>Last Stamp: Community Live</p>
 
-                        <h2>Top 5 Skills:</h2><div class="skills-bar-chart">
+                        <h2>Top 3 Skills:</h2><div class="skills-bar-chart">
       <div class="skill-container">
         <div class="skill-bar" style="width: 800px; background-color: #7A2048;">
           <span class="skill-name">Apex</span>
@@ -2198,7 +2198,7 @@ exports[`golden output: full profile > renders the modern dark card html 1`] = `
                           <div class="latest-row"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2306a59a'/%3E%3C/svg%3E" alt="" class="latest-icon"><div><span class="latest-kind">Stamp · January 10, 2025</span><span class="latest-title">Community Live</span></div></div>
                         </div>
 
-                        <h2>Top 5 Skills</h2><div class="skills-bar-chart">
+                        <h2>Top 3 Skills</h2><div class="skills-bar-chart">
       <div class="skill-container">
         <div class="skill-bar" style="width: 800px; background-color: #1e77b6;">
           <span class="skill-name">Apex</span>
@@ -2685,7 +2685,7 @@ exports[`golden output: full profile > renders the modern light card html 1`] = 
                           <div class="latest-row"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2306a59a'/%3E%3C/svg%3E" alt="" class="latest-icon"><div><span class="latest-kind">Stamp · January 10, 2025</span><span class="latest-title">Community Live</span></div></div>
                         </div>
 
-                        <h2>Top 5 Skills</h2><div class="skills-bar-chart">
+                        <h2>Top 3 Skills</h2><div class="skills-bar-chart">
       <div class="skill-container">
         <div class="skill-bar" style="width: 800px; background-color: #1e77b6;">
           <span class="skill-name">Apex</span>
