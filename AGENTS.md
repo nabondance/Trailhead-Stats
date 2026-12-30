@@ -46,7 +46,9 @@ built from the latest release, never from `main`, so a change to `site/` or
 owner. Never edit `CHANGELOG.md`, the version or a tag by hand. Dependabot
 auto-merges start no workflow, so `ci.yml` and `release.yml` also run daily. To
 release at once after one, run `gh workflow run release.yml` and let the checks
-pass before merging the release PR.
+pass before merging the release PR. After merging it, wait for the `Release` run
+to pass before publishing: it fails if `dist/` of the tag does not match its
+source.
 
 ## Code Map
 
