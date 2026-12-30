@@ -8,6 +8,7 @@ import { isCardFile } from './cardGenerator.js'
 import {
   COMMIT_EMAIL,
   COMMIT_USER,
+  MAX_PUSHES,
   assertBranchInput,
   commitMessage,
   currentBranchRef,
@@ -88,7 +89,8 @@ function assertCardBranch(cardBranch) {
   }
 }
 
-// Whether origin has the branch, and whether it is the default one.
+// The tip of the branch on origin ('' without it), and whether it is the default
+// one.
 function readRemote(ref, auth) {
   const lines = git(
     'ls-remote',
@@ -101,7 +103,20 @@ function readRemote(ref, auth) {
     isDefault: lines.some(
       ([value, name]) => name === 'HEAD' && value === `ref: ${ref}`
     ),
-    exists: lines.some(([, name]) => name === ref)
+    tip: lines.find(([, name]) => name === ref)?.[0] || ''
+  }
+}
+
+// Whether someone else moved the branch from `checked`. With several push URLs,
+// one can accept `ours` while another refuses: that is not a move. False when it
+// cannot be read.
+function hasMoved(ref, checked, ours, auth) {
+  try {
+    const { tip } = readRemote(ref, auth)
+    return tip !== checked && tip !== ours
+  } catch (error) {
+    core.debug(`Could not read the branch again: ${error.message}`)
+    return false
   }
 }
 
@@ -152,63 +167,54 @@ function writeTree(files) {
   }
 }
 
-/**
- * Replaces the commit of the branch with one that has these cards, and creates
- * the branch if needed. The cards of another card-path or format stay, for the
- * workflows that draw several cards. Nothing is pushed when no card changed.
- * @param {string[]} cards - The path of each card, in card-path.
- * @param {{ cardBranch: string, cardFolder: string, token: string,
- *   commitMessage: string, displayFile: string }} inputs - The inputs, and the
- *   folder where the cards were drawn.
- */
-function publishCards(cards, inputs) {
+// One try: checks the branch as it is now, then pushes over that commit only.
+// Returns false when it moved in between, so the check has to be done again.
+function pushCards(cards, inputs, ref, auth, lastTry) {
   const { cardBranch, cardFolder } = inputs
-  try {
-    const ref = `refs/heads/${cardBranch}`
-    const auth = pushAuth(inputs.token, originFetchAndPushUrls())
-    const { isDefault, exists } = readRemote(ref, auth)
-    if (isDefault) {
-      throw new Error(
-        'it is the default branch, and its content would be replaced. Use a branch for the cards only'
-      )
-    }
+  const { isDefault, tip } = readRemote(ref, auth)
+  if (isDefault) {
+    throw new Error(
+      'it is the default branch, and its content would be replaced. Use a branch for the cards only'
+    )
+  }
 
-    let current = ''
-    let files = new Map()
-    if (exists) {
-      const tracking = fetchBranch(cardBranch, auth)
-      current = git('rev-parse', ['rev-parse', '--verify', tracking]).trim()
-      files = readCards(current)
-    }
-    for (const file of cards) {
-      // No filter: the branch has no .gitattributes, so Git LFS or a line
-      // ending conversion set for the checked out branch must not apply.
-      const id = git('hash-object', [
-        'hash-object',
-        '-w',
-        '--no-filters',
-        '--',
-        stagedCard(cardFolder, file)
-      ]).trim()
-      files.set(pathOnBranch(file), id)
-    }
-
-    const tree = writeTree(files)
-    if (
-      current &&
-      git('rev-parse', ['rev-parse', `${current}^{tree}`]).trim() === tree
-    ) {
-      core.debug('No card changed. Skipping the push of the cards.')
-      return
-    }
-    const commit = git('commit-tree', [
-      ...COMMIT_USER,
-      ...COMMIT_EMAIL,
-      'commit-tree',
-      tree,
-      '-m',
-      commitMessage(inputs.commitMessage, inputs.displayFile)
+  let current = ''
+  let files = new Map()
+  if (tip) {
+    const tracking = fetchBranch(cardBranch, auth)
+    current = git('rev-parse', ['rev-parse', '--verify', tracking]).trim()
+    files = readCards(current)
+  }
+  for (const file of cards) {
+    // No filter: the branch has no .gitattributes, so Git LFS or a line
+    // ending conversion set for the checked out branch must not apply.
+    const id = git('hash-object', [
+      'hash-object',
+      '-w',
+      '--no-filters',
+      '--',
+      stagedCard(cardFolder, file)
     ]).trim()
+    files.set(pathOnBranch(file), id)
+  }
+
+  const tree = writeTree(files)
+  if (
+    current &&
+    git('rev-parse', ['rev-parse', `${current}^{tree}`]).trim() === tree
+  ) {
+    core.debug('No card changed. Skipping the push of the cards.')
+    return true
+  }
+  const commit = git('commit-tree', [
+    ...COMMIT_USER,
+    ...COMMIT_EMAIL,
+    'commit-tree',
+    tree,
+    '-m',
+    commitMessage(inputs.commitMessage, inputs.displayFile)
+  ]).trim()
+  try {
     git(
       'push',
       [
@@ -221,7 +227,33 @@ function publishCards(cards, inputs) {
       ],
       auth
     )
-    core.debug(`Cards pushed to branch: ${cardBranch}`)
+  } catch (error) {
+    if (lastTry || !hasMoved(ref, current, commit, auth)) throw error
+    return false
+  }
+  core.debug(`Cards pushed to branch: ${cardBranch}`)
+  return true
+}
+
+/**
+ * Replaces the commit of the branch with one that has these cards, and creates
+ * the branch if needed. The cards of another card-path or format stay, for the
+ * workflows that draw several cards. Nothing is pushed when no card changed.
+ * @param {string[]} cards - The path of each card, in card-path.
+ * @param {{ cardBranch: string, cardFolder: string, token: string,
+ *   commitMessage: string, displayFile: string }} inputs - The inputs, and the
+ *   folder where the cards were drawn.
+ */
+function publishCards(cards, inputs) {
+  const { cardBranch } = inputs
+  try {
+    const ref = `refs/heads/${cardBranch}`
+    const auth = pushAuth(inputs.token, originFetchAndPushUrls())
+    for (let pushes = 1; ; pushes++) {
+      const lastTry = pushes === MAX_PUSHES
+      if (pushCards(cards, inputs, ref, auth, lastTry)) return
+      core.info(`The branch ${ref} moved during the run, trying again.`)
+    }
   } catch (error) {
     throw explain(cardBranch, error)
   }

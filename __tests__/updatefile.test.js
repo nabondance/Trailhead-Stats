@@ -13,7 +13,8 @@ import {
   pushUpdatedFile,
   switchToBranch,
   workspacePath,
-  linkFromDisplayFile
+  linkFromDisplayFile,
+  gitPath
 } from '../src/updateFile.js'
 
 vi.mock('@actions/core')
@@ -1540,5 +1541,391 @@ describe('switchToBranch', () => {
     expect(run(shallow, 'symbolic-ref', '--short', 'HEAD')).toBe('stats')
     expect(run(shallow, 'rev-parse', '--is-shallow-repository')).toBe('true')
     expect(run(shallow, 'rev-list', '--count', 'HEAD')).toBe('1')
+  })
+})
+
+describe('pushUpdatedFile when the branch moved during the run', () => {
+  const identity = ['-c', 'user.name=t', '-c', 'user.email=t@t']
+  const CARD = 'images/TScard-light.png'
+  let other
+
+  const commitAll = (cwd, message) => {
+    run(cwd, 'add', '-A')
+    run(cwd, ...identity, 'commit', '-qm', message)
+  }
+  // Someone else pushes while the action runs.
+  function pushOther(files, branch = 'main') {
+    if (!fs.existsSync(other)) {
+      run(tmp, 'clone', '-q', remote, other)
+    }
+    run(other, 'fetch', '-q', 'origin')
+    run(other, 'checkout', '-q', '-B', branch, `origin/${branch}`)
+    for (const [file, content] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(other, file)), { recursive: true })
+      fs.writeFileSync(path.join(other, file), content)
+    }
+    commitAll(other, 'other')
+    run(other, 'push', '-q', 'origin', branch)
+    return run(remote, 'rev-parse', branch)
+  }
+  const show = (file, branch = 'main') =>
+    run(remote, 'show', `${branch}:${file}`)
+  const read = file => fs.readFileSync(path.join(ws, file), 'utf8')
+  const apply = () => updateStatsOnFile('README.md', 'new stats')
+  // What main.js does once the stats are drawn.
+  function push(cards = [], applyUpdate = apply) {
+    apply()
+    for (const card of cards) write(card, 'mine')
+    pushUpdatedFile('README.md', cards, '', 'stats', applyUpdate)
+  }
+  const pushes = spy =>
+    spy.mock.calls.filter(([, args]) => args.includes('push')).length
+  // A remote that refuses every push.
+  function refusingRemote() {
+    const hook = path.join(remote, 'hooks', 'pre-receive')
+    fs.writeFileSync(hook, '#!/bin/sh\necho "protected branch" >&2\nexit 1\n', {
+      mode: 0o755
+    })
+  }
+  // As actions/checkout does for a commit that is no longer the tip.
+  function shallowCheckout(sha) {
+    run(remote, 'config', 'uploadpack.allowAnySHA1InWant', 'true')
+    fs.rmSync(ws, { recursive: true })
+    run(tmp, 'init', '-q', '-b', 'main', ws)
+    run(ws, 'remote', 'add', 'origin', `file://${remote}`)
+    run(
+      ws,
+      'fetch',
+      '-q',
+      '--depth=1',
+      'origin',
+      `+${sha}:refs/remotes/origin/main`
+    )
+    run(ws, 'checkout', '-q', '-B', 'main', 'refs/remotes/origin/main')
+  }
+
+  beforeEach(() => {
+    other = path.join(tmp, 'other')
+  })
+
+  it('makes the commit again on the new tip, keeping both changes', () => {
+    pushOther({ 'README.md': TAGGED.replace('Outro', 'Their outro') })
+    push()
+
+    expect(show('README.md')).toBe(
+      'Intro\n<!--TH_Stats:start-->\nnew stats\n<!--TH_Stats:end-->\nTheir outro'
+    )
+    expect(remoteLog()).toBe('Trailhead-Stats|stats\nt|other\nt|init')
+    expect(run(ws, 'status', '--porcelain')).toBe('')
+    expect(core.info).toHaveBeenCalledTimes(1)
+    expect(core.info).toHaveBeenCalledWith(
+      'The branch refs/heads/main moved during the run, trying again on its new tip, where the local branch stays.'
+    )
+  })
+
+  it.each([
+    ['changed', true],
+    ['added', false]
+  ])('pushes its cards when the other commit %s them', (_label, existing) => {
+    if (existing) {
+      write(CARD, 'old')
+      commitAll(ws, 'cards')
+      run(ws, 'push', '-q', 'origin', 'main')
+    }
+    pushOther({ [CARD]: 'theirs', 'other.txt': 'other' })
+    push([CARD])
+
+    expect(show(CARD)).toBe('mine')
+    expect(show('other.txt')).toBe('other')
+    expect(remoteLog().split('\n')[0]).toBe('Trailhead-Stats|stats')
+    expect(run(ws, 'status', '--porcelain')).toBe('')
+  })
+
+  it('writes a new card again', () => {
+    pushOther({ 'other.txt': 'other' })
+    push([CARD])
+
+    expect(show(CARD)).toBe('mine')
+  })
+
+  it('is a success when the new tip already has the same content', () => {
+    const theirs = pushOther({
+      'README.md': TAGGED.replace('old', 'new stats')
+    })
+
+    expect(() => push()).not.toThrow()
+    expect(run(remote, 'rev-parse', 'main')).toBe(theirs)
+    expect(run(ws, 'rev-parse', 'HEAD')).toBe(theirs)
+  })
+
+  it('fails when the new tip has no tags left', () => {
+    const theirs = pushOther({ 'README.md': 'No tags' })
+
+    expect(() => push()).toThrow(
+      'Error pushing changes: Error updating README.md: Start or end tag not found in README.md'
+    )
+    expect(run(remote, 'rev-parse', 'main')).toBe(theirs)
+  })
+
+  it('starts again from a shallow checkout of an old commit', () => {
+    const old = run(ws, 'rev-parse', 'HEAD')
+    pushOther({ 'other.txt': 'other' })
+    shallowCheckout(old)
+    push([CARD])
+
+    expect(show('other.txt')).toBe('other')
+    expect(show(CARD)).toBe('mine')
+    expect(remoteLog().split('\n')[0]).toBe('Trailhead-Stats|stats')
+    expect(run(ws, 'rev-parse', '--is-shallow-repository')).toBe('true')
+  })
+
+  it('does so with the branch input set to the checked out branch', () => {
+    const old = run(ws, 'rev-parse', 'HEAD')
+    pushOther({ 'other.txt': 'other' })
+    shallowCheckout(old)
+    const restore = switchToBranch('main')
+    push()
+    restore()
+
+    expect(show('README.md')).toContain('new stats')
+    expect(show('other.txt')).toBe('other')
+  })
+
+  it('restores the checkout after a retry on the branch input', () => {
+    run(ws, 'push', '-q', 'origin', 'main:stats')
+    const restore = switchToBranch('stats')
+    pushOther({ 'other.txt': 'other' }, 'stats')
+    push([CARD])
+    restore()
+
+    expect(show('other.txt', 'stats')).toBe('other')
+    expect(show(CARD, 'stats')).toBe('mine')
+    expect(remoteLog()).toBe('t|init')
+    expect(run(ws, 'symbolic-ref', 'HEAD')).toBe('refs/heads/main')
+    expect(run(ws, 'status', '--porcelain')).toBe('')
+  })
+
+  it('keeps unrelated modified and staged files', () => {
+    write('modified.txt', 'committed')
+    commitAll(ws, 'file')
+    run(ws, 'push', '-q', 'origin', 'main')
+    pushOther({ 'other.txt': 'other' })
+    write('modified.txt', 'local edit')
+    write('staged.txt', 'staged')
+    run(ws, 'add', 'staged.txt')
+    push()
+
+    expect(show('other.txt')).toBe('other')
+    expect(show('modified.txt')).toBe('committed')
+    expect(read('modified.txt')).toBe('local edit')
+    // `run` trims the leading space of the first line.
+    expect(run(ws, 'status', '--porcelain')).toBe(
+      'M modified.txt\nA  staged.txt'
+    )
+  })
+
+  it('fails with both reasons rather than overwrite a local change', () => {
+    write('notes.txt', 'committed')
+    commitAll(ws, 'notes')
+    run(ws, 'push', '-q', 'origin', 'main')
+    const theirs = pushOther({ 'notes.txt': 'theirs' })
+    write('notes.txt', 'local edit')
+
+    expect(() => push()).toThrow(
+      /^Error pushing changes: git push failed: .*could not be made again on it: git checkout failed: .*notes\.txt/s
+    )
+    expect(read('notes.txt')).toBe('local edit')
+    expect(run(ws, 'log', '-1', '--format=%s')).toBe('stats')
+    expect(run(remote, 'rev-parse', 'main')).toBe(theirs)
+  })
+
+  it('pushes once when the remote refuses for another reason', () => {
+    refusingRemote()
+    const spy = vi.spyOn(childProcess, 'execFileSync')
+
+    expect(() => push()).toThrow(
+      /^Error pushing changes: git push failed: .*protected branch/s
+    )
+    expect(pushes(spy)).toBe(1)
+    spy.mockRestore()
+    expect(core.info).not.toHaveBeenCalled()
+    expect(run(ws, 'log', '-1', '--format=%s')).toBe('stats')
+  })
+
+  it('reports the push error when the branch cannot be read again', () => {
+    refusingRemote()
+    run(ws, 'remote', 'set-url', '--push', 'origin', remote)
+    run(ws, 'remote', 'set-url', 'origin', path.join(tmp, 'nowhere.git'))
+
+    expect(() => push()).toThrow(
+      /^Error pushing changes: git push failed: .*protected branch/s
+    )
+  })
+
+  it('stops after 3 pushes when the branch keeps moving', () => {
+    let moves = 0
+    const spy = vi
+      .spyOn(childProcess, 'execFileSync')
+      .mockImplementation((command, args, options) => {
+        if (args.includes('push') && options.cwd === ws) {
+          moves += 1
+          spy.mockImplementation(realExecFileSync)
+          pushOther({ 'other.txt': `${moves}` })
+          spy.mockImplementation(moving)
+        }
+        return realExecFileSync(command, args, options)
+      })
+    const moving = spy.getMockImplementation()
+
+    expect(() => push()).toThrow(/^Error pushing changes: git push failed: /)
+    spy.mockRestore()
+    expect(moves).toBe(3)
+    expect(core.info).toHaveBeenCalledTimes(2)
+    expect(show('other.txt')).toBe('3')
+  })
+
+  it('never drops an earlier commit that was not pushed', () => {
+    write('earlier.txt', 'earlier step')
+    commitAll(ws, 'earlier')
+    pushOther({ 'other.txt': 'other' })
+
+    expect(() => push()).toThrow(/^Error pushing changes: git push failed: /)
+    expect(run(ws, 'log', '--format=%s')).toBe('stats\nearlier\ninit')
+    expect(core.info).not.toHaveBeenCalled()
+  })
+
+  it('never drops the uncommitted changes of the display file', () => {
+    pushOther({ 'other.txt': 'other' })
+    // An earlier step, outside the tags: our commit holds it too.
+    write('README.md', TAGGED.replace('Intro', 'Edited intro'))
+
+    expect(() => push()).toThrow(/^Error pushing changes: git push failed: /)
+    expect(read('README.md')).toContain('Edited intro')
+    expect(run(ws, 'log', '--format=%s')).toBe('stats\ninit')
+  })
+
+  it('reads the new tip with the token input, without its hooks', () => {
+    pushOther({ 'other.txt': 'other' })
+    const token = 'ghs_secret123'
+    const basic = Buffer.from(`x-access-token:${token}`).toString('base64')
+    run(ws, 'remote', 'set-url', 'origin', 'https://github.com/o/r.git')
+    const marker = path.join(tmp, 'hook-ran')
+    fs.writeFileSync(
+      path.join(ws, '.git', 'hooks', 'post-checkout'),
+      `#!/bin/sh\ntouch '${marker}'\n`,
+      { mode: 0o755 }
+    )
+    // Keep the HTTPS URL, and deliver the real calls to the bare remote.
+    const spy = vi
+      .spyOn(childProcess, 'execFileSync')
+      .mockImplementation((command, args, options) =>
+        realExecFileSync(
+          command,
+          args.some(arg => ['push', 'fetch', 'ls-remote'].includes(arg))
+            ? args.map(arg => (arg === 'origin' ? remote : arg))
+            : args,
+          options
+        )
+      )
+    apply()
+    pushUpdatedFile('README.md', [], token, 'stats', apply)
+
+    const network = spy.mock.calls.filter(([, args]) =>
+      args.some(arg => ['push', 'fetch', 'ls-remote'].includes(arg))
+    )
+    spy.mockRestore()
+    expect(network).toHaveLength(4)
+    for (const [, args, options] of network) {
+      // ls-remote runs no hook.
+      if (!args.includes('ls-remote')) {
+        expect(args).toContain('core.hooksPath=/dev/null')
+      }
+      expect(args.join(' ')).not.toContain(basic)
+      expect(options.env.GIT_CONFIG_VALUE_1).toBe(
+        `AUTHORIZATION: basic ${basic}`
+      )
+    }
+    expect(fs.existsSync(marker)).toBe(false)
+    expect(show('other.txt')).toBe('other')
+  })
+
+  it.each([
+    ['changed', true],
+    ['added', false]
+  ])(
+    'replaces a link the other commit %s at a card path, not its target',
+    (_label, existing) => {
+      if (existing) {
+        write(CARD, 'old')
+        commitAll(ws, 'cards')
+        run(ws, 'push', '-q', 'origin', 'main')
+      }
+      run(tmp, 'clone', '-q', remote, other)
+      fs.writeFileSync(path.join(other, 'notes.txt'), 'theirs')
+      fs.mkdirSync(path.join(other, 'images'), { recursive: true })
+      fs.rmSync(path.join(other, CARD), { force: true })
+      fs.symlinkSync('../notes.txt', path.join(other, CARD))
+      commitAll(other, 'link')
+      run(other, 'push', '-q', 'origin', 'main')
+      push([CARD])
+
+      expect(show('notes.txt')).toBe('theirs')
+      expect(read('notes.txt')).toBe('theirs')
+      expect(show(CARD)).toBe('mine')
+      expect(run(remote, 'ls-tree', 'main', CARD)).toMatch(/^100644 /)
+    }
+  )
+
+  it('never drops a commit that is only on another branch of origin', () => {
+    pushOther({ 'first.txt': 'first' })
+    run(other, 'checkout', '-q', '-b', 'feature')
+    fs.writeFileSync(path.join(other, 'feature.txt'), 'feature')
+    commitAll(other, 'feature')
+    run(other, 'push', '-q', 'origin', 'feature')
+    // An earlier step brought the feature branch into main, without pushing.
+    run(ws, 'fetch', '-q', 'origin')
+    run(ws, 'merge', '-q', '--ff-only', 'origin/feature')
+    pushOther({ 'other.txt': 'other' })
+
+    expect(() => push()).toThrow(/^Error pushing changes: git push failed: /)
+    expect(run(ws, 'log', '--format=%s')).toBe('stats\nfeature\nother\ninit')
+    expect(core.info).not.toHaveBeenCalled()
+  })
+
+  it('does not take its own commit for a move, with several push URLs', () => {
+    const mirror = path.join(tmp, 'mirror.git')
+    run(tmp, 'clone', '-q', '--bare', remote, mirror)
+    fs.writeFileSync(
+      path.join(mirror, 'hooks', 'pre-receive'),
+      '#!/bin/sh\nexit 1\n',
+      { mode: 0o755 }
+    )
+    run(ws, 'remote', 'set-url', '--add', '--push', 'origin', remote)
+    run(ws, 'remote', 'set-url', '--add', '--push', 'origin', mirror)
+
+    expect(() => push()).toThrow(/^Error pushing changes: git push failed: /)
+    expect(remoteLog().split('\n')[0]).toBe('Trailhead-Stats|stats')
+    expect(core.info).not.toHaveBeenCalled()
+  })
+
+  it('leaves the history of a clone alone when the branch did not move', () => {
+    for (const name of ['a', 'b', 'c']) {
+      write(`${name}.txt`, name)
+      commitAll(ws, name)
+    }
+    run(ws, 'push', '-q', 'origin', 'main')
+    fs.rmSync(ws, { recursive: true })
+    run(tmp, 'clone', '-q', '--depth=3', `file://${remote}`, ws)
+    refusingRemote()
+
+    expect(() => push()).toThrow(/protected branch/)
+    expect(run(ws, 'log', '--format=%s')).toBe('stats\nc\nb\na')
+  })
+})
+
+describe('gitPath', () => {
+  it('writes a path with slashes, whatever the platform separator', () => {
+    expect(gitPath('docs\\stats\\README.md', '\\')).toBe('docs/stats/README.md')
+    expect(gitPath(path.join('docs', 'README.md'))).toBe('docs/README.md')
   })
 })

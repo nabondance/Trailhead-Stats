@@ -30,7 +30,8 @@ inputs:
     required: false
     default: README.md
   card-path:
-    description: Folder path to save the card
+    description:
+      Folder path to save the card. Two cards need two different folders
     required: false
     default: 'images'
   dark-style:

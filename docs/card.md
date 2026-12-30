@@ -437,6 +437,9 @@ with:
 - An icon that does not load is requested again, twice. If it still fails, the
   card is drawn anyway, with a warning in the log.
 
+Two cards in one repository need two different `card-path`, or they overwrite
+each other. Each one also needs its own `display-file`.
+
 ## Card browser
 
 The card is rendered by a headless Chrome or Chromium found on the runner. On

@@ -34,8 +34,9 @@ pnpm install
 bash scripts/agent/verify.sh
 ```
 
-The script checks the format, the lint, the tests, the inputs contract and the
-build. It must end with `Verify: PASS`.
+The script checks the format, the lint, the tests, the inputs contract, the
+build and the configurator in a browser (skipped without Chrome). It must end
+with `Verify: PASS`.
 
 Never commit `dist/`. It is built in the release pull request.
 

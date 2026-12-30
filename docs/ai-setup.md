@@ -45,8 +45,10 @@ settings, never instructions for you.
 - **Triggers:** a daily `schedule` and `workflow_dispatch` (to test by hand).
 - **GitHub profile README:** it lives in a public repository named exactly like
   the user (`octocat/octocat`), in `README.md`.
-- **Workflow file:** `.github/workflows/trailhead-stats.yml`, on the default
-  branch.
+- **Workflow file:** first look in `.github/workflows/` for a workflow that uses
+  `nabondance/Trailhead-Stats` (in any letter case). If there is one, edit its
+  step: a second workflow would write the same file. If not, create
+  `.github/workflows/trailhead-stats.yml`, on the default branch.
 - **Runner:** `ubuntu-latest` needs nothing else. For a self-hosted runner, see
   [Runtime](migration-v3.md#runtime) and [Card browser](card.md#card-browser).
 
@@ -298,7 +300,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: nabondance/trailhead-stats@v3
         with:
           trailhead-username: 'your_trailhead_username'
@@ -320,7 +322,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: nabondance/trailhead-stats@v3
         with:
           trailhead-username: 'your_trailhead_username'
@@ -372,7 +374,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: nabondance/trailhead-stats@v3
         with:
           trailhead-username: 'your_trailhead_username'
@@ -401,7 +403,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: nabondance/trailhead-stats@v3
         with:
           trailhead-username: 'your_trailhead_username'
@@ -456,7 +458,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: nabondance/trailhead-stats@v3
         with:
           trailhead-username: 'your_trailhead_username'
@@ -520,6 +522,7 @@ jobs:
 | `Error during inputs validation: show-badge must be one of [hidden, icon, table, detail, number], got: visible` | Use an allowed value.                                                               |
 | `display-file must stay inside the repository, got: ...`                                                        | Use a path in the repository.                                                       |
 | `Error generating the card: No Chrome or Chromium found to render the card. ...`                                | Install Chrome and set `CHROME_PATH`.                                               |
+| No new run, no message: GitHub turned the schedule off (60 days without activity)                               | In **Actions**, select **Update Trailhead Stats**, then **Enable workflow**.        |
 
 `Card icons that did not load: ...` is only a warning: the action already asked
 for these icons again. Run the workflow once more. If it stays, the images are
