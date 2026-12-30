@@ -72344,8 +72344,8 @@ const withoutHash = url => url.split('#')[0]
 function collectImages(page) {
   const images = new Map()
   const pending = []
-  const collect = async response => {
-    const request = response.request()
+  const collect = async request => {
+    const response = request.response()
     if (request.resourceType() !== 'image') return
     // A browser shows the image of an error page too, but a redirect has none.
     if (response.status() >= 300 && response.status() < 400) return
@@ -72357,9 +72357,11 @@ function collectImages(page) {
       base64: (await response.buffer()).toString('base64')
     })
   }
-  page.on('response', response => {
+  // Not on the response: the body of one that stalls and is then stopped never
+  // comes, and waiting for it would never end.
+  page.on('requestfinished', request => {
     pending.push(
-      collect(response).catch(error =>
+      collect(request).catch(error =>
         core_debug(`Card image: ${error.message}`)
       )
     )
@@ -72756,6 +72758,7 @@ async function drawGlows(encoder, glows, uris) {
 
 // Characters that XML does not allow, even escaped: one makes the whole card
 // unreadable.
+// eslint-disable-next-line no-control-regex -- it finds them to remove them
 const INVALID_XML = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g
 
 // The SVG of a card that is loaded and laid out. The card page runs no script,
@@ -76294,12 +76297,24 @@ function cardFiles(cardPath, cardFormat) {
 
 // How long to wait before each new request of the icons that failed.
 const ICON_RETRY_DELAYS = [1000, 3000]
+// How long an icon asked for again has to load, and how often to look.
+const ICON_WAIT = 30000
+const ICON_POLL = 250
 
 /* v8 ignore start -- these run in the browser */
 
+// One stopped halfway can have a size, but it is not complete.
 const brokenIcons = icons =>
   icons
-    .filter(icon => icon.src && icon.naturalWidth === 0)
+    .filter(
+      icon => icon.src && (icon.complete === false || icon.naturalWidth === 0)
+    )
+    .map(({ src }) => src)
+
+// An inline image is not fetched, so it says nothing about the image host.
+const fetchedIcons = icons =>
+  icons
+    .filter(icon => icon.src && !icon.src.startsWith('data:'))
     .map(({ src }) => src)
 
 function requestAgain(icons, addresses) {
@@ -76309,13 +76324,37 @@ function requestAgain(icons, addresses) {
   }
 }
 
+const loadingIcons = (icons, addresses) =>
+  icons.filter(icon => icon.complete === false && addresses.includes(icon.src))
+    .length
+
 const stopLoading = () => window.stop()
+
+// Half of an icon must not show on the card.
+function dropPartialIcons(icons) {
+  for (const icon of icons) {
+    if (icon.complete === false) icon.removeAttribute('src')
+  }
+}
 
 /* v8 ignore stop */
 
+// Waits until these icons are loaded or in error. Not for an idle network:
+// puppeteer counts a request as done when its response starts, so a slow icon
+// would be asked for again halfway.
+async function waitForIcons(page, card, addresses) {
+  for (let waited = 0; waited < ICON_WAIT; waited += ICON_POLL) {
+    await __WEBPACK_EXTERNAL_MODULE_timers_promises_a333bee8_setTimeout__(ICON_POLL)
+    if ((await card.$$eval('img', loadingIcons, addresses)) === 0) return
+  }
+  // A request left open would hold the next try.
+  await page.evaluate(stopLoading)
+}
+
 // A server can fail for one icon out of hundreds, and the page then shows a
 // broken image. Asks for these icons again. One that is really gone stays
-// broken, with a warning: it must not stop every later update of the card.
+// broken, with a warning: it must not stop every later update of the card. Most
+// of them missing is an outage, which must not replace the last good card.
 async function reloadBrokenIcons(page, card) {
   for (const delay of ICON_RETRY_DELAYS) {
     const broken = await card.$$eval('img', brokenIcons)
@@ -76325,16 +76364,22 @@ async function reloadBrokenIcons(page, card) {
     info(`Card icons to load again: ${addresses.length}`)
     await __WEBPACK_EXTERNAL_MODULE_timers_promises_a333bee8_setTimeout__(delay)
     await card.$$eval('img', requestAgain, addresses)
-    try {
-      await page.waitForNetworkIdle({ idleTime: 500, timeout: 30000 })
-    } catch (error) {
-      if (error?.name !== 'TimeoutError') throw error
-      // A request left open would block the next wait for the network.
-      await page.evaluate(stopLoading)
-    }
+    await waitForIcons(page, card, addresses)
   }
-  const missing = new Set(await card.$$eval('img', brokenIcons)).size
-  if (missing > 0) warning(`Card icons that did not load: ${missing}`)
+  const broken = new Set(await card.$$eval('img', brokenIcons))
+  if (broken.size === 0) return
+  // A blocked address is not an outage: running again would not help.
+  const fetched = new Set(
+    (await card.$$eval('img', fetchedIcons)).filter(isAllowedImageUrl)
+  )
+  const lost = [...fetched].filter(src => broken.has(src)).length
+  if (lost >= 2 && lost > fetched.size / 2) {
+    throw new Error(
+      `Card icons that did not load: ${lost} of ${fetched.size}. The card was not updated, run the workflow again later`
+    )
+  }
+  warning(`Card icons that did not load: ${broken.size}`)
+  await card.$$eval('img', dropPartialIcons)
 }
 
 // The window the card is drawn in, in CSS pixels.
@@ -76467,7 +76512,17 @@ async function createCard(
     } catch (error) {
       if (error?.name !== 'TimeoutError') throw error
       warning(`Card render timed out, retrying once: ${error.message}`)
-      await page.setContent(cardHtml, contentOptions)
+      try {
+        await page.setContent(cardHtml, contentOptions)
+      } catch (retryError) {
+        if (retryError?.name !== 'TimeoutError') throw retryError
+        // An icon that never answers is a missing one: reloadBrokenIcons tells
+        // whether the card can do without it.
+        warning(
+          `Card render timed out again, going on without what did not load: ${retryError.message}`
+        )
+        await page.evaluate(stopLoading)
+      }
     }
 
     // Set viewport size if needed
@@ -76627,6 +76682,7 @@ function validateBranchNameField(field, fieldName) {
     field.includes('..') ||
     field.includes('@{') ||
     // Control characters, space, and the characters git reserves.
+    // eslint-disable-next-line no-control-regex -- it refuses them
     /[\x00-\x20\x7f~^:?*[\\]/.test(field) ||
     field
       .split('/')
@@ -76650,6 +76706,7 @@ function validateSingleLineField(field, fieldName, maxLength) {
   if (value === '') {
     throw new Error(`${fieldName} must not be empty.`)
   }
+  // eslint-disable-next-line no-control-regex -- it refuses them
   if (/[\u0000-\u001f\u007f]/.test(value)) {
     throw new Error(
       `${fieldName} must be a single line, without line breaks or control characters.`
@@ -76678,6 +76735,8 @@ const COMMIT_USER = ['-c', 'user.name=Trailhead-Stats']
 const COMMIT_EMAIL = ['-c', 'user.email=Trailhead-Stats@noreply.github.com']
 // Same as the commit-message default in action.yml.
 const DEFAULT_COMMIT_MESSAGE = 'Update Trailhead Stats in {file}'
+// When the branch moves during the run, the commit is made again on its new tip.
+const MAX_PUSHES = 3
 
 function workspaceRoot() {
   return external_path_["default"].resolve(process.env.GITHUB_WORKSPACE || process.cwd())
@@ -77055,6 +77114,20 @@ function currentBranchRef() {
   }
 }
 
+// A path as git writes it in `HEAD:path`: with `/`, on Windows too.
+function gitPath(file, separator = external_path_["default"].sep) {
+  return file.split(separator).join('/')
+}
+
+// The commit of this exact branch on origin, or '' without it.
+function remoteTip(ref, auth) {
+  const line = git('ls-remote', ['ls-remote', 'origin', ref], auth)
+    .split('\n')
+    .map(text => text.split('\t'))
+    .find(([, name]) => name === ref)
+  return line?.[0] || ''
+}
+
 // Whether origin has this exact branch. `ls-remote` exits 2 when nothing
 // matches, and its patterns match ref suffixes, so the name is compared too.
 function remoteHasBranch(ref, auth) {
@@ -77182,8 +77255,10 @@ function switchToBranch(branch, token = '') {
         `branch ${branch} does not exist on origin. Create it first: this action never creates a branch`
       )
     }
-    const tracking = fetchBranch(branch, auth)
+    // No fetch without a switch: in a shallow clone it would make HEAD look
+    // unpushed, and the push could not start again from the new tip.
     if (!switching) return () => {}
+    const tracking = fetchBranch(branch, auth)
     assertNoLocalOnlyCommits(branch, ref, tracking)
     const original = checkoutTarget()
     // Ignored files are overwritten by default: an earlier step's build output
@@ -77205,23 +77280,28 @@ function switchToBranch(branch, token = '') {
   }
 }
 
+// What comes before and after the block of the tags, or null without them.
+function aroundBlock(content) {
+  const start = content.indexOf(START_TAG)
+  const end = content.indexOf(END_TAG, start)
+  if (start === -1 || end === -1) return null
+  return [content.substring(0, start), content.substring(end + END_TAG.length)]
+}
+
 function updateStatsOnFile(displayFile, dataContent) {
   try {
     const filePath = displayFilePath(displayFile)
-    let fileContent = external_fs_["default"].readFileSync(filePath, 'utf8')
-
-    const startTagIndex = fileContent.indexOf(START_TAG)
-    const endTagIndex = fileContent.indexOf(END_TAG, startTagIndex)
-    if (startTagIndex === -1 || endTagIndex === -1) {
+    const around = aroundBlock(external_fs_["default"].readFileSync(filePath, 'utf8'))
+    if (!around) {
       throw new Error(`Start or end tag not found in ${displayFile}`)
     }
 
-    fileContent =
-      fileContent.substring(0, startTagIndex) +
-      `${START_TAG}\n${dataContent}\n${END_TAG}` +
-      fileContent.substring(endTagIndex + END_TAG.length)
-
-    external_fs_["default"].writeFileSync(filePath, fileContent, 'utf8')
+    const [before, after] = around
+    external_fs_["default"].writeFileSync(
+      filePath,
+      `${before}${START_TAG}\n${dataContent}\n${END_TAG}${after}`,
+      'utf8'
+    )
     core_debug('File updated successfully.')
   } catch (error) {
     throw new Error(`Error updating ${displayFile}: ${error.message}`)
@@ -77236,76 +77316,185 @@ function commitMessage(template, displayFile) {
   return template.replace(/\{file\}/g, () => file)
 }
 
+// The commit a new one can be made again on, after the branch moved, or '' when
+// that would lose something: an earlier step's commit that is not on this branch
+// of origin, or its uncommitted changes to the display file outside the tags.
+function retryBase(file, ref) {
+  try {
+    const unpushed = git('rev-list', [
+      'rev-list',
+      '--max-count=1',
+      'HEAD',
+      // This branch only: another one of origin does not keep the commit here.
+      `^refs/remotes/origin/${ref.slice('refs/heads/'.length)}`,
+      '--'
+    ])
+    if (unpushed !== '') return ''
+    // As checked out, so line ending conversions do not count as changes.
+    const committed = aroundBlock(
+      git('cat-file', ['cat-file', '--filters', `HEAD:${gitPath(file)}`])
+    )
+    const current = aroundBlock(
+      external_fs_["default"].readFileSync(external_path_["default"].join(workspaceRoot(), file), 'utf8')
+    )
+    if (!committed || JSON.stringify(committed) !== JSON.stringify(current)) {
+      return ''
+    }
+    return git('rev-parse', ['rev-parse', '--verify', 'HEAD']).trim()
+  } catch {
+    return '' // no commit yet, no tracking ref, or a new display file
+  }
+}
+
+// Commits only the display file and the given card files. Returns what the push
+// needs, or null when there is nothing to commit.
+function commitUpdate(displayFile, cardFiles, token, message) {
+  const paths = [
+    displayFilePath(displayFile),
+    ...cardFiles
+      .map(file => workspacePath(file, 'card-path'))
+      .filter(file => external_fs_["default"].existsSync(file))
+  ].map(repoPath)
+
+  // Nothing to commit is a success, whatever is checked out. Ignored files
+  // are listed so that `git add` reports them instead of a silent no-op.
+  const changes = git('status', [
+    'status',
+    '--porcelain',
+    '--ignored',
+    '--',
+    ...paths
+  ]).trim()
+  if (changes === '') return null
+
+  // Every check runs before the first change to the index.
+  const branch = targetBranch()
+  const auth = pushAuth(token)
+  if (auth.noHooks.length > 0) assertNotLfs(paths)
+  const { secrets } = auth
+  const base = retryBase(paths[0], branch)
+
+  git('add', [...auth.noHooks, 'add', '--', ...paths], { secrets })
+  // Staged changes can cancel out against the new content.
+  const staged = git('diff', [
+    'diff',
+    '--cached',
+    '--name-only',
+    '--',
+    ...paths
+  ]).trim()
+  if (staged === '') return null
+
+  git(
+    'commit',
+    [
+      ...auth.noHooks,
+      ...COMMIT_USER,
+      ...COMMIT_EMAIL,
+      'commit',
+      '--only',
+      // A separate argument without a shell: the message is never parsed
+      // as an option or interpreted, whatever it starts with or contains.
+      '-m',
+      commitMessage(message, displayFile),
+      '--',
+      ...paths
+    ],
+    { secrets }
+  )
+  return { branch, auth, base }
+}
+
+// The tracking ref of the branch if someone else moved it on origin, or '' if it
+// did not move or cannot be read. Our own commit there is not a move: with
+// several push URLs, one can accept it while another refuses.
+function movedBranch(ref, base, token) {
+  try {
+    // The fetch URL can differ from the push URL the token was checked for.
+    const auth = pushAuth(token, originFetchAndPushUrls())
+    const tip = remoteTip(ref, auth)
+    const ours = git('rev-parse', ['rev-parse', '--verify', 'HEAD']).trim()
+    // Read before fetching: a fetch of an unmoved branch would still cut the
+    // history of a shallow clone.
+    if (!tip || tip === base || tip === ours) return ''
+    return fetchBranch(ref.slice('refs/heads/'.length), auth)
+  } catch (error) {
+    core_debug(`Could not read the branch again: ${error.message}`)
+    return ''
+  }
+}
+
+// Replaces our commit, which was not pushed, with the new tip of the branch,
+// then puts the cards back. The checkout keeps the other local changes, and
+// fails rather than overwrite one.
+function moveToNewTip(ref, tracking, cardFiles, noHooks, pushError) {
+  const cards = cardFiles
+    .filter(file => external_fs_["default"].existsSync(workspacePath(file, 'card-path')))
+    .map(file => [file, external_fs_["default"].readFileSync(workspacePath(file, 'card-path'))])
+  try {
+    git('checkout', [
+      ...noHooks,
+      'checkout',
+      '--quiet',
+      '--no-overwrite-ignore',
+      '--no-track',
+      '-B',
+      ref.slice('refs/heads/'.length),
+      tracking,
+      '--'
+    ])
+  } catch (error) {
+    throw new Error(
+      `${pushError.message}. The branch moved, but the commit could not be made again on it: ${error.message}`
+    )
+  }
+  for (const [file, bytes] of cards) {
+    // Checked again: the new tip can have other folders and symlinks.
+    const target = workspacePath(file, 'card-path')
+    external_fs_["default"].mkdirSync(external_path_["default"].dirname(target), { recursive: true })
+    // A link there is replaced, never written through to another file.
+    external_fs_["default"].rmSync(target, { force: true })
+    external_fs_["default"].writeFileSync(target, bytes)
+  }
+}
+
 // Commits only the display file and the given card files, then pushes them to
 // the checked out branch: the one the workflow runs on, or the `branch` input.
+// `applyUpdate` writes the block in the display file again, which is needed to
+// start over when the branch moved during the run.
 function pushUpdatedFile(
   displayFile,
   cardFiles = [],
   token = '',
-  message = DEFAULT_COMMIT_MESSAGE
+  message = DEFAULT_COMMIT_MESSAGE,
+  applyUpdate = null
 ) {
   try {
-    const paths = [
-      displayFilePath(displayFile),
-      ...cardFiles
-        .map(file => workspacePath(file, 'card-path'))
-        .filter(file => external_fs_["default"].existsSync(file))
-    ].map(repoPath)
-
-    // Nothing to commit is a success, whatever is checked out. Ignored files
-    // are listed so that `git add` reports them instead of a silent no-op.
-    const changes = git('status', [
-      'status',
-      '--porcelain',
-      '--ignored',
-      '--',
-      ...paths
-    ]).trim()
-    if (changes === '') {
-      core_debug('No changes detected. Skipping commit and push.')
-      return
+    for (let pushes = 1; ; pushes++) {
+      const commit = commitUpdate(displayFile, cardFiles, token, message)
+      if (!commit) {
+        core_debug('No changes detected. Skipping commit and push.')
+        return
+      }
+      const { branch, auth, base } = commit
+      try {
+        git('push', [...auth.noHooks, 'push', 'origin', `HEAD:${branch}`], auth)
+        core_debug(`Changes pushed to branch: ${branch}`)
+        return
+      } catch (pushError) {
+        // git's message is translated, so the branch is read instead.
+        const tracking =
+          applyUpdate && base && pushes < MAX_PUSHES
+            ? movedBranch(branch, base, token)
+            : ''
+        if (!tracking) throw pushError
+        info(
+          `The branch ${branch} moved during the run, trying again on its new tip, where the local branch stays.`
+        )
+        moveToNewTip(branch, tracking, cardFiles, auth.noHooks, pushError)
+        applyUpdate()
+      }
     }
-
-    // Every check runs before the first change to the index.
-    const branch = targetBranch()
-    const auth = pushAuth(token)
-    if (auth.noHooks.length > 0) assertNotLfs(paths)
-    const { secrets } = auth
-
-    git('add', [...auth.noHooks, 'add', '--', ...paths], { secrets })
-    // Staged changes can cancel out against the new content.
-    const staged = git('diff', [
-      'diff',
-      '--cached',
-      '--name-only',
-      '--',
-      ...paths
-    ]).trim()
-    if (staged === '') {
-      core_debug('No changes detected. Skipping commit and push.')
-      return
-    }
-
-    git(
-      'commit',
-      [
-        ...auth.noHooks,
-        ...COMMIT_USER,
-        ...COMMIT_EMAIL,
-        'commit',
-        '--only',
-        // A separate argument without a shell: the message is never parsed
-        // as an option or interpreted, whatever it starts with or contains.
-        '-m',
-        commitMessage(message, displayFile),
-        '--',
-        ...paths
-      ],
-      { secrets }
-    )
-    git('push', [...auth.noHooks, 'push', 'origin', `HEAD:${branch}`], auth)
-
-    core_debug(`Changes pushed to branch: ${branch}`)
   } catch (error) {
     throw new Error(`Error pushing changes: ${error.message}`)
   }
@@ -77387,7 +77576,8 @@ function assertCardBranch(cardBranch) {
   }
 }
 
-// Whether origin has the branch, and whether it is the default one.
+// The tip of the branch on origin ('' without it), and whether it is the default
+// one.
 function readRemote(ref, auth) {
   const lines = git(
     'ls-remote',
@@ -77400,7 +77590,20 @@ function readRemote(ref, auth) {
     isDefault: lines.some(
       ([value, name]) => name === 'HEAD' && value === `ref: ${ref}`
     ),
-    exists: lines.some(([, name]) => name === ref)
+    tip: lines.find(([, name]) => name === ref)?.[0] || ''
+  }
+}
+
+// Whether someone else moved the branch from `checked`. With several push URLs,
+// one can accept `ours` while another refuses: that is not a move. False when it
+// cannot be read.
+function hasMoved(ref, checked, ours, auth) {
+  try {
+    const { tip } = readRemote(ref, auth)
+    return tip !== checked && tip !== ours
+  } catch (error) {
+    core_debug(`Could not read the branch again: ${error.message}`)
+    return false
   }
 }
 
@@ -77451,63 +77654,54 @@ function writeTree(files) {
   }
 }
 
-/**
- * Replaces the commit of the branch with one that has these cards, and creates
- * the branch if needed. The cards of another card-path or format stay, for the
- * workflows that draw several cards. Nothing is pushed when no card changed.
- * @param {string[]} cards - The path of each card, in card-path.
- * @param {{ cardBranch: string, cardFolder: string, token: string,
- *   commitMessage: string, displayFile: string }} inputs - The inputs, and the
- *   folder where the cards were drawn.
- */
-function publishCards(cards, inputs) {
+// One try: checks the branch as it is now, then pushes over that commit only.
+// Returns false when it moved in between, so the check has to be done again.
+function pushCards(cards, inputs, ref, auth, lastTry) {
   const { cardBranch, cardFolder } = inputs
-  try {
-    const ref = `refs/heads/${cardBranch}`
-    const auth = pushAuth(inputs.token, originFetchAndPushUrls())
-    const { isDefault, exists } = readRemote(ref, auth)
-    if (isDefault) {
-      throw new Error(
-        'it is the default branch, and its content would be replaced. Use a branch for the cards only'
-      )
-    }
+  const { isDefault, tip } = readRemote(ref, auth)
+  if (isDefault) {
+    throw new Error(
+      'it is the default branch, and its content would be replaced. Use a branch for the cards only'
+    )
+  }
 
-    let current = ''
-    let files = new Map()
-    if (exists) {
-      const tracking = fetchBranch(cardBranch, auth)
-      current = git('rev-parse', ['rev-parse', '--verify', tracking]).trim()
-      files = readCards(current)
-    }
-    for (const file of cards) {
-      // No filter: the branch has no .gitattributes, so Git LFS or a line
-      // ending conversion set for the checked out branch must not apply.
-      const id = git('hash-object', [
-        'hash-object',
-        '-w',
-        '--no-filters',
-        '--',
-        stagedCard(cardFolder, file)
-      ]).trim()
-      files.set(pathOnBranch(file), id)
-    }
-
-    const tree = writeTree(files)
-    if (
-      current &&
-      git('rev-parse', ['rev-parse', `${current}^{tree}`]).trim() === tree
-    ) {
-      core_debug('No card changed. Skipping the push of the cards.')
-      return
-    }
-    const commit = git('commit-tree', [
-      ...COMMIT_USER,
-      ...COMMIT_EMAIL,
-      'commit-tree',
-      tree,
-      '-m',
-      commitMessage(inputs.commitMessage, inputs.displayFile)
+  let current = ''
+  let files = new Map()
+  if (tip) {
+    const tracking = fetchBranch(cardBranch, auth)
+    current = git('rev-parse', ['rev-parse', '--verify', tracking]).trim()
+    files = readCards(current)
+  }
+  for (const file of cards) {
+    // No filter: the branch has no .gitattributes, so Git LFS or a line
+    // ending conversion set for the checked out branch must not apply.
+    const id = git('hash-object', [
+      'hash-object',
+      '-w',
+      '--no-filters',
+      '--',
+      stagedCard(cardFolder, file)
     ]).trim()
+    files.set(pathOnBranch(file), id)
+  }
+
+  const tree = writeTree(files)
+  if (
+    current &&
+    git('rev-parse', ['rev-parse', `${current}^{tree}`]).trim() === tree
+  ) {
+    core_debug('No card changed. Skipping the push of the cards.')
+    return true
+  }
+  const commit = git('commit-tree', [
+    ...COMMIT_USER,
+    ...COMMIT_EMAIL,
+    'commit-tree',
+    tree,
+    '-m',
+    commitMessage(inputs.commitMessage, inputs.displayFile)
+  ]).trim()
+  try {
     git(
       'push',
       [
@@ -77520,7 +77714,33 @@ function publishCards(cards, inputs) {
       ],
       auth
     )
-    core_debug(`Cards pushed to branch: ${cardBranch}`)
+  } catch (error) {
+    if (lastTry || !hasMoved(ref, current, commit, auth)) throw error
+    return false
+  }
+  core_debug(`Cards pushed to branch: ${cardBranch}`)
+  return true
+}
+
+/**
+ * Replaces the commit of the branch with one that has these cards, and creates
+ * the branch if needed. The cards of another card-path or format stay, for the
+ * workflows that draw several cards. Nothing is pushed when no card changed.
+ * @param {string[]} cards - The path of each card, in card-path.
+ * @param {{ cardBranch: string, cardFolder: string, token: string,
+ *   commitMessage: string, displayFile: string }} inputs - The inputs, and the
+ *   folder where the cards were drawn.
+ */
+function publishCards(cards, inputs) {
+  const { cardBranch } = inputs
+  try {
+    const ref = `refs/heads/${cardBranch}`
+    const auth = pushAuth(inputs.token, originFetchAndPushUrls())
+    for (let pushes = 1; ; pushes++) {
+      const lastTry = pushes === MAX_PUSHES
+      if (pushCards(cards, inputs, ref, auth, lastTry)) return
+      info(`The branch ${ref} moved during the run, trying again.`)
+    }
   } catch (error) {
     throw explain(cardBranch, error)
   }
@@ -79495,7 +79715,8 @@ async function run() {
           inputs.displayFile,
           cardBranch === '' ? cards : [],
           inputs.token,
-          inputs.commitMessage
+          inputs.commitMessage,
+          () => updateStatsOnFile(inputs.displayFile, dataContent)
         )
       }
     }
