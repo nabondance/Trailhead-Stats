@@ -436,6 +436,8 @@ with:
 - A section without data is not displayed.
 - An icon that does not load is requested again, twice. If it still fails, the
   card is drawn anyway, with a warning in the log.
+- When most of the icons still fail, and at least two, the images are
+  unavailable: the run fails and your last card stays. Run it again later.
 
 Two cards in one repository need two different `card-path`, or they overwrite
 each other. Each one also needs its own `display-file`.

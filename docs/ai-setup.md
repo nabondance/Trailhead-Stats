@@ -521,10 +521,11 @@ jobs:
 | `Error during inputs validation: Invalid display-type 'image'. Allowed types are: text, card, output`           | Use an allowed value.                                                               |
 | `Error during inputs validation: show-badge must be one of [hidden, icon, table, detail, number], got: visible` | Use an allowed value.                                                               |
 | `display-file must stay inside the repository, got: ...`                                                        | Use a path in the repository.                                                       |
+| `Error generating the card: Card icons that did not load: N of M. ...`                                          | Most images are unavailable: run again later.                                       |
 | `Error generating the card: No Chrome or Chromium found to render the card. ...`                                | Install Chrome and set `CHROME_PATH`.                                               |
 | No new run, no message: GitHub turned the schedule off (60 days without activity)                               | In **Actions**, select **Update Trailhead Stats**, then **Enable workflow**.        |
 
-`Card icons that did not load: ...` is only a warning: the action already asked
+`Card icons that did not load: N` is only a warning: the action already asked
 for these icons again. Run the workflow once more. If it stays, the images are
 gone from Trailhead, and nothing in the workflow can fix it.
 

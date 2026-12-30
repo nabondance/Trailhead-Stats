@@ -40,8 +40,8 @@ const withoutHash = url => url.split('#')[0]
 function collectImages(page) {
   const images = new Map()
   const pending = []
-  const collect = async response => {
-    const request = response.request()
+  const collect = async request => {
+    const response = request.response()
     if (request.resourceType() !== 'image') return
     // A browser shows the image of an error page too, but a redirect has none.
     if (response.status() >= 300 && response.status() < 400) return
@@ -53,9 +53,11 @@ function collectImages(page) {
       base64: (await response.buffer()).toString('base64')
     })
   }
-  page.on('response', response => {
+  // Not on the response: the body of one that stalls and is then stopped never
+  // comes, and waiting for it would never end.
+  page.on('requestfinished', request => {
     pending.push(
-      collect(response).catch(error =>
+      collect(request).catch(error =>
         core.debug(`Card image: ${error.message}`)
       )
     )
