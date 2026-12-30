@@ -448,7 +448,8 @@ function parseRepository(text) {
   return valid ? `${owner}/${name}` : null
 }
 
-const branchPath = branch => branch.split('/').map(encodeURIComponent).join('/')
+// A repository or a branch, in an address.
+const encodePath = path => path.split('/').map(encodeURIComponent).join('/')
 
 // GitHub opens its form for a new repository, copied from the template. No page
 // of the template itself, where Fork is next to the right button.
@@ -467,13 +468,13 @@ function newRepositoryUrl(repository) {
 // GitHub opens its editor on the workflow that came with the template. It takes
 // no content for a file that exists.
 function templateWorkflowUrl(repository, branch) {
-  return `https://github.com/${repository}/edit/${branchPath(branch)}/${TEMPLATE_WORKFLOW_FILE}`
+  return `https://github.com/${encodePath(repository)}/edit/${encodePath(branch)}/${TEMPLATE_WORKFLOW_FILE}`
 }
 
 // GitHub opens its editor on a new file, with this name and content.
 function newFileUrl(repository, branch, content) {
   const query = new URLSearchParams({ filename: WORKFLOW_FILE, value: content })
-  return `https://github.com/${repository}/new/${branchPath(branch)}?${query.toString().replaceAll('+', '%20')}`
+  return `https://github.com/${encodePath(repository)}/new/${encodePath(branch)}?${query.toString().replaceAll('+', '%20')}`
 }
 
 export {
