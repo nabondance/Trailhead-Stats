@@ -54,7 +54,8 @@ function resolveBrowserPath(env = process.env, exists = isExecutableFile) {
   throw new Error(
     `No Chrome or Chromium found to render the card. Tried: ${tried}. ` +
       'Install one (for example with browser-actions/setup-chrome) and set ' +
-      'CHROME_PATH or PUPPETEER_EXECUTABLE_PATH to its binary.'
+      'CHROME_PATH or PUPPETEER_EXECUTABLE_PATH to its binary, or set ' +
+      'display-type to text.'
   )
 }
 

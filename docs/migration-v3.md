@@ -12,11 +12,35 @@ This guide is for workflows that use `@v2` or `@main`.
 ```
 
 Most users have nothing else to do. That is the case if your workflow sets
-`trailhead-username` and does not use `output-only`, `no-commit`,
-`display-type: output` or the `stats` output. On a self-hosted runner, also
-check [Runtime](#runtime).
+`trailhead-username` and `display-type`, and does not use `output-only`,
+`no-commit`, `display-type: output` or the `stats` output. On a self-hosted
+runner, also check [Runtime](#runtime).
 
 ## Breaking changes
+
+### The card is the default
+
+Since v3.9, a workflow without `display-type` draws the card. To keep the text:
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  display-type: 'text'
+```
+
+The card needs more than the text. Keep the text, or change your workflow, in
+these cases:
+
+- **The runner has no Chrome:** the step fails. See
+  [Card browser](card.md#card-browser).
+- **Several steps in the same repository:** they write the same two images, so
+  the last one wins. Give each step its own `card-path`.
+- **`commit: false`, and you commit yourself:** also add the images of
+  `card-path`, `images` by default, to your commit.
+- **Git ignores the images, or a sparse checkout leaves them out:** the step
+  fails. Use a `card-path` that git accepts.
+- **The file is also shown outside GitHub**, for example on a MkDocs site: with
+  `file-format: md`, both cards show, light and dark. Use `file-format: html`.
 
 ### `no-commit` is replaced by `commit`
 

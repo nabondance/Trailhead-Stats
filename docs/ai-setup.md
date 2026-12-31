@@ -12,7 +12,7 @@ invent inputs.
    their public profile URL:
    `https://www.salesforce.com/trailblazer/<username>`. It is not their display
    name or their GitHub username.
-1. Text or card? (default here: card)
+1. Card or text? (default: card)
 1. Which repository and file? (default: `README.md` of their GitHub profile)
 
 If the user wants to choose the look of the card, send them to the
@@ -83,7 +83,7 @@ input to get its default. [Card options](card.md) has pictures of the values.
 | Input                            | Required | Default                             | Type and allowed values                                                 | Effect                                  |
 | -------------------------------- | -------- | ----------------------------------- | ----------------------------------------------------------------------- | --------------------------------------- |
 | `trailhead-username`             | yes      |                                     | string                                                                  | Profile to fetch.                       |
-| `display-type`                   | no       | `text`                              | `text`, `card`, `output`                                                | What to produce.                        |
+| `display-type`                   | no       | `card`                              | `text`, `card`, `output`                                                | What to produce.                        |
 | `file-format`                    | no       | `md`                                | `md`, `html`                                                            | Markup written in the file.             |
 | `locale`                         | no       |                                     | empty, or a BCP 47 tag such as `en-US`, `de`, `pt-BR`                   | Format of numbers and dates.            |
 | `display-file`                   | no       | `README.md`                         | path in the repository                                                  | File that holds the markers.            |
@@ -331,6 +331,7 @@ jobs:
       - uses: nabondance/trailhead-stats@v3
         with:
           trailhead-username: 'your_trailhead_username'
+          display-type: 'text'
 ```
 
 ### Light and dark card
@@ -496,7 +497,7 @@ jobs:
 
 | If the user wants                          | Set                                                                                                     |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| A visual card                              | `display-type: card`                                                                                    |
+| A list of text, not a card                 | `display-type: text`                                                                                    |
 | A card without a link to the profile       | `card-link: none`                                                                                       |
 | Another file                               | `display-file`, with the markers in it                                                                  |
 | An HTML page                               | `display-file` and `file-format: html`                                                                  |
@@ -552,7 +553,7 @@ jobs:
 | `Error during inputs validation: show-badge must be one of [hidden, icon, table, detail, number], got: visible` | Use an allowed value.                                                               |
 | `display-file must stay inside the repository, got: ...`                                                        | Use a path in the repository.                                                       |
 | `Error generating the card: Card icons that did not load: N of M. ...`                                          | Most images are unavailable: run again later.                                       |
-| `Error generating the card: No Chrome or Chromium found to render the card. ...`                                | Install Chrome and set `CHROME_PATH`.                                               |
+| `Error generating the card: No Chrome or Chromium found to render the card. ...`                                | Install Chrome and set `CHROME_PATH`, or use `display-type: text`.                  |
 | Green run, but nothing on the GitHub profile                                                                    | Name the repository exactly like the GitHub user, and make it public.               |
 | No new run, no message: GitHub turned the schedule off (60 days without activity)                               | In **Actions**, select **Update Trailhead Stats**, then **Enable workflow**.        |
 

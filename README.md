@@ -99,8 +99,8 @@ copy workflows and common errors.
 
 | Display Type | Example Light Theme                                                    | Example Dark Theme                                                   |
 | ------------ | ---------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `text`       | <img src="images/readme/text_light.png" alt="Text Light" width="300"/> | <img src="images/readme/text_dark.png" alt="Text Dark" width="300"/> |
 | `card`       | <img src="images/readme/card_light.png" alt="Card Light" width="300"/> | <img src="images/readme/card_dark.png" alt="Card Dark" width="300"/> |
+| `text`       | <img src="images/readme/text_light.png" alt="Text Light" width="300"/> | <img src="images/readme/text_dark.png" alt="Text Dark" width="300"/> |
 | `output`     | No visual: only the `stats` output                                     | No visual: only the `stats` output                                   |
 
 ## Inputs
@@ -114,7 +114,7 @@ for you.
 | Input                | Description                                                                                                                  | Default                            |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | `trailhead-username` | **Required.** Your username on Trailhead, the last part of the address of your public profile.                               |                                    |
-| `display-type`       | What you get: `text`, `card` or `output` (only the [`stats` output](#outputs)).                                              | `text`                             |
+| `display-type`       | What you get: `card`, `text` or `output` (only the [`stats` output](#outputs)).                                              | `card`                             |
 | `display-file`       | The file to update.                                                                                                          | `README.md`                        |
 | `file-format`        | The format of that file: `md` or `html`.                                                                                     | `md`                               |
 | `card-path`          | The folder of the card images.                                                                                               | `images`                           |

@@ -115,6 +115,7 @@ describe('resolveBrowserPath', () => {
       message = error.message
     }
     expect(message).toContain('No Chrome or Chromium found')
+    expect(message).toContain('display-type to text')
     expect(message).toContain('CHROME_PATH=/missing/chrome')
     for (const candidate of BROWSER_CANDIDATES) {
       expect(message).toContain(candidate)

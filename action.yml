@@ -14,7 +14,7 @@ inputs:
   display-type:
     description: 'Type of display: text|card|output'
     required: false
-    default: text
+    default: card
   file-format:
     description: 'Format of the file: md|html'
     required: false

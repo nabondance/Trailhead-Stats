@@ -12,7 +12,7 @@ import {
 // different value shows that it was. The same as action.yml, without `token`,
 // which is never named, and the required `trailhead-username`.
 const INPUT_DEFAULTS = {
-  'display-type': 'text',
+  'display-type': 'card',
   'file-format': 'md',
   locale: '',
   'display-file': 'README.md',
