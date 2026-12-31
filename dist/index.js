@@ -72295,7 +72295,8 @@ function resolveBrowserPath(env = process.env, exists = isExecutableFile) {
   throw new Error(
     `No Chrome or Chromium found to render the card. Tried: ${tried}. ` +
       'Install one (for example with browser-actions/setup-chrome) and set ' +
-      'CHROME_PATH or PUPPETEER_EXECUTABLE_PATH to its binary.'
+      'CHROME_PATH or PUPPETEER_EXECUTABLE_PATH to its binary, or set ' +
+      'display-type to text.'
   )
 }
 
@@ -75080,11 +75081,15 @@ function certificationList(data, inputs, displayType) {
   )
   return sortCertifications(shown, inputs.certificationSort).map(cert => {
     const group = certificationGroup(cert)
-    const dueStatus =
-      inputs.showCertificationMaintenance === 'visible' &&
-      maintenanceStatus(cert, inputs.locale)
+    const showsMaintenance = inputs.showCertificationMaintenance === 'visible'
+    const dueStatus = showsMaintenance && maintenanceStatus(cert, inputs.locale)
     return {
       ...cert,
+      // It stays active until its due date, and only its owner has to know that
+      // there is something to do.
+      ...(!showsMaintenance &&
+        !group &&
+        cert.status === 'Maintenance Due' && { status: 'Active' }),
       ...(dueStatus && {
         status: dueStatus,
         longStatus: true,
@@ -76653,14 +76658,14 @@ function validateIntegerField(field, fieldName) {
   }
 }
 
-// Returns the number, or '' when empty. Checks the whole text: parseInt would
-// read '1.5' as 1.
-function validateOptionalPositiveIntegerField(field, fieldName) {
+// Returns the number, or '' for no limit: `none` or an empty value. Checks the
+// whole text: parseInt would read '1.5' as 1.
+function validateLimitField(field, fieldName) {
   const value = String(field).trim()
-  if (value === '') return ''
+  if (value === '' || value === 'none') return ''
   if (!/^\d+$/.test(value) || Number(value) === 0) {
     throw new Error(
-      `${fieldName} must be a positive integer or empty, got: ${field}`
+      `${fieldName} must be a positive integer or none, got: ${field}`
     )
   }
   return Number(value)
@@ -78631,7 +78636,7 @@ class ActionInputs {
         'certification-sort',
         validCertificationSort
       )
-      this.showCertificationLimit = validateOptionalPositiveIntegerField(
+      this.showCertificationLimit = validateLimitField(
         this.showCertificationLimit,
         'show-certification-limit'
       )
@@ -78646,7 +78651,7 @@ class ActionInputs {
         'show-badge-latest',
         validHiddenVisible
       )
-      this.showBadgeLimit = validateOptionalPositiveIntegerField(
+      this.showBadgeLimit = validateLimitField(
         this.showBadgeLimit,
         'show-badge-limit'
       )
@@ -78661,7 +78666,7 @@ class ActionInputs {
         'show-superbadge-latest',
         validHiddenVisible
       )
-      this.showSuperBadgeLimit = validateOptionalPositiveIntegerField(
+      this.showSuperBadgeLimit = validateLimitField(
         this.showSuperBadgeLimit,
         'show-superbadge-limit'
       )
@@ -78676,7 +78681,7 @@ class ActionInputs {
         'show-event-badge-latest',
         validHiddenVisible
       )
-      this.showEventBadgeLimit = validateOptionalPositiveIntegerField(
+      this.showEventBadgeLimit = validateLimitField(
         this.showEventBadgeLimit,
         'show-event-badge-limit'
       )
@@ -78696,7 +78701,7 @@ class ActionInputs {
         'show-stamp-group',
         validStampGroup
       )
-      this.showStampLimit = validateOptionalPositiveIntegerField(
+      this.showStampLimit = validateLimitField(
         this.showStampLimit,
         'show-stamp-limit'
       )
@@ -78838,7 +78843,7 @@ const CUSTOM_COLORS = ['high', 'medium', 'low'].map(
 // different value shows that it was. The same as action.yml, without `token`,
 // which is never named, and the required `trailhead-username`.
 const INPUT_DEFAULTS = {
-  'display-type': 'text',
+  'display-type': 'card',
   'file-format': 'md',
   locale: '',
   'display-file': 'README.md',
@@ -78876,17 +78881,17 @@ const INPUT_DEFAULTS = {
   'show-certification-limit': '',
   'show-badge': 'hidden',
   'show-badge-latest': 'visible',
-  'show-badge-limit': '',
+  'show-badge-limit': '11',
   'show-superbadge': 'icon',
   'show-superbadge-latest': 'visible',
-  'show-superbadge-limit': '',
+  'show-superbadge-limit': '11',
   'show-event-badge': 'icon',
   'show-event-badge-latest': 'visible',
-  'show-event-badge-limit': '',
+  'show-event-badge-limit': '11',
   'show-stamp': 'table',
   'show-stamp-latest': 'visible',
   'show-stamp-group': 'none',
-  'show-stamp-limit': ''
+  'show-stamp-limit': '7'
 }
 
 // The custom colors replace the theme, but only the three together.
