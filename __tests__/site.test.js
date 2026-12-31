@@ -403,6 +403,27 @@ describe('wording', () => {
     )
   })
 
+  it('shows what the limits do on the first example', () => {
+    const [{ data: example }] = data.profiles
+    const limits = options.filter(
+      ({ name, default: initial }) => name.endsWith('-limit') && initial
+    )
+    expect(limits).toHaveLength(4)
+    for (const { name, default: initial } of limits) {
+      const draw = value => {
+        const lead = name.replace('-limit', '')
+        const values = withValues({ [lead]: 'icon', [name]: value })
+        return generateHtmlContent(
+          example,
+          toActionInputs(options, values, data.baseInputs),
+          'light'
+        )
+      }
+      const icons = html => html.match(/<img /g).length
+      expect(icons(draw('none')), name).toBeGreaterThan(icons(draw(initial)))
+    }
+  })
+
   it('only offers values that the action accepts, with readable names', () => {
     for (const item of options) {
       const { items = [], menu = [], quick = [] } = describeOption(item)
