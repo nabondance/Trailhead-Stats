@@ -139,6 +139,8 @@ const profile = ({
   others
 ]
 
+// More of each kind than the card draws by default, to see the "+X" tiles and
+// what the limits change.
 const experienced = profile({
   stats: {
     earnedPointsSum: 128400,
@@ -180,19 +182,63 @@ const experienced = profile({
     badge('Git and GitHub Basics', '#3f3f46', 'code'),
     badge('Data Modeling', '#15803d', 'flow'),
     badge('Prompt Builder Basics', '#7e22ce', 'star'),
-    badge('Lightning Web Components', '#b45309', 'bolt')
+    badge('Lightning Web Components', '#b45309', 'bolt'),
+    badge('Permission Set Basics', '#7f1d4e', 'lock'),
+    badge('Lead and Opportunity Basics', '#0369a1', 'cloud'),
+    badge('Record-Triggered Flows', '#9a3412', 'flow'),
+    badge('Apex Triggers', '#1d4e89', 'code'),
+    badge('Dashboard Design', '#115e59', 'chart'),
+    badge('Agent Topics and Actions', '#5b21b6', 'bot'),
+    badge('Trailblazer Community Basics', '#be185d', 'heart'),
+    badge('Change Set Basics', '#a16207', 'bolt'),
+    badge('Campaign Basics', '#0e7490', 'flag'),
+    badge('Service Cloud Basics', '#0369a1', 'cloud'),
+    badge('Apex Testing', '#1d4e89', 'code'),
+    badge('Data Quality', '#7e22ce', 'star')
   ],
   superbadges: [
     superbadge('Apex Specialist', '#1d4e89', 'code'),
     superbadge('Process Automation Specialist', '#9a3412', 'flow'),
     superbadge('Security Specialist', '#7f1d4e', 'lock'),
     superbadge('Reporting Specialist', '#115e59', 'chart'),
-    superbadge('Agentforce Specialist', '#5b21b6', 'bot')
+    superbadge('Agentforce Specialist', '#5b21b6', 'bot'),
+    superbadge('Data Integration Specialist', '#0369a1', 'cloud'),
+    superbadge('Lightning Web Components Specialist', '#a16207', 'bolt'),
+    superbadge('App Customization Specialist', '#7e22ce', 'star'),
+    superbadge('Selling Specialist', '#0e7490', 'flag'),
+    superbadge('Service Specialist', '#be185d', 'heart'),
+    superbadge('Advanced Apex Specialist', '#1d4e89', 'code'),
+    superbadge('Advanced Flow Specialist', '#9a3412', 'flow'),
+    superbadge('User Access Specialist', '#7f1d4e', 'lock'),
+    superbadge('Analytics Specialist', '#115e59', 'chart'),
+    superbadge('Prompt Builder Specialist', '#5b21b6', 'bot'),
+    superbadge('Data Quality Specialist', '#0369a1', 'cloud')
   ],
   eventBadges: [
     badge('Agentforce Quest', '#0e7490', 'flag'),
     badge('Data Cloud Quest', '#4338ca', 'cloud'),
-    badge('Accessibility Champion Quest', '#be123c', 'heart')
+    badge('Accessibility Champion Quest', '#be123c', 'heart'),
+    badge('Flow Quest', '#9a3412', 'flow'),
+    badge('Security Quest', '#7f1d4e', 'lock'),
+    badge('Apex Quest', '#1d4e89', 'code'),
+    badge('Analytics Quest', '#115e59', 'chart'),
+    badge('Prompt Quest', '#5b21b6', 'bot'),
+    badge('Spring Quest', '#7e22ce', 'star'),
+    badge('Developer Quest', '#a16207', 'bolt'),
+    badge('Admin Quest', '#0369a1', 'cloud'),
+    badge('Community Quest', '#be185d', 'heart'),
+    badge('Dreamforce Quest', '#0e7490', 'flag'),
+    badge('Integration Quest', '#0369a1', 'cloud'),
+    badge('Testing Quest', '#1d4e89', 'code'),
+    badge('Summer Quest', '#7e22ce', 'star'),
+    badge('Automation Quest', '#9a3412', 'flow'),
+    badge('Identity Quest', '#7f1d4e', 'lock'),
+    badge('Dashboard Quest', '#115e59', 'chart'),
+    badge('Agent Builder Quest', '#5b21b6', 'bot'),
+    badge('Winter Quest', '#7e22ce', 'star'),
+    badge('Release Quest', '#a16207', 'bolt'),
+    badge('Mentor Quest', '#be185d', 'heart'),
+    badge('Trail Quest', '#0e7490', 'flag')
   ],
   certifications: [
     certification(
@@ -305,6 +351,39 @@ const experienced = profile({
       'community-workshop-2024',
       '2024-05-02',
       'Lyon'
+    ),
+    stamp(
+      'Spring Workshop 2024',
+      '#0e7490',
+      'flow',
+      'WORKSHOP_GLOBAL',
+      'spring-workshop-2024',
+      '2024-03-21'
+    ),
+    stamp(
+      'World Tour London 2023',
+      '#4338ca',
+      'flag',
+      'EVENT_IN_PERSON',
+      'world-tour-london-in-person-2023',
+      '2023-06-29',
+      'London'
+    ),
+    stamp(
+      'Developer Day 2023',
+      '#15803d',
+      'code',
+      'EVENT_VIRTUAL',
+      'developer-day-virtual-2023',
+      '2023-04-18'
+    ),
+    stamp(
+      'Dreamforce 2022',
+      '#1d4e89',
+      'cloud',
+      'EVENT_VIRTUAL',
+      'dreamforce-san-francisco-virtual-2022',
+      '2022-09-20'
     )
   ],
   // What does not come from the Trailhead profile.
