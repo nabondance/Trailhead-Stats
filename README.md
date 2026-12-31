@@ -164,23 +164,23 @@ to the `text` display.
 | `show-skill-custom-color-low`    | Hexadecimal color of the lowest skills.                                                                                                           |           |
 | `show-certification`             | The certifications: `hidden`, `icon`, `table`, `detail` or `number`.                                                                              | `detail`  |
 | `show-certification-latest`      | The latest certification: `hidden` or `visible`.                                                                                                  | `visible` |
-| `show-certification-limit`       | The max number of certifications to draw. Empty for no limit.                                                                                     |           |
-| `show-certification-maintenance` | The maintenance due dates: `hidden` or `visible`. Needs `show-certification: detail`.                                                             | `hidden`  |
+| `show-certification-limit`       | The max number of certifications to draw. `none` for no limit.                                                                                    | `none`    |
+| `show-certification-maintenance` | The certifications due for maintenance, with their date: `hidden` or `visible`. Needs `show-certification: detail`.                               | `hidden`  |
 | `certification-expired`          | The expired certifications: `visible`, `dimmed` or `hidden`.                                                                                      | `visible` |
 | `certification-retired`          | The retired certifications: `visible`, `dimmed` or `hidden`.                                                                                      | `visible` |
 | `certification-sort`             | The order, by completion date: `default`, `newest` or `oldest`.                                                                                   | `default` |
 | `show-badge`                     | The badges: `hidden`, `icon`, `table`, `detail` or `number`.                                                                                      | `hidden`  |
 | `show-badge-latest`              | The latest badge: `hidden` or `visible`.                                                                                                          | `visible` |
-| `show-badge-limit`               | The max number of badges to draw. Empty for no limit.                                                                                             |           |
+| `show-badge-limit`               | The max number of badges to draw. `none` for no limit.                                                                                            | `11`      |
 | `show-superbadge`                | The superbadges: `hidden`, `icon`, `table`, `detail` or `number`.                                                                                 | `icon`    |
 | `show-superbadge-latest`         | The latest superbadge: `hidden` or `visible`.                                                                                                     | `visible` |
-| `show-superbadge-limit`          | The max number of superbadges to draw. Empty for no limit.                                                                                        |           |
+| `show-superbadge-limit`          | The max number of superbadges to draw. `none` for no limit.                                                                                       | `11`      |
 | `show-event-badge`               | The event badges: `hidden`, `icon`, `table`, `detail` or `number`.                                                                                | `icon`    |
 | `show-event-badge-latest`        | The latest event badge: `hidden` or `visible`.                                                                                                    | `visible` |
-| `show-event-badge-limit`         | The max number of event badges to draw. Empty for no limit.                                                                                       |           |
+| `show-event-badge-limit`         | The max number of event badges to draw. `none` for no limit.                                                                                      | `11`      |
 | `show-stamp`                     | The stamps: `hidden`, `icon`, `table`, `detail` or `number`.                                                                                      | `table`   |
 | `show-stamp-latest`              | The latest stamp: `hidden` or `visible`.                                                                                                          | `visible` |
-| `show-stamp-limit`               | The max number of stamps to draw. Empty for no limit.                                                                                             |           |
+| `show-stamp-limit`               | The max number of stamps to draw. `none` for no limit.                                                                                            | `7`       |
 | `show-stamp-group`               | `none` or `category`. See [Stamp categories](docs/card.md#stamp-categories).                                                                      | `none`    |
 
 ### Locale
@@ -336,16 +336,14 @@ the shell would execute what they contain.
 
 ## Versions
 
-The current major version is v3. Pin a
-[released version](https://github.com/nabondance/Trailhead-Stats/releases). The
-major version tag gets all new features and fixes of that major. Breaking
-changes only come in a new major version.
+Use the tag of the major version, `v3`. It gets all the new features and fixes,
+and breaking changes only come in a new major version:
 
 `uses: nabondance/trailhead-stats@v3`
 
-If you want a specific version, you can specify it:
-
-`uses: nabondance/trailhead-stats@v3.0.0`
+An exact version of the
+[releases](https://github.com/nabondance/Trailhead-Stats/releases) works too,
+but it never gets an update.
 
 Coming from v2? Follow the [migration guide](docs/migration-v3.md).
 

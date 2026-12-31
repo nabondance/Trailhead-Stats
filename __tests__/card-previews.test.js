@@ -140,11 +140,11 @@ const FREE_VALUES = {
   'show-skill-custom-color-high': ['#c23934', 'c23934'],
   'show-skill-custom-color-medium': ['#ffb75d', 'ffb75d'],
   'show-skill-custom-color-low': ['#04844b', '04844b'],
-  'show-certification-limit': ['1', '50'],
-  'show-badge-limit': ['1', '50'],
-  'show-superbadge-limit': ['1', '50'],
-  'show-event-badge-limit': ['1', '50'],
-  'show-stamp-limit': ['1', '50']
+  'show-certification-limit': ['1', '50', 'none'],
+  'show-badge-limit': ['1', '50', 'none'],
+  'show-superbadge-limit': ['1', '50', 'none'],
+  'show-event-badge-limit': ['1', '50', 'none'],
+  'show-stamp-limit': ['1', '50', 'none']
 }
 // What an input needs to change something.
 const CONTEXT = { 'show-counter-list': { 'show-counter': 'pill' } }

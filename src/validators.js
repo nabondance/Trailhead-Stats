@@ -61,12 +61,13 @@ function validateIntegerField(field, fieldName) {
 
 // Returns the number, or '' when empty. Checks the whole text: parseInt would
 // read '1.5' as 1.
-function validateOptionalPositiveIntegerField(field, fieldName) {
+// `none` and an empty value both mean no limit.
+function validateLimitField(field, fieldName) {
   const value = String(field).trim()
-  if (value === '') return ''
+  if (value === '' || value === 'none') return ''
   if (!/^\d+$/.test(value) || Number(value) === 0) {
     throw new Error(
-      `${fieldName} must be a positive integer or empty, got: ${field}`
+      `${fieldName} must be a positive integer or none, got: ${field}`
     )
   }
   return Number(value)
@@ -191,7 +192,7 @@ export {
   validateStringField,
   validateSecretStringField,
   validateIntegerField,
-  validateOptionalPositiveIntegerField,
+  validateLimitField,
   validateOptionalLocaleField,
   validateStringInListField,
   validateUsernameField,

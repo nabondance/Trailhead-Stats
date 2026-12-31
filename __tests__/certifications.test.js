@@ -107,11 +107,14 @@ describe('show-certification-maintenance', () => {
     expect(maintenance(date)).toContain('&nbsp;-&nbsp;Maintenance Due\n')
   })
 
-  it('stays hidden by default', () => {
+  it('shows them as active by default', () => {
     for (const value of ['hidden', undefined]) {
-      expect(section({ showCertificationMaintenance: value })).toContain(
-        '&nbsp;-&nbsp;Maintenance Due\n'
-      )
+      const html = section({ showCertificationMaintenance: value })
+      expect(html).toContain(`<b>${APP_BUILDER}</b>&nbsp;-&nbsp;Active\n`)
+      expect(html).not.toContain('Maintenance')
+      for (const status of ['Expired', 'Retired']) {
+        expect(html).toContain(`&nbsp;-&nbsp;${status}`)
+      }
     }
   })
 

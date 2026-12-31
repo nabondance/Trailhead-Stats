@@ -47,20 +47,20 @@ const INPUT_DEFAULTS = {
   'certification-expired': 'visible',
   'certification-retired': 'visible',
   'certification-sort': 'default',
-  'show-certification-limit': '',
+  'show-certification-limit': 'none',
   'show-badge': 'hidden',
   'show-badge-latest': 'visible',
-  'show-badge-limit': '',
+  'show-badge-limit': '11',
   'show-superbadge': 'icon',
   'show-superbadge-latest': 'visible',
-  'show-superbadge-limit': '',
+  'show-superbadge-limit': '11',
   'show-event-badge': 'icon',
   'show-event-badge-latest': 'visible',
-  'show-event-badge-limit': '',
+  'show-event-badge-limit': '11',
   'show-stamp': 'table',
   'show-stamp-latest': 'visible',
   'show-stamp-group': 'none',
-  'show-stamp-limit': ''
+  'show-stamp-limit': '7'
 }
 
 // The custom colors replace the theme, but only the three together.
