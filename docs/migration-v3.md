@@ -28,6 +28,20 @@ with:
   display-type: 'text'
 ```
 
+The card needs more than the text. Keep the text, or change your workflow, in
+these cases:
+
+- **The runner has no Chrome:** the step fails. See
+  [Card browser](card.md#card-browser).
+- **Several steps in the same repository:** they write the same two images, so
+  the last one wins. Give each step its own `card-path`.
+- **`commit: false`, and you commit yourself:** also add the images of
+  `card-path`, `images` by default, to your commit.
+- **Git ignores the images, or a sparse checkout leaves them out:** the step
+  fails. Use a `card-path` that git accepts.
+- **The file is also shown outside GitHub**, for example on a MkDocs site: with
+  `file-format: md`, both cards show, light and dark. Use `file-format: html`.
+
 ### `no-commit` is replaced by `commit`
 
 ```yaml

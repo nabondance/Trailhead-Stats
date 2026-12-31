@@ -553,7 +553,7 @@ jobs:
 | `Error during inputs validation: show-badge must be one of [hidden, icon, table, detail, number], got: visible` | Use an allowed value.                                                               |
 | `display-file must stay inside the repository, got: ...`                                                        | Use a path in the repository.                                                       |
 | `Error generating the card: Card icons that did not load: N of M. ...`                                          | Most images are unavailable: run again later.                                       |
-| `Error generating the card: No Chrome or Chromium found to render the card. ...`                                | Install Chrome and set `CHROME_PATH`.                                               |
+| `Error generating the card: No Chrome or Chromium found to render the card. ...`                                | Install Chrome and set `CHROME_PATH`, or use `display-type: text`.                  |
 | Green run, but nothing on the GitHub profile                                                                    | Name the repository exactly like the GitHub user, and make it public.               |
 | No new run, no message: GitHub turned the schedule off (60 days without activity)                               | In **Actions**, select **Update Trailhead Stats**, then **Enable workflow**.        |
 
