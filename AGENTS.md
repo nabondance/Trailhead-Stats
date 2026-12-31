@@ -90,8 +90,7 @@ release PR is merged. Users pinned to the bad version have to change it.
 | `src/getStats.js`      | Trailhead GraphQL calls (`queries.js`)                    |
 | `src/mvpStatus.js`     | Salesforce MVP status, optional (`optionalFetch.js`)      |
 | `src/sfdxHardis.js`    | sfdx-hardis training badge, optional (`optionalFetch.js`) |
-| `src/prepareData.js`   | Normalizes the data, also used by the configurator        |
-| `src/displayStats.js`  | Renders text and card                                     |
+| `src/displayStats.js`  | Normalizes data, renders text and card                    |
 | `src/statsOutput.js`   | Shape of the public JSON `stats` output                   |
 | `src/rankStatus.js`    | Agentblazer level and progress to the next rank           |
 | `src/cardCss.js`       | Styles of the card                                        |
@@ -139,10 +138,6 @@ option, with pictures), `docs/ai-setup.md` (for the assistants of the users),
   `quick`). Each value of a card input also has to show in a CI preview: add it
   to a scenario of `scripts/ci/scenarios.js` that has room for it, not to a new
   one.
-- "Show my card" of the configurator reads the profile through
-  `/api/stats/profile` of Trailhead Banner (`site/profile.js`), as Trailhead
-  answers no other website. A new data field of the card has to be added there
-  too, and deployed first.
 - `__tests__/__snapshots__/golden.test.js.snap` is the v2 output baseline.
   Update it only for an intended output change, and say so in the PR.
 

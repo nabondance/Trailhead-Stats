@@ -10,10 +10,7 @@ import path from 'path'
 import { isDeepStrictEqual, parseArgs } from 'util'
 import puppeteer from 'puppeteer-core'
 import { findBrowser, resolveBrowserPath } from '../../src/browserPath.js'
-import { PROFILE_API } from '../../site/profile.js'
-import { PROFILES } from '../site/profiles.js'
 import { buildSite } from '../site/build.js'
-import { apiProfile } from './lib/api-profile.js'
 
 // For verify.sh: not a failure, but nothing was checked.
 const SKIPPED = 75
@@ -29,16 +26,6 @@ const TYPES = {
 // Given instead of every image of another site, so the check works offline.
 const BLANK = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
 const USER = 'site-check'
-// The service that reads the profiles, so the check never asks the real one.
-const CORS = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-headers': 'content-type'
-}
-const API_PROFILE = {
-  ...apiProfile(PROFILES[0].responses),
-  // Not in the examples: it tells the card of the user from theirs.
-  skills: [{ name: 'Site check skill', points: 10 }]
-}
 // Refused by the action: the folder leaves the repository.
 const REFUSED = '../outside'
 // What the step must have after the choices below, and nothing else.
@@ -88,22 +75,7 @@ async function watch(page, origin, errors) {
   page.on('request', request => {
     const url = request.url()
     if (url.startsWith(origin) || url.startsWith('data:')) request.continue()
-    else if (url === PROFILE_API) answerProfile(request)
     else request.respond({ contentType: 'image/svg+xml', body: BLANK })
-  })
-}
-
-// Any other name than USER gets an answer that is not one of the service.
-function answerProfile(request) {
-  if (request.method() === 'OPTIONS') {
-    request.respond({ status: 204, headers: CORS })
-    return
-  }
-  const { username } = JSON.parse(request.postData())
-  request.respond({
-    headers: CORS,
-    contentType: 'application/json',
-    body: username === USER ? JSON.stringify(API_PROFILE) : '<html>'
   })
 }
 
@@ -235,47 +207,6 @@ async function use(page, origin) {
   await page.reload()
   await started(page)
   checkStep(await stepLines(page), 'After a reload of the shared link')
-}
-
-// The card of the user takes the place of the example, until another choice.
-async function useOwnCard(page, origin) {
-  const hasOwnCard = (message, expected) =>
-    waitFor(
-      page,
-      message,
-      (text, isOwn) =>
-        document
-          .querySelector('#stage figure[data-theme="dark"] iframe')
-          .srcdoc.includes(text) === isOwn,
-      API_PROFILE.skills[0].name,
-      expected
-    )
-  await page.goto(origin)
-  await started(page)
-  if (await page.$eval('#own-load', button => !button.disabled)) {
-    throw new Error('A card can be asked for without a username')
-  }
-  await type(page, '#option-trailhead-username', 'no-answer')
-  await click(page, '#own-load')
-  await waitFor(page, 'No message when the profile is not loaded', () =>
-    document.getElementById('own-error').textContent.includes('Try again')
-  )
-  await hasOwnCard('The example is gone without a profile', false)
-  await type(page, '#option-trailhead-username', USER)
-  await click(page, '#own-load')
-  await hasOwnCard('The card of the user is not shown', true)
-  if (await page.$eval('#own-error', node => node.textContent)) {
-    throw new Error('The message of the failed load is still there')
-  }
-  // Another profile that is not loaded: this card is not theirs.
-  await type(page, '#option-trailhead-username', 'no-answer')
-  await click(page, '#own-load')
-  await hasOwnCard('The card of another user is still shown', false)
-  await type(page, '#option-trailhead-username', USER)
-  await click(page, '#own-load')
-  await hasOwnCard('The card of the user does not come back', true)
-  await page.select('#example', PROFILES[0].id)
-  await hasOwnCard('The example does not come back', false)
 }
 
 // The buttons for a user without a profile repository. Nothing opens: the
@@ -480,7 +411,6 @@ async function check(dir) {
     try {
       await use(page, origin)
       await createRepository(page, origin)
-      await useOwnCard(page, origin)
       await useCompact(page, origin)
       await useWithoutEffect(page, origin)
       await useInPlace(page, origin, 1400, 1000)

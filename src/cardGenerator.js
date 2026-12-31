@@ -377,8 +377,6 @@ async function createCard(
 
 export {
   CARD_THEMES,
-  IMAGE_HOSTS,
-  IMAGE_HOST_SUFFIXES,
   reloadBrokenIcons,
   cardFilePath,
   cardFiles,

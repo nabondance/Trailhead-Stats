@@ -23,9 +23,9 @@ your card stays up to date.
 ## Make your card
 
 In the [configurator](https://nabondance.github.io/Trailhead-Stats/), choose
-your options, see your own card change in light and dark, then add the workflow
-to your GitHub. No YAML to write. It also gives a prompt with your choices, if
-you want your AI assistant to do the setup.
+your options, see the card change in light and dark, then add the workflow to
+your GitHub. No YAML to write. It also gives a prompt with your choices, if you
+want your AI assistant to do the setup.
 
 Your Trailhead profile must be public. Your Trailhead username is the last part
 of its address: `https://www.salesforce.com/trailblazer/<username>`.

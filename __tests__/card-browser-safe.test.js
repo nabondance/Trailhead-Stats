@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest'
 const ENTRY = path.resolve(import.meta.dirname, '../src/card/html.js')
 // Also used by the configurator.
 const RULES = path.resolve(import.meta.dirname, '../src/inputRules.js')
-const DATA = path.resolve(import.meta.dirname, '../src/prepareData.js')
 
 // Every module the entry loads, with the specifiers each one imports.
 function importGraph(entry) {
@@ -30,9 +29,7 @@ function importGraph(entry) {
 
 // The card HTML must also run in a browser, for the visual configurator.
 describe('card HTML modules', () => {
-  const graph = new Map(
-    [ENTRY, RULES, DATA].flatMap(file => [...importGraph(file)])
-  )
+  const graph = new Map([...importGraph(ENTRY), ...importGraph(RULES)])
 
   it('follows the imports down to the sections', () => {
     const names = [...graph.keys()].map(file => path.basename(file))
