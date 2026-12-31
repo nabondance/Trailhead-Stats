@@ -189,10 +189,10 @@ inputs:
     default: 'default'
   show-certification-limit:
     description:
-      'Max number of certifications to draw, followed by a +X tile, or none for
-      no limit'
+      'Max number of certifications to draw, followed by a +X tile. Empty or
+      none for no limit'
     required: false
-    default: 'none'
+    default: ''
   show-badge:
     description: 'Show the badges: hidden|icon|table|detail|number'
     required: false

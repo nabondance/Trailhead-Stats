@@ -916,7 +916,7 @@ describe('Input Validation Tests', () => {
   })
 
   describe.each([
-    ['show-certification-limit', 'showCertificationLimit', 'none'],
+    ['show-certification-limit', 'showCertificationLimit', ''],
     ['show-badge-limit', 'showBadgeLimit', '11'],
     ['show-superbadge-limit', 'showSuperBadgeLimit', '11'],
     ['show-event-badge-limit', 'showEventBadgeLimit', '11'],

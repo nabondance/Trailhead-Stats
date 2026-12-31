@@ -20,6 +20,8 @@ import {
 } from './fixtures/trailhead.js'
 
 const root = path.resolve(import.meta.dirname, '..')
+const withoutPoints = apiProfile(fullProfile())
+withoutPoints.stats.earnedPointsSum = null
 const answer = (status, body) =>
   vi.stubGlobal(
     'fetch',
@@ -90,7 +92,8 @@ describe('the card of the user in the configurator', () => {
     [429, '{"error":"toString"}', /could not be loaded/],
     // The service without this page, or an answer without the data.
     [404, '<html>', /could not be loaded/],
-    [200, '{}', /could not be loaded/]
+    [200, '{}', /could not be loaded/],
+    [200, JSON.stringify(withoutPoints), /could not be loaded/]
   ])('explains a %i answer: %s', async (status, body, message) => {
     answer(status, body)
     await expect(loadProfile('someone')).rejects.toThrow(message)

@@ -164,7 +164,7 @@ to the `text` display.
 | `show-skill-custom-color-low`    | Hexadecimal color of the lowest skills.                                                                                                           |           |
 | `show-certification`             | The certifications: `hidden`, `icon`, `table`, `detail` or `number`.                                                                              | `detail`  |
 | `show-certification-latest`      | The latest certification: `hidden` or `visible`.                                                                                                  | `visible` |
-| `show-certification-limit`       | The max number of certifications to draw. `none` for no limit.                                                                                    | `none`    |
+| `show-certification-limit`       | The max number of certifications to draw. Empty for no limit.                                                                                     |           |
 | `show-certification-maintenance` | The certifications due for maintenance, with their date: `hidden` or `visible`. Needs `show-certification: detail`.                               | `hidden`  |
 | `certification-expired`          | The expired certifications: `visible`, `dimmed` or `hidden`.                                                                                      | `visible` |
 | `certification-retired`          | The retired certifications: `visible`, `dimmed` or `hidden`.                                                                                      | `visible` |

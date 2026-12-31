@@ -119,7 +119,7 @@ input to get its default. [Card options](card.md) has pictures of the values.
 | `certification-expired`          | no       | `visible`                           | `visible`, `dimmed`, `hidden`                                           | Expired certifications.                 |
 | `certification-retired`          | no       | `visible`                           | `visible`, `dimmed`, `hidden`                                           | Retired certifications.                 |
 | `certification-sort`             | no       | `default`                           | `default`, `newest`, `oldest`                                           | Order of the certifications.            |
-| `show-certification-limit`       | no       | `none`                              | a positive integer, or none                                             | Max number of certifications drawn.     |
+| `show-certification-limit`       | no       |                                     | empty, none, or a positive integer                                      | Max number of certifications drawn.     |
 | `show-badge`                     | no       | `hidden`                            | `hidden`, `icon`, `table`, `detail`, `number`                           | Badge list.                             |
 | `show-badge-latest`              | no       | `visible`                           | `hidden`, `visible`                                                     | "Last Badge" line.                      |
 | `show-badge-limit`               | no       | `11`                                | a positive integer, or none                                             | Max number of badges drawn.             |

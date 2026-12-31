@@ -47,7 +47,7 @@ const INPUT_DEFAULTS = {
   'certification-expired': 'visible',
   'certification-retired': 'visible',
   'certification-sort': 'default',
-  'show-certification-limit': 'none',
+  'show-certification-limit': '',
   'show-badge': 'hidden',
   'show-badge-latest': 'visible',
   'show-badge-limit': '11',

@@ -385,9 +385,10 @@ describe('wording', () => {
     const limits = options.filter(({ name }) => name.endsWith('-limit'))
     expect(limits.length).toBeGreaterThan(4)
     for (const item of limits) {
-      expect(cleanValue(item, 'none')).toBe('none')
-      expect(describeOption(item).quick).toContain('none')
-      expect(valueLabel(item, 'none')).toBe('No limit')
+      const noLimit = item.default === '' ? '' : 'none'
+      expect(cleanValue(item, 'none')).toBe(noLimit)
+      expect(describeOption(item).quick).toContain(noLimit)
+      expect(valueLabel(item, noLimit)).toBe('No limit')
     }
     const values = withValues({ 'show-stamp-limit': 'none' })
     expect(readWith(stepYaml(options, values, 'v3'))).toMatchObject({

@@ -174,6 +174,13 @@ const WORDING = [
     values: { none: 'No limit' }
   },
   {
+    match: /^show-certification-limit$/,
+    label: 'How many at most',
+    help: '',
+    quick: ['', '5', '10', '20', '50'],
+    empty: 'No limit'
+  },
+  {
     match: /^show-.*-limit$/,
     label: 'How many at most',
     help: '',

@@ -291,7 +291,8 @@ function cleanValue(option, raw, values = {}) {
     case 'boolean':
       return findChoice(['true', 'false'], value)
     case 'integer':
-      if (option.none && value === 'none') return 'none'
+      // Without a default limit, an empty value already is no limit.
+      if (option.none && value === 'none') return option.default && 'none'
       if (/^\d{1,4}$/.test(value) && Number(value) >= option.min) {
         return String(Number(value))
       }

@@ -126,6 +126,8 @@ option, with pictures), `docs/ai-setup.md` (for the assistants of the users),
 - Safari misplaces an element with a position, filter, opacity, clip-path or
   transform in a scaled SVG card, as on a phone. `src/cardSvg.js` takes them out
   of the card, and the card previews fail if one is left.
+- `@main` runs `action.yml` of `main` with the last released `dist/`, so a new
+  default has to be a value that this `dist/` accepts.
 - Changing `action.yml` inputs means updating `actionInputs.js`, the README
   tables and `docs/ai-setup.md` too. `action-contract` checks them. For a card
   input, also explain it in `docs/card.md`, which nothing checks. The

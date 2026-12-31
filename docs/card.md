@@ -172,23 +172,23 @@ with:
 
 These inputs still change the compact card:
 
-| Input Name                                                                     | Effect on the compact card                         |
-| ------------------------------------------------------------------------------ | -------------------------------------------------- |
-| `dark-style`, `card-background`, `card-glow`, `card-format`, `card-resolution` | Same as on the full card.                          |
-| `card-link`                                                                    | Same as on the full card.                          |
-| `locale`                                                                       | Same as on the full card.                          |
-| `card-style`                                                                   | Changes the type only.                             |
-| `show-counter`, `show-counter-list`                                            | Counters replace the badges, points and trails.    |
-| `show-skill`                                                                   | `hidden` removes the skills.                       |
-| `show-skill-theme`, `show-skill-custom-color-*`                                | Same as on the full card.                          |
-| `show-certification`                                                           | `hidden` removes the certifications.               |
-| `certification-expired`, `certification-retired`, `certification-sort`         | Same as on the full card.                          |
-| `show-certification-limit`                                                     | Max number of icons. `none` draws up to two lines. |
+| Input Name                                                                     | Effect on the compact card                        |
+| ------------------------------------------------------------------------------ | ------------------------------------------------- |
+| `dark-style`, `card-background`, `card-glow`, `card-format`, `card-resolution` | Same as on the full card.                         |
+| `card-link`                                                                    | Same as on the full card.                         |
+| `locale`                                                                       | Same as on the full card.                         |
+| `card-style`                                                                   | Changes the type only.                            |
+| `show-counter`, `show-counter-list`                                            | Counters replace the badges, points and trails.   |
+| `show-skill`                                                                   | `hidden` removes the skills.                      |
+| `show-skill-theme`, `show-skill-custom-color-*`                                | Same as on the full card.                         |
+| `show-certification`                                                           | `hidden` removes the certifications.              |
+| `certification-expired`, `certification-retired`, `certification-sort`         | Same as on the full card.                         |
+| `show-certification-limit`                                                     | Max number of icons. Empty draws up to two lines. |
 
 - Every other `show-*` input is ignored, `show-skill-number` included. Any value
   of `show-certification` other than `hidden` gives the icons.
-- With `none`, up to 12 certifications are drawn. With more, the first 11 are
-  followed by a "+X" tile. A limit above 11 can make the card taller.
+- Without a limit, up to 12 certifications are drawn. With more, the first 11
+  are followed by a "+X" tile. A limit above 11 can make the card taller.
 - A block without data is not displayed.
 
 ## Card style

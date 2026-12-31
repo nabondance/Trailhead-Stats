@@ -267,6 +267,13 @@ async function useOwnCard(page, origin) {
   if (await page.$eval('#own-error', node => node.textContent)) {
     throw new Error('The message of the failed load is still there')
   }
+  // Another profile that is not loaded: this card is not theirs.
+  await type(page, '#option-trailhead-username', 'no-answer')
+  await click(page, '#own-load')
+  await hasOwnCard('The card of another user is still shown', false)
+  await type(page, '#option-trailhead-username', USER)
+  await click(page, '#own-load')
+  await hasOwnCard('The card of the user does not come back', true)
   await page.select('#example', PROFILES[0].id)
   await hasOwnCard('The example does not come back', false)
 }

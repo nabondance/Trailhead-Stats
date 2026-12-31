@@ -96,6 +96,7 @@ function start({ version, options, baseInputs, profiles, text }) {
 
   // The profile of the user, once it is loaded.
   let own = null
+  let isLoadingOwn = false
 
   const pictures = createPictures(profiles[0].data)
   const form = createForm({
@@ -171,7 +172,8 @@ function start({ version, options, baseInputs, profiles, text }) {
     }
     $('reset').hidden = sameValues({ ...initial, [USERNAME]: values[USERNAME] })
     $('missing').hidden = values[USERNAME] !== ''
-    $('own-load').disabled = values[USERNAME] === '' || isOwnShown()
+    $('own-load').disabled =
+      isLoadingOwn || values[USERNAME] === '' || isOwnShown()
     showYaml()
     showPreview()
     pictures.refresh()
@@ -368,6 +370,7 @@ function start({ version, options, baseInputs, profiles, text }) {
     const load = async () => {
       const username = values[USERNAME]
       if (username === '' || button.disabled) return
+      isLoadingOwn = true
       button.disabled = true
       button.textContent = 'Loading your card…'
       $('own-error').textContent = ''
@@ -376,8 +379,12 @@ function start({ version, options, baseInputs, profiles, text }) {
         // Another name was typed meanwhile: this card is not the one to show.
         if (values[USERNAME] === username) showOwn(username, profile)
       } catch ({ message }) {
-        if (values[USERNAME] === username) $('own-error').textContent = message
+        if (values[USERNAME] === username) {
+          $('own-error').textContent = message
+          hideOwn()
+        }
       }
+      isLoadingOwn = false
       button.textContent = 'Show my card'
       update()
     }
@@ -389,6 +396,12 @@ function start({ version, options, baseInputs, profiles, text }) {
     field.addEventListener('input', () => {
       $('own-error').textContent = ''
     })
+  }
+
+  // The card of another user is not the one that was asked for.
+  function hideOwn() {
+    own = null
+    $('example').querySelector(`[value="${OWN}"]`)?.remove()
   }
 
   function showOwn(username, profile) {
@@ -415,7 +428,7 @@ function start({ version, options, baseInputs, profiles, text }) {
     return ['icon', 'table', 'detail'].includes(showBadge) &&
       drawsAll &&
       profile.data.nbBadges > LATEST_BADGES
-      ? `Only your latest ${LATEST_BADGES} badges are drawn here. Your card will have them all.`
+      ? `Only your latest ${LATEST_BADGES} badges are drawn here. Your card will have more.`
       : 'With the stats of this profile.'
   }
 

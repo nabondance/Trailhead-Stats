@@ -58,6 +58,9 @@ function toCardData(profile) {
     },
     { isMvp: profile.isMvp, sfdxHardis: profile.sfdxHardis }
   )
+  if (![data.nbBadges, data.points, data.trails].every(Number.isInteger)) {
+    throw new Error('A counter is missing')
+  }
   // Only the latest badges are read. The others count, and have nothing to draw.
   const missing = Math.max(0, data.nbBadges - data.badgeDetails.length)
   data.badgeDetails.push(...Array.from({ length: missing }, () => ({})))
