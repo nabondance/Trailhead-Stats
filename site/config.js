@@ -132,11 +132,8 @@ const GROUP_ORDER = [
   'file'
 ]
 
-// The page is about the card, so it starts there and not on the text default.
-const START = { 'display-type': 'card' }
-
-// A preset replaces everything the card shows, its layout included. `hidden`
-// starts from an empty card, so a later show-* input stays out of it.
+// A preset gives a card and replaces everything it shows, its layout included.
+// `hidden` starts from an empty card, so a later show-* input stays out of it.
 const PRESETS = [
   { id: 'default', label: 'Default', values: {} },
   {
@@ -310,7 +307,7 @@ function cleanValue(option, raw, values = {}) {
 
 function startValues(options) {
   return Object.fromEntries(
-    options.map(option => [option.name, START[option.name] ?? option.default])
+    options.map(option => [option.name, option.default])
   )
 }
 
@@ -341,9 +338,11 @@ function toParams(options, values) {
 }
 
 function presetValues(options, preset, values) {
-  const result = { ...values, ...START }
+  const result = { ...values }
   for (const { name, choices, default: value } of options) {
-    if (!/^(show-|certification-|card-layout$)/.test(name)) continue
+    if (!/^(show-|certification-|(card-layout|display-type)$)/.test(name)) {
+      continue
+    }
     const hide =
       preset.hidden && name.startsWith('show-') && choices?.includes('hidden')
     result[name] = preset.values[name] ?? (hide ? 'hidden' : value)
@@ -371,7 +370,10 @@ const quote = value => `'${value.replaceAll("'", "''")}'`
 function stepLines(options, values, version) {
   const changed = options.filter(
     ({ name, required, default: initial }) =>
-      required || (values[name] !== initial && !isIgnored(name, values))
+      required ||
+      // Always there: before v3.9, the default was the text.
+      name === 'display-type' ||
+      (values[name] !== initial && !isIgnored(name, values))
   )
   return [
     `- uses: nabondance/trailhead-stats@v${version.split('.')[0]}`,

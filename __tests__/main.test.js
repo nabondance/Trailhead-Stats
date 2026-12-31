@@ -117,7 +117,7 @@ describe('run', () => {
   })
 
   it('updates, commits and outputs the stats', async () => {
-    setInputs()
+    setInputs({ 'display-type': 'text' })
 
     await main.run()
 
@@ -179,8 +179,24 @@ describe('run', () => {
     )
   })
 
+  it('draws the card by default', async () => {
+    setInputs()
+
+    await main.run()
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    expect(updateFile.updateStatsOnFile).toHaveBeenCalledWith(
+      'README.md',
+      expect.stringContaining('TScard-light.png')
+    )
+  })
+
   it('lists the inputs without effect, never the token', async () => {
-    setInputs({ 'card-style': 'classic', 'card-layout': 'compact' })
+    setInputs({
+      'display-type': 'text',
+      'card-style': 'classic',
+      'card-layout': 'compact'
+    })
 
     await main.run()
 
@@ -202,7 +218,7 @@ describe('run', () => {
 
   it('shows the MVP status by default', async () => {
     answerMvp(mvpStatus(true))
-    setInputs()
+    setInputs({ 'display-type': 'text' })
 
     await main.run()
 
@@ -266,7 +282,10 @@ describe('run', () => {
   })
 
   it('commits with the commit-message input', async () => {
-    setInputs({ 'commit-message': '  chore: stats for {file}  ' })
+    setInputs({
+      'display-type': 'text',
+      'commit-message': '  chore: stats for {file}  '
+    })
 
     await main.run()
 

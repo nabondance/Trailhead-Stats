@@ -880,6 +880,8 @@ describe('generated YAML', () => {
     all.commit = 'true'
     // The action refuses the same branch for both.
     all['card-branch'] = 'cards'
+    // Without a card, its folder and its branch are left out.
+    all['display-type'] = 'card'
     expect(Object.keys(expectAccepted(all))).toHaveLength(options.length - 1)
   })
 
@@ -899,6 +901,13 @@ describe('generated YAML', () => {
     const inputs = expectAccepted(presetValues(options, preset, before))
     expect(inputs['dark-style']).toBe('dark')
     expect(inputs['show-stamp']).not.toBe('detail')
+  })
+
+  it('gives a card with every preset', () => {
+    const text = withValues({ 'display-type': 'text' })
+    for (const preset of PRESETS) {
+      expect(presetValues(options, preset, text)['display-type']).toBe('card')
+    }
   })
 
   it('only needs the compact layout for the minimal preset', () => {

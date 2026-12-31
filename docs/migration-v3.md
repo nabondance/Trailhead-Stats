@@ -12,11 +12,21 @@ This guide is for workflows that use `@v2` or `@main`.
 ```
 
 Most users have nothing else to do. That is the case if your workflow sets
-`trailhead-username` and does not use `output-only`, `no-commit`,
-`display-type: output` or the `stats` output. On a self-hosted runner, also
-check [Runtime](#runtime).
+`trailhead-username` and `display-type`, and does not use `output-only`,
+`no-commit`, `display-type: output` or the `stats` output. On a self-hosted
+runner, also check [Runtime](#runtime).
 
 ## Breaking changes
+
+### The card is the default
+
+Since v3.9, a workflow without `display-type` draws the card. To keep the text:
+
+```yaml
+with:
+  trailhead-username: 'your_trailhead_username'
+  display-type: 'text'
+```
 
 ### `no-commit` is replaced by `commit`
 
