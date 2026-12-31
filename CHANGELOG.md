@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.9.0](https://github.com/nabondance/Trailhead-Stats/compare/v3.8.0...v3.9.0) (2026-12-31)
+
+
+### Features
+
+* **ui:** draw a shorter card by default ([#366](https://github.com/nabondance/Trailhead-Stats/issues/366)) ([5fbfaf4](https://github.com/nabondance/Trailhead-Stats/commit/5fbfaf4474d525d5fa76d69a7056de012f8be428))
+* **ui:** draw the card by default ([#368](https://github.com/nabondance/Trailhead-Stats/issues/368)) ([a7ead0d](https://github.com/nabondance/Trailhead-Stats/commit/a7ead0d36ae9cedec4a6c61b98417ae0f8ee5056))
+
 ## [3.8.0](https://github.com/nabondance/Trailhead-Stats/compare/v3.7.0...v3.8.0) (2026-12-30)
 
 
