@@ -19,8 +19,10 @@ Below are some examples of inputs and their effect on the card. All examples
 have the same data, the only difference is the inputs. Feel free to copy and
 paste the inputs you like and customize them even further.
 
-The pictures were made before v3.4, when `classic` was the default style. Add
-`card-style: 'classic'` to get the same look.
+The pictures were made before v3.4, when `classic` was the default style, and
+before v3.9, when every icon was drawn. To get the same look, add
+`card-style: 'classic'`, and `'none'` for the limits, like
+`show-superbadge-limit: 'none'`.
 
 List of examples:
 

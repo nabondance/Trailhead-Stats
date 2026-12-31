@@ -6,7 +6,7 @@
     its own styles, data: images and data: font, and never runs a script. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'" />
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://res.cloudinary.com https://dfc-static-production.s3.amazonaws.com https://dfc-static-production.s3.us-east-1.amazonaws.com https://cdn.prod.website-files.com https://*.salesforce.com https://*.force.com https://sfdx-hardis-training.cloudity.com; font-src data:; connect-src 'self' https://thb.nabondance.me; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <meta
@@ -73,6 +73,17 @@
             <p class="message" id="failure" role="alert" hidden></p>
             <p class="message" id="notice" role="status" hidden></p>
             <div id="profile"></div>
+            <div class="own" id="own">
+              <button type="button" class="button-plain" id="own-load">
+                Show my card
+              </button>
+              <p class="error" id="own-error" role="alert"></p>
+              <p class="help">
+                This sends your username to
+                <a href="https://thb.nabondance.me">Trailhead Banner</a>, by the
+                same author, to read your public profile.
+              </p>
+            </div>
             <h2 id="presets-title">Start with</h2>
             <div
               class="presets"
@@ -94,12 +105,12 @@
           </div>
         </section>
 
-        <section class="preview" id="preview" aria-label="Example card">
+        <section class="preview" id="preview" aria-label="Preview of the card">
           <div class="preview-bar" id="preview-bar">
             <p id="preview-note">
-              <label for="example">Example profile</label>
+              <label for="example">Profile</label>
               <select id="example"></select>
-              <span>Not yours: your card will have your own stats.</span>
+              <span id="example-note"></span>
             </p>
             <div
               class="themes"

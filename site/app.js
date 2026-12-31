@@ -25,6 +25,7 @@ import {
 } from './config.js'
 import { $, announce, el } from './dom.js'
 import { createForm } from './form.js'
+import { LATEST_BADGES, loadProfile } from './profile.js'
 import {
   CARD_WIDTH,
   cardFrame,
@@ -53,6 +54,9 @@ const STAGE_MESSAGES = {
   output:
     'Data only: nothing is written to your file. The next steps of your workflow get the stats as JSON.'
 }
+
+const EXAMPLE_NOTE = 'Not yours: your card will have your own stats.'
+const OWN = 'own'
 
 // The text is a sample made with the site, always in the default format.
 const NO_LOCALE = 'Your number and date format is not shown here.'
@@ -90,6 +94,9 @@ function start({ version, options, baseInputs, profiles, text }) {
   // Where each part of the card is, for each sheet.
   const parts = new WeakMap()
 
+  // The profile of the user, once it is loaded.
+  let own = null
+
   const pictures = createPictures(profiles[0].data)
   const form = createForm({
     change: setValue,
@@ -100,6 +107,7 @@ function start({ version, options, baseInputs, profiles, text }) {
   buildForm()
   buildPresets()
   buildPreview()
+  buildOwnCard()
   buildPublish()
   buildViews()
   $('version').textContent = version
@@ -163,6 +171,7 @@ function start({ version, options, baseInputs, profiles, text }) {
     }
     $('reset').hidden = sameValues({ ...initial, [USERNAME]: values[USERNAME] })
     $('missing').hidden = values[USERNAME] !== ''
+    $('own-load').disabled = values[USERNAME] === '' || isOwnShown()
     showYaml()
     showPreview()
     pictures.refresh()
@@ -268,7 +277,7 @@ function start({ version, options, baseInputs, profiles, text }) {
 
   // The color of the skills that the card has now, to start from.
   function startColor({ name }) {
-    const { rank } = profiles.find(({ id }) => id === $('example').value).data
+    const { rank } = shownProfile().data
     const inputs = toActionInputs(options, values, baseInputs)
     const colors = getSkillThemeColors(theme, inputs.showSkillTheme, rank)
     return colors.get(name.split('-').at(-1))
@@ -310,7 +319,7 @@ function start({ version, options, baseInputs, profiles, text }) {
     for (const { id, label } of profiles) {
       $('example').append(el('option', { value: id }, label))
     }
-    $('example').addEventListener('change', showPreview)
+    $('example').addEventListener('change', update)
     const setTheme = value => {
       theme = value
       showPreview()
@@ -343,10 +352,78 @@ function start({ version, options, baseInputs, profiles, text }) {
     new ResizeObserver(scaleFrames).observe($('stage'))
   }
 
+  // The text is only made for the examples.
+  function shownProfile() {
+    const id = $('example').value
+    if (own && id === OWN && values['display-type'] === 'card') return own
+    return profiles.find(profile => profile.id === id) ?? profiles[0]
+  }
+
+  function isOwnShown() {
+    return own?.username === values[USERNAME] && $('example').value === OWN
+  }
+
+  function buildOwnCard() {
+    const button = $('own-load')
+    const load = async () => {
+      const username = values[USERNAME]
+      if (username === '' || button.disabled) return
+      button.disabled = true
+      button.textContent = 'Loading your card…'
+      $('own-error').textContent = ''
+      try {
+        const profile = await loadProfile(username)
+        // Another name was typed meanwhile: this card is not the one to show.
+        if (values[USERNAME] === username) showOwn(username, profile)
+      } catch ({ message }) {
+        if (values[USERNAME] === username) $('own-error').textContent = message
+      }
+      button.textContent = 'Show my card'
+      update()
+    }
+    button.addEventListener('click', load)
+    const field = $(`option-${USERNAME}`)
+    field.addEventListener('keydown', event => {
+      if (event.key === 'Enter') load()
+    })
+    field.addEventListener('input', () => {
+      $('own-error').textContent = ''
+    })
+  }
+
+  function showOwn(username, profile) {
+    own = { username, data: profile }
+    let option = $('example').querySelector(`[value="${OWN}"]`)
+    if (!option) {
+      option = el('option', { value: OWN })
+      $('example').prepend(option)
+    }
+    option.textContent = username
+    $('example').value = OWN
+    announce('This is your card')
+    if (isSmall()) setView('preview')
+  }
+
+  function previewNote(profile, inputs) {
+    if (profile !== own) {
+      return $('example').value === OWN
+        ? 'The text is shown with example stats.'
+        : EXAMPLE_NOTE
+    }
+    const { showBadge, showBadgeLimit } = inputs
+    const drawsAll = !(showBadgeLimit > 0 && showBadgeLimit <= LATEST_BADGES)
+    return ['icon', 'table', 'detail'].includes(showBadge) &&
+      drawsAll &&
+      profile.data.nbBadges > LATEST_BADGES
+      ? `Only your latest ${LATEST_BADGES} badges are drawn here. Your card will have them all.`
+      : 'With the stats of this profile.'
+  }
+
   function showPreview() {
     const type = values['display-type']
-    const profile = profiles.find(({ id }) => id === $('example').value)
+    const profile = shownProfile()
     const inputs = toActionInputs(options, values, baseInputs)
+    $('example-note').textContent = previewNote(profile, inputs)
     $('stage-message').hidden = type === 'card'
     $('stage-message').textContent = stageMessage(type, values)
     $('stage').hidden = type === 'output'
@@ -364,7 +441,7 @@ function start({ version, options, baseInputs, profiles, text }) {
         type === 'card'
           ? generateHtmlContent(profile.data, inputs, side)
           : textPage(textSample(profile), side),
-        `Example card, ${side} theme`,
+        `${profile === own ? 'Your' : 'Example'} card, ${side} theme`,
         type === 'card' ? artDrawer(profile.data, inputs, side) : undefined
       )
     }

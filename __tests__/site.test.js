@@ -381,6 +381,27 @@ describe('wording', () => {
     ])
   })
 
+  it('can draw everything, past the default limit', () => {
+    const limits = options.filter(({ name }) => name.endsWith('-limit'))
+    expect(limits.length).toBeGreaterThan(4)
+    for (const item of limits) {
+      expect(cleanValue(item, 'none')).toBe('none')
+      expect(describeOption(item).quick).toContain('none')
+      expect(valueLabel(item, 'none')).toBe('No limit')
+    }
+    const values = withValues({ 'show-stamp-limit': 'none' })
+    expect(readWith(stepYaml(options, values, 'v3'))).toMatchObject({
+      'show-stamp-limit': 'none'
+    })
+    const inputs = toActionInputs(options, values, data.baseInputs)
+    expect(inputs.showStampLimit).toBe('')
+    expect(inputs.showSuperBadgeLimit).toBe(11)
+    // A number of skills is not a limit.
+    expect(() => cleanValue(option('show-skill-number'), 'none')).toThrow(
+      'whole number'
+    )
+  })
+
   it('only offers values that the action accepts, with readable names', () => {
     for (const item of options) {
       const { items = [], menu = [], quick = [] } = describeOption(item)
