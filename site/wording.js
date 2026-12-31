@@ -165,16 +165,32 @@ const WORDING = [
     label: 'Show them as',
     picture: 'display'
   },
+  // With the "+X" tile, the default ones fill a line.
   {
-    match: /^show-.*-limit$/,
+    match: /^show-stamp-limit$/,
+    label: 'How many at most',
+    help: '',
+    quick: ['none', '3', '7', '15', '50'],
+    values: { none: 'No limit' }
+  },
+  {
+    match: /^show-certification-limit$/,
     label: 'How many at most',
     help: '',
     quick: ['', '5', '10', '20', '50'],
     empty: 'No limit'
   },
   {
+    match: /^show-.*-limit$/,
+    label: 'How many at most',
+    help: '',
+    quick: ['none', '5', '11', '20', '50'],
+    values: { none: 'No limit' }
+  },
+  {
     match: /^show-certification-maintenance$/,
-    label: 'Maintenance due dates'
+    label: 'Maintenance due dates',
+    help: 'Without them, these certifications are shown as active.'
   },
   {
     match: /^certification-expired$/,

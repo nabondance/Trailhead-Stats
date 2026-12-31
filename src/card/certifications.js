@@ -43,11 +43,15 @@ function certificationList(data, inputs, displayType) {
   )
   return sortCertifications(shown, inputs.certificationSort).map(cert => {
     const group = certificationGroup(cert)
-    const dueStatus =
-      inputs.showCertificationMaintenance === 'visible' &&
-      maintenanceStatus(cert, inputs.locale)
+    const showsMaintenance = inputs.showCertificationMaintenance === 'visible'
+    const dueStatus = showsMaintenance && maintenanceStatus(cert, inputs.locale)
     return {
       ...cert,
+      // It stays active until its due date, and only its owner has to know that
+      // there is something to do.
+      ...(!showsMaintenance &&
+        !group &&
+        cert.status === 'Maintenance Due' && { status: 'Active' }),
       ...(dueStatus && {
         status: dueStatus,
         longStatus: true,

@@ -916,14 +916,15 @@ describe('Input Validation Tests', () => {
   })
 
   describe.each([
-    ['show-certification-limit', 'showCertificationLimit'],
-    ['show-badge-limit', 'showBadgeLimit'],
-    ['show-superbadge-limit', 'showSuperBadgeLimit'],
-    ['show-event-badge-limit', 'showEventBadgeLimit'],
-    ['show-stamp-limit', 'showStampLimit']
-  ])('%s', (name, field) => {
+    ['show-certification-limit', 'showCertificationLimit', ''],
+    ['show-badge-limit', 'showBadgeLimit', '11'],
+    ['show-superbadge-limit', 'showSuperBadgeLimit', '11'],
+    ['show-event-badge-limit', 'showEventBadgeLimit', '11'],
+    ['show-stamp-limit', 'showStampLimit', '7']
+  ])('%s', (name, field, initial) => {
     it.each([
       ['', ''],
+      ['none', ''],
       ['1', 1],
       ['12', 12]
     ])('reads "%s"', (value, expected) => {
@@ -937,13 +938,13 @@ describe('Input Validation Tests', () => {
       value => {
         inputs[field] = value
         expect(() => inputs.validateInputs()).toThrow(
-          `Error during inputs validation: ${name} must be a positive integer or empty, got: ${value}`
+          `Error during inputs validation: ${name} must be a positive integer or none, got: ${value}`
         )
       }
     )
 
-    it('is read from its input and has no limit by default', () => {
-      expect(readActionInputs().get(name).default).toBe('')
+    it(`is read from its input, ${initial} by default`, () => {
+      expect(readActionInputs().get(name).default).toBe(initial)
       core.getInput.mockImplementation(input => (input === name ? '3' : ''))
       vi.spyOn(ActionInputs.prototype, 'validateInputs').mockImplementationOnce(
         () => {}

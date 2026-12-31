@@ -22,8 +22,10 @@ and gives them the workflow.
    v3 users: a new input is opt-in and its default keeps the current output (the
    only exceptions, decided by the owner: since v3.4, `card-style` is `modern`,
    `card-resolution` is `high` and `card-link` is `profile`; since v3.5, the
-   `modern` card has a new design). Ask the owner before any breaking change. v2
-   is frozen, so never propose a v2.x release.
+   `modern` card has a new design; since v3.9, the card draws up to 11 badges of
+   each kind and 7 stamps, and shows the certifications due for maintenance as
+   active). Ask the owner before any breaking change. v2 is frozen, so never
+   propose a v2.x release.
 6. **Track work in the private GitHub Project #1** (owner `nabondance`). Never
    create repo issues, labels or milestones. The `Version` field is the roadmap:
    the lowest version with open items is next. `v3.x` items are not planned yet.
@@ -123,6 +125,8 @@ option, with pictures), `docs/ai-setup.md` (for the assistants of the users),
 - Safari misplaces an element with a position, filter, opacity, clip-path or
   transform in a scaled SVG card, as on a phone. `src/cardSvg.js` takes them out
   of the card, and the card previews fail if one is left.
+- `@main` runs `action.yml` of `main` with the last released `dist/`, so a new
+  default has to be a value that this `dist/` accepts.
 - Changing `action.yml` inputs means updating `actionInputs.js`, the README
   tables and `docs/ai-setup.md` too. `action-contract` checks them. For a card
   input, also explain it in `docs/card.md`, which nothing checks. The

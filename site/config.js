@@ -291,6 +291,8 @@ function cleanValue(option, raw, values = {}) {
     case 'boolean':
       return findChoice(['true', 'false'], value)
     case 'integer':
+      // Without a default limit, an empty value already is no limit.
+      if (option.none && value === 'none') return option.default && 'none'
       if (/^\d{1,4}$/.test(value) && Number(value) >= option.min) {
         return String(Number(value))
       }
@@ -352,10 +354,11 @@ function presetValues(options, preset, values) {
 // What the real ActionInputs would build: same names, same types.
 function toActionInputs(options, values, baseInputs) {
   const inputs = { ...baseInputs }
-  for (const { name, property, kind, default: initial } of options) {
+  for (const { name, property, kind, none, default: initial } of options) {
     const value = values[name]
     if (value === initial) continue
-    if (kind === 'integer') inputs[property] = Number(value)
+    if (value === 'none' && none) inputs[property] = ''
+    else if (kind === 'integer') inputs[property] = Number(value)
     else if (kind === 'boolean') inputs[property] = value === 'true'
     else inputs[property] = value
   }

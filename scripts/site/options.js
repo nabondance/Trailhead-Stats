@@ -103,6 +103,8 @@ function readOptions({ actionInputs = readActionInputs(), load } = {}) {
       if (kind === 'integer') {
         // A value that only gives a warning is not offered.
         option.min = isSilent({ [name]: '0' }, loadValues) ? 0 : 1
+        // The word that a limit takes in place of a number.
+        if (tryInputs({ [name]: 'none' }, loadValues)) option.none = true
       }
       return option
     })

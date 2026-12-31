@@ -4,7 +4,7 @@ import {
   validateStringField,
   validateSecretStringField,
   validateIntegerField,
-  validateOptionalPositiveIntegerField,
+  validateLimitField,
   validateOptionalLocaleField,
   validateStringInListField,
   validateCounterListField,
@@ -325,7 +325,7 @@ class ActionInputs {
         'certification-sort',
         validCertificationSort
       )
-      this.showCertificationLimit = validateOptionalPositiveIntegerField(
+      this.showCertificationLimit = validateLimitField(
         this.showCertificationLimit,
         'show-certification-limit'
       )
@@ -340,7 +340,7 @@ class ActionInputs {
         'show-badge-latest',
         validHiddenVisible
       )
-      this.showBadgeLimit = validateOptionalPositiveIntegerField(
+      this.showBadgeLimit = validateLimitField(
         this.showBadgeLimit,
         'show-badge-limit'
       )
@@ -355,7 +355,7 @@ class ActionInputs {
         'show-superbadge-latest',
         validHiddenVisible
       )
-      this.showSuperBadgeLimit = validateOptionalPositiveIntegerField(
+      this.showSuperBadgeLimit = validateLimitField(
         this.showSuperBadgeLimit,
         'show-superbadge-limit'
       )
@@ -370,7 +370,7 @@ class ActionInputs {
         'show-event-badge-latest',
         validHiddenVisible
       )
-      this.showEventBadgeLimit = validateOptionalPositiveIntegerField(
+      this.showEventBadgeLimit = validateLimitField(
         this.showEventBadgeLimit,
         'show-event-badge-limit'
       )
@@ -390,7 +390,7 @@ class ActionInputs {
         'show-stamp-group',
         validStampGroup
       )
-      this.showStampLimit = validateOptionalPositiveIntegerField(
+      this.showStampLimit = validateLimitField(
         this.showStampLimit,
         'show-stamp-limit'
       )

@@ -331,6 +331,11 @@ function createForm({ change, drawChoice, startColor, allValues }) {
     )
     other.addEventListener('change', () => {
       custom.hidden = false
+      // A number field is empty for `none`, and would suggest the default.
+      if (input.value === '' && option.default) {
+        input.value = option.default
+        change(option.name, option.default)
+      }
     })
     // Not with the arrow keys, which go through the choices. The browser gives
     // the focus to the button after the click.

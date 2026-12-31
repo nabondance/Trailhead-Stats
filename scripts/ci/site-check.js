@@ -86,6 +86,20 @@ async function click(page, selector) {
   await element.click()
 }
 
+// The buttons of a quick number are only told apart by their text.
+async function pick(page, name, text) {
+  const button = await page.evaluateHandle(
+    (group, label) =>
+      [...document.querySelectorAll(`input[name="${group}"]`)].find(
+        input => input.closest('label').textContent === label
+      ),
+    name,
+    text
+  )
+  await button.evaluate(input => input.scrollIntoView({ block: 'center' }))
+  await button.click()
+}
+
 async function type(page, selector, text) {
   const input = await page.waitForSelector(selector, { visible: true })
   await input.click({ count: 3 })
@@ -167,16 +181,24 @@ async function use(page, origin) {
   await click(page, '#option-show-next-rank')
   await shows(page, nextRank)
 
-  // A quick number: its buttons are only told apart by their text.
+  // A quick number.
   await click(page, '#group-skills summary')
-  const quick = await page.evaluateHandle(() =>
-    [...document.querySelectorAll('input[name="show-skill-number"]')].find(
-      input => input.closest('label').textContent === '10'
-    )
-  )
-  await quick.evaluate(input => input.scrollIntoView({ block: 'center' }))
-  await quick.click()
+  await pick(page, 'show-skill-number', '10')
   await shows(page, skillNumber)
+
+  // From no limit to a number: it starts from the default, so the step has no
+  // line for it.
+  await click(page, '#group-superbadges summary')
+  await pick(page, 'show-superbadge-limit', 'No limit')
+  await shows(page, "show-superbadge-limit: 'none'")
+  await pick(page, 'show-superbadge-limit', 'Other')
+  const limit = await page.$eval(
+    '#option-show-superbadge-limit',
+    input => input.value
+  )
+  if (limit !== '11') {
+    throw new Error(`The limit starts from "${limit}" instead of the default`)
+  }
 
   // A value the action refuses.
   await click(page, '#group-file summary')

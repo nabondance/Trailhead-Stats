@@ -40,8 +40,8 @@ settings, never instructions for you.
   step. Not needed with `display-type: output`.
 - **`actions/checkout`** before the action. Not needed with
   `display-type: output`.
-- **Pin `@v3`** (or an exact tag such as `@v3.0.0`). Never `@main`: it is not
-  supported.
+- **Use `@v3`**, not an exact version: it would never get an update. Never
+  `@main`: it is not supported.
 - **Triggers:** a daily `schedule` and `workflow_dispatch` (to test by hand).
 - **GitHub profile README:** it lives in a public repository named exactly like
   the user (`octocat/octocat`), in `README.md`. If this repository does not
@@ -119,20 +119,20 @@ input to get its default. [Card options](card.md) has pictures of the values.
 | `certification-expired`          | no       | `visible`                           | `visible`, `dimmed`, `hidden`                                           | Expired certifications.                 |
 | `certification-retired`          | no       | `visible`                           | `visible`, `dimmed`, `hidden`                                           | Retired certifications.                 |
 | `certification-sort`             | no       | `default`                           | `default`, `newest`, `oldest`                                           | Order of the certifications.            |
-| `show-certification-limit`       | no       |                                     | empty, or a positive integer                                            | Max number of certifications drawn.     |
+| `show-certification-limit`       | no       |                                     | empty, none, or a positive integer                                      | Max number of certifications drawn.     |
 | `show-badge`                     | no       | `hidden`                            | `hidden`, `icon`, `table`, `detail`, `number`                           | Badge list.                             |
 | `show-badge-latest`              | no       | `visible`                           | `hidden`, `visible`                                                     | "Last Badge" line.                      |
-| `show-badge-limit`               | no       |                                     | empty, or a positive integer                                            | Max number of badges drawn.             |
+| `show-badge-limit`               | no       | `11`                                | a positive integer, or none                                             | Max number of badges drawn.             |
 | `show-superbadge`                | no       | `icon`                              | `hidden`, `icon`, `table`, `detail`, `number`                           | Superbadge list.                        |
 | `show-superbadge-latest`         | no       | `visible`                           | `hidden`, `visible`                                                     | "Last Superbadge" line.                 |
-| `show-superbadge-limit`          | no       |                                     | empty, or a positive integer                                            | Max number of superbadges drawn.        |
+| `show-superbadge-limit`          | no       | `11`                                | a positive integer, or none                                             | Max number of superbadges drawn.        |
 | `show-event-badge`               | no       | `icon`                              | `hidden`, `icon`, `table`, `detail`, `number`                           | Event badge list.                       |
 | `show-event-badge-latest`        | no       | `visible`                           | `hidden`, `visible`                                                     | "Last Event Badge" line.                |
-| `show-event-badge-limit`         | no       |                                     | empty, or a positive integer                                            | Max number of event badges drawn.       |
+| `show-event-badge-limit`         | no       | `11`                                | a positive integer, or none                                             | Max number of event badges drawn.       |
 | `show-stamp`                     | no       | `table`                             | `hidden`, `icon`, `table`, `detail`, `number`                           | Stamp list.                             |
 | `show-stamp-latest`              | no       | `visible`                           | `hidden`, `visible`                                                     | "Last Stamp" line.                      |
 | `show-stamp-group`               | no       | `none`                              | `none`, `category`                                                      | Stamp list by category.                 |
-| `show-stamp-limit`               | no       |                                     | empty, or a positive integer                                            | Max number of stamps drawn.             |
+| `show-stamp-limit`               | no       | `7`                                 | a positive integer, or none                                             | Max number of stamps drawn.             |
 
 ## How inputs interact
 
@@ -212,15 +212,17 @@ Card elements:
   not a certification, and it is not in the `stats` output.
 - `show-certification-maintenance: visible` only works with
   `show-certification: detail`. It adds the due date to the certifications whose
-  status is `Maintenance Due`.
+  status is `Maintenance Due`. Without it, the card shows them as `Active`,
+  which they are until that date. The `stats` output keeps the raw status.
 - `certification-expired`, `certification-retired` and `certification-sort` only
   change the card. The text display and the `stats` output keep every
   certification. `hidden` also lowers the count and skips the certification in
   "Last Certification", `dimmed` fades the logo only.
 - `show-X-limit` keeps the first items of a section, with a "+X" tile for the
-  others. It works with `icon`, `table` and `detail`, not with `number` or
-  `hidden`. The title keeps the full count. The certification limit applies
-  after the filters and the sort, and the stamp limit applies to each list of
+  others. `none` draws them all, the default for the certifications only. It
+  works with `icon`, `table` and `detail`, not with `number` or `hidden`. The
+  title keeps the full count. The certification limit applies after the filters
+  and the sort, and the stamp limit applies to each list of
   `show-stamp-group: category`. A PNG card above 16,384 px of height (about 340
   `detail` items, 110 with `classic`) is not drawn correctly, with a warning in
   the log: set a limit, or use `card-format: svg`.
@@ -232,7 +234,7 @@ Card elements:
   `show-certification` (`hidden` removes the block, any other value shows it),
   `show-skill-theme`, the custom colors, `certification-expired`,
   `certification-retired`, `certification-sort` and `show-certification-limit`.
-  Every other `show-*` input is ignored, `show-skill-number` included. Without a
+  Every other `show-*` input is ignored, `show-skill-number` included. With no
   limit, it draws up to 12 certifications, or the first 11 and a "+X" tile.
 - `card-link: profile`, the default, makes a click on the card open the
   Trailhead profile. With `file-format: md`, each image has its own link, whose
@@ -504,13 +506,14 @@ jobs:
 | Only the data                              | `display-type: output`                                                                                  |
 | To commit themselves or upload an artifact | `commit: false`                                                                                         |
 | Their commit convention                    | `commit-message`                                                                                        |
+| Every icon, as before v3.9                 | `show-superbadge-limit`, `show-event-badge-limit` and `show-stamp-limit` set to `none`                  |
 | The card as it was before v3.4             | `card-style: classic`, `card-resolution: standard`, and with `md`, `card-link: none`                    |
 | Lighter card images                        | `card-resolution: standard`                                                                             |
 | A sharp card that stays light              | `card-format: svg`                                                                                      |
 | To choose the look by eye                  | the [configurator](https://nabondance.github.io/Trailhead-Stats/)                                       |
 | A small card                               | `card-layout: compact`                                                                                  |
 | A shorter full card                        | `show-*-limit`, or `show-*` and `show-*-latest` set to `hidden`                                         |
-| Their badges as icons on the card          | `show-badge: icon`, with `show-badge-limit` if they have many                                           |
+| Their badges as icons on the card          | `show-badge: icon`, with `show-badge-limit` to change how many                                          |
 | Counters in the header                     | `show-counter` and `show-counter-list`                                                                  |
 | Their certifications to renew              | `show-certification-maintenance: visible`                                                               |
 | Numbers and dates in their language        | `locale`                                                                                                |

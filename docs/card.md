@@ -65,9 +65,11 @@ their line to the `text` display:
 The certification options only change the card. The text display and the `stats`
 output always cover every certification.
 
-- `show-certification-maintenance: visible` needs `show-certification: detail`,
-  the only display with a text per certification. A certification with the
-  `Maintenance Due` status then shows `Maintenance due by March 3, 2027`.
+- A certification that is due for maintenance stays active until its due date,
+  so the card shows it as `Active`. With
+  `show-certification-maintenance: visible`, it shows
+  `Maintenance due by March 3, 2027` instead. This needs
+  `show-certification: detail`, the only display with a text per certification.
 - `certification-expired` and `certification-retired` are `visible`, `dimmed` or
   `hidden`. `dimmed` shows the logo in grayscale (expired) or at 50% opacity
   (retired). `hidden` removes the certifications from the list, from its count
@@ -77,14 +79,16 @@ output always cover every certification.
 
 ## Icon limit
 
-By default, a section draws all its items. Set its limit to keep the card short:
+The card draws all your certifications, up to 11 badges, superbadges and event
+badges, and up to 7 stamps. Each section has its own limit, a number or `none`:
 
 ```yaml
 with:
   trailhead-username: 'your_trailhead_username'
   display-type: 'card'
   show-badge: 'icon'
-  show-badge-limit: '10'
+  show-badge-limit: '23'
+  show-superbadge-limit: 'none'
 ```
 
 - The first items are kept, in the order of the card. For the certifications,
@@ -92,8 +96,9 @@ with:
   `certification-sort`.
 - A "+X" tile, in the shape of the icons, follows them for the other ones. It is
   a "+X" row with `detail` and `card-style: classic`. The title keeps the full
-  count: "42 Badges" with 10 icons ends with "+32".
-- With `icon`, 11 icons and the tile fill one line.
+  count: "42 Badges" with 11 icons ends with "+31".
+- With the tile, 11 icons fill one line with `icon`, and 7 with `table`.
+- Before v3.9, there was no limit by default.
 - With `show-stamp-group: category`, `show-stamp-limit` applies to each list.
 - A PNG card above 16,384 px of height, about 340 items with `detail`, or 110
   with `card-style: classic`, is not drawn correctly. The log then has a
