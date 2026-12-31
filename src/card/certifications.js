@@ -50,6 +50,7 @@ function certificationList(data, inputs, displayType) {
       // It stays active until its due date, and only its owner has to know that
       // there is something to do.
       ...(!showsMaintenance &&
+        !group &&
         cert.status === 'Maintenance Due' && { status: 'Active' }),
       ...(dueStatus && {
         status: dueStatus,

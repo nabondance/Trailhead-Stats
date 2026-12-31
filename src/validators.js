@@ -59,9 +59,8 @@ function validateIntegerField(field, fieldName) {
   }
 }
 
-// Returns the number, or '' when empty. Checks the whole text: parseInt would
-// read '1.5' as 1.
-// `none` and an empty value both mean no limit.
+// Returns the number, or '' for no limit: `none` or an empty value. Checks the
+// whole text: parseInt would read '1.5' as 1.
 function validateLimitField(field, fieldName) {
   const value = String(field).trim()
   if (value === '' || value === 'none') return ''

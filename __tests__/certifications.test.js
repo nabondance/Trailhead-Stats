@@ -118,6 +118,11 @@ describe('show-certification-maintenance', () => {
     }
   })
 
+  it('never shows an expired one as active', () => {
+    const status = { title: 'Maintenance Due', expired: true }
+    expect(section({}, profileWith([cert({ status })]))).not.toContain('Active')
+  })
+
   it('escapes a hostile status', () => {
     const html = maintenance('2027-3-3', '<b>Maintenance Due</b>')
     expect(html).toContain('&lt;b&gt;Maintenance Due&lt;/b&gt;')
