@@ -173,13 +173,13 @@ iframe {
   border-radius: 6px;
 }
 
-.button-plain:hover:enabled {
-  background: var(--hover);
-}
-
 .button-plain:disabled {
   color: var(--muted);
   cursor: default;
+}
+
+.button-plain:hover:enabled {
+  background: var(--hover);
 }
 
 .link {
