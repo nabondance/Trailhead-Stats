@@ -1,3 +1,5 @@
+// A background is a list of layers, the first on top. They describe what is drawn,
+// as numbers and named parts, and cssLayers writes them as CSS.
 import { hexToRgb } from '../palette.js'
 
 // The width of every card. The height is only known once the card is laid out.
@@ -11,11 +13,52 @@ function svgImage(content, height) {
   return `url("data:image/svg+xml,${encoded}")`
 }
 
-// A soft spot of color. CSS places it on the whole card, whatever its height.
-function wash(color, position, radius, opacity) {
-  const [r, g, b] = hexToRgb(color)
-  return `radial-gradient(circle ${radius}px at ${position}, rgba(${r},${g},${b},${opacity}), rgba(${r},${g},${b},0))`
+// A place on the card: `x` and `y` from 0 to 1, whatever the height of the card, or
+// `right` and `top` in pixels.
+function cssPosition({ x, y, right, top }) {
+  if (right !== undefined) return `calc(100% - ${right}px) ${top}px`
+  const percent = share => (share === 0 ? '0' : `${Math.round(share * 100)}%`)
+  return `${percent(x)} ${percent(y)}`
 }
+
+// A soft spot of color.
+const wash = (color, place, radius, opacity) => ({
+  type: 'wash',
+  color,
+  place,
+  radius,
+  opacity
+})
+
+// A sun or a moon.
+const disc = (color, place) => ({ type: 'disc', color, place })
+
+// The drawing. A group has `parts`, in order, and maybe the `attributes` that they
+// share. A part has a `name`, its `svg`, and what it is drawn from.
+const art = (defs, groups) => ({ type: 'art', defs, groups })
+
+const groupSvg = ({ attributes, parts }) => {
+  const content = parts.map(({ svg }) => svg).join('')
+  return attributes ? `<g ${attributes}>${content}</g>` : content
+}
+
+const CSS_LAYER = {
+  wash({ color, place, radius, opacity }) {
+    const [r, g, b] = hexToRgb(color)
+    return `radial-gradient(circle ${radius}px at ${cssPosition(place)}, rgba(${r},${g},${b},${opacity}), rgba(${r},${g},${b},0))`
+  },
+  disc: ({ color, place }) =>
+    `radial-gradient(circle 32px at ${cssPosition(place)}, ${color} 29px, transparent 31px)`,
+  art: ({ defs, groups }, height) =>
+    svgImage(
+      `<defs>${defs.join('')}</defs>${groups.map(groupSvg).join('')}`,
+      height
+    )
+}
+
+// The layers as CSS background images, on a card of this height.
+const cssLayers = (layers, height) =>
+  layers.map(layer => CSS_LAYER[layer.type](layer, height))
 
 // Path data with relative whole numbers, the shortest form. Rounding is done on
 // the absolute position, so the errors do not add up.
@@ -59,4 +102,4 @@ function smoothPath(points, closed) {
   return path.trimEnd() + (closed ? 'z' : '')
 }
 
-export { CARD_WIDTH, svgImage, wash, linePath, smoothPath }
+export { CARD_WIDTH, art, cssLayers, disc, linePath, smoothPath, wash }

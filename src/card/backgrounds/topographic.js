@@ -2,7 +2,7 @@
 // are dashed paths between summits, and each certification family lights up the
 // lines around one spot in its color.
 import { periodicNoise } from './random.js'
-import { CARD_WIDTH, svgImage, smoothPath, wash } from './svg.js'
+import { CARD_WIDTH, art as drawing, smoothPath, wash } from './svg.js'
 import { heightGrid, contourLines, thinned } from './contours.js'
 import { alongCard, clamp } from './art.js'
 
@@ -60,8 +60,8 @@ function summits(grid, gap = 90) {
   )
 }
 
-// Dashed paths from summit to summit, each to the nearest one not visited yet,
-// from the top of the card.
+// Curves from summit to summit, each to the nearest one not visited yet, from the
+// top of the card: the start, two control points and the end.
 function trailPaths(peaks, count, random) {
   const rest = [...peaks].sort((a, b) => a.y - b.y)
   const paths = []
@@ -73,14 +73,19 @@ function trailPaths(peaks, count, random) {
     const [dx, dy] = [to.x - from.x, to.y - from.y]
     const bend = (random() < 0.5 ? -1 : 1) * (0.15 + random() * 0.2)
     // An S curve: the two control points are on opposite sides.
-    const point = (share, side) =>
-      `${Math.round(from.x + dx * share - dy * bend * side)} ${Math.round(from.y + dy * share + dx * bend * side)}`
-    paths.push(
-      `M${from.x} ${from.y}C${point(0.35, 1)} ${point(0.65, -1)} ${to.x} ${to.y}`
-    )
+    const point = (share, side) => [
+      Math.round(from.x + dx * share - dy * bend * side),
+      Math.round(from.y + dy * share + dx * bend * side)
+    ]
+    paths.push([
+      [from.x, from.y],
+      point(0.35, 1),
+      point(0.65, -1),
+      [to.x, to.y]
+    ])
     from = to
   }
-  return paths.join('')
+  return paths
 }
 
 // The spots of the certification families, on the right first: the text of the
@@ -119,7 +124,11 @@ function topographic(art) {
   const all = levels.map(({ index }) => `<use href='#l${index}'/>`).join('')
   const contours = levels.map(({ index, share }) => {
     const isMain = index % 4 === 1
-    return `<use href='#l${index}' stroke='${art.tone(isMain ? 0.6 : 0.3, share * 50 - 25)}' stroke-width='${isMain ? 3 : 1.8}'/>`
+    return {
+      name: 'contour',
+      isMain,
+      svg: `<use href='#l${index}' stroke='${art.tone(isMain ? 0.6 : 0.3, share * 50 - 25)}' stroke-width='${isMain ? 3 : 1.8}'/>`
+    }
   })
 
   const lights = familySpots(art).map(({ color, x, y, radius }, index) => {
@@ -127,7 +136,13 @@ function topographic(art) {
     defs.push(
       `<radialGradient id='f${index}' gradientUnits='userSpaceOnUse' cx='${at[0]}' cy='${at[1]}' r='${at[2]}'><stop stop-color='${color}'/><stop offset='.45' stop-color='${color}' stop-opacity='.75'/><stop offset='1' stop-color='${color}' stop-opacity='0'/></radialGradient>`
     )
-    return `<g stroke='url(#f${index})' stroke-width='3.4'>${all}</g>`
+    return {
+      name: 'light',
+      x,
+      y,
+      radius,
+      svg: `<g stroke='url(#f${index})' stroke-width='3.4'>${all}</g>`
+    }
   })
 
   const peaks = summits(grid)
@@ -137,18 +152,36 @@ function topographic(art) {
     Math.ceil(art.trails / 12),
     art.random('trails')
   )
+  const trailPath = trails
+    .map(curve => curve.map(point => point.join(' ')))
+    .map(([from, ...rest]) => `M${from}C${rest.join(' ')}`)
+    .join('')
   const marks = conquered.map(({ x, y }) => `M${x} ${y - 8}l7 12h-14z`).join('')
 
   return [
-    svgImage(
-      `<defs>${defs.join('')}</defs><g fill='none' transform='scale(${1 / SCALE})'>${contours.join('')}${lights.join('')}</g>` +
-        `<path d='${trails}' fill='none' stroke='${art.tone(0.85, 20)}' stroke-width='2' stroke-linecap='round' stroke-dasharray='6 7'/>` +
-        `<path d='${marks}' fill='${art.tone(1)}' stroke='${art.base}' stroke-width='2' paint-order='stroke' stroke-linejoin='round'/>`,
-      art.height
-    ),
-    wash(art.tone(1, 10), '100% 0', 620, art.isDark ? 0.3 : 0.16),
-    wash(art.tone(1, -20), '0 55%', 560, art.isDark ? 0.22 : 0.12),
-    wash(art.tone(1, 18), '100% 100%', 620, art.isDark ? 0.25 : 0.14)
+    drawing(defs, [
+      {
+        attributes: `fill='none' transform='scale(${1 / SCALE})'`,
+        parts: [...contours, ...lights]
+      },
+      {
+        parts: [
+          {
+            name: 'trail',
+            curves: trails,
+            svg: `<path d='${trailPath}' fill='none' stroke='${art.tone(0.85, 20)}' stroke-width='2' stroke-linecap='round' stroke-dasharray='6 7'/>`
+          },
+          {
+            name: 'summits',
+            points: conquered,
+            svg: `<path d='${marks}' fill='${art.tone(1)}' stroke='${art.base}' stroke-width='2' paint-order='stroke' stroke-linejoin='round'/>`
+          }
+        ]
+      }
+    ]),
+    wash(art.tone(1, 10), { x: 1, y: 0 }, 620, art.isDark ? 0.3 : 0.16),
+    wash(art.tone(1, -20), { x: 0, y: 0.55 }, 560, art.isDark ? 0.22 : 0.12),
+    wash(art.tone(1, 18), { x: 1, y: 1 }, 620, art.isDark ? 0.25 : 0.14)
   ]
 }
 

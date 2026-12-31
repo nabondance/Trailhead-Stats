@@ -1,9 +1,10 @@
 // The generative values of `card-background`. A style is a function that gets
-// the art of the profile and returns CSS background layers, the first on top.
+// the art of the profile and returns the layers of the background, see svg.js.
 import { backgroundArt } from './art.js'
 import { topographic } from './topographic.js'
 import { mountains } from './mountains.js'
 import { nightSky } from './nightSky.js'
+import { cssLayers } from './svg.js'
 import { isModern } from '../modern.js'
 
 const STYLES = new Map([
@@ -54,7 +55,8 @@ function artDrawer(data, inputs, styleTheme) {
   const maxHeight = inputs.cardFormat === 'svg' ? Infinity : MAX_PNG_HEIGHT
   return height => {
     const artHeight = Math.min(Math.ceil(height), maxHeight)
-    const images = draw(backgroundArt(data, inputs, styleTheme, artHeight))
+    const layers = draw(backgroundArt(data, inputs, styleTheme, artHeight))
+    const images = cssLayers(layers, artHeight)
     return `.card { background-image: ${images.join(', ')}; background-repeat: no-repeat; }`
   }
 }

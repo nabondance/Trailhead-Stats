@@ -1,7 +1,7 @@
 // The night sky on the dark card, a printed star chart on the light one. Badges
 // are the stars along a milky way, superbadges the brightest ones, trails are
 // shooting stars, and each certification family is a constellation in its color.
-import { CARD_WIDTH, svgImage, smoothPath, wash } from './svg.js'
+import { CARD_WIDTH, art as drawing, smoothPath, wash } from './svg.js'
 import { alongCard, clamp } from './art.js'
 
 const CLOUD_HUES = [0, 14, -14]
@@ -13,6 +13,14 @@ const dots = (points, size, color, opacity = 1) =>
   points.length === 0
     ? ''
     : `<path d='${points.map(([x, y]) => `M${Math.round(x)} ${Math.round(y)}h0`).join('')}' stroke='${color}' stroke-width='${size}' opacity='${opacity}'/>`
+
+const starsPart = (points, size, color, opacity) => ({
+  name: 'stars',
+  points,
+  size,
+  color,
+  svg: dots(points, size, color, opacity)
+})
 
 const gauss = random =>
   Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
@@ -117,7 +125,10 @@ function nightSky(art) {
     const y = ((index + dust() * 0.6) / cloudCount) * art.height
     const x = bandX(y) + gauss(dust) * 35
     const radius = Math.round(150 + dust() * 90)
-    return `<circle cx='${Math.round(x)}' cy='${Math.round(y)}' r='${radius}' fill='url(#n${index % CLOUD_HUES.length})'/>`
+    return {
+      name: 'cloud',
+      svg: `<circle cx='${Math.round(x)}' cy='${Math.round(y)}' r='${radius}' fill='url(#n${index % CLOUD_HUES.length})'/>`
+    }
   })
   const cloudOpacity = art.isDark ? 0.27 : 0.15
   CLOUD_HUES.forEach((shift, index) => {
@@ -133,16 +144,19 @@ function nightSky(art) {
       .filter(({ size }) => size >= from && size < to)
       .map(({ x, y }) => [x, y])
   const field = [
-    chartGrid(
-      art.random('grid'),
-      art.height,
-      art.tone(art.isDark ? 0.35 : 0.9)
-    ),
-    dots(sized(0, 0.15), 1.3, ink, art.isDark ? 0.45 : 0.6),
-    dots(sized(0.15, 0.5), 2, ink, art.isDark ? 0.65 : 0.75),
-    dots(sized(0.5, 0.8), 2.8, ink, art.isDark ? 0.85 : 0.9),
-    dots(sized(0.8, 1), 9, ink, 0.14),
-    dots(sized(0.8, 1), 3.6, ink)
+    {
+      name: 'grid',
+      svg: chartGrid(
+        art.random('grid'),
+        art.height,
+        art.tone(art.isDark ? 0.35 : 0.9)
+      )
+    },
+    starsPart(sized(0, 0.15), 1.3, ink, art.isDark ? 0.45 : 0.6),
+    starsPart(sized(0.15, 0.5), 2, ink, art.isDark ? 0.65 : 0.75),
+    starsPart(sized(0.5, 0.8), 2.8, ink, art.isDark ? 0.85 : 0.9),
+    starsPart(sized(0.8, 1), 9, ink, 0.14),
+    starsPart(sized(0.8, 1), 3.6, ink)
   ]
 
   const figures = alongCard(art, 130, 480).map((family, index) => {
@@ -159,12 +173,17 @@ function nightSky(art) {
       .map(line => line.map(point => point.map(Math.round).join(' ')))
       .map(([from, to]) => `M${from}L${to}`)
       .join('')
-    return (
-      `<path d='${path}' stroke='${color}' stroke-width='2'/>` +
-      dots(stars, 15, color, 0.25) +
-      dots(stars, 7, color) +
-      dots(stars, 3, art.isDark ? ink : art.base)
-    )
+    return {
+      name: 'constellation',
+      color,
+      stars,
+      lines,
+      svg:
+        `<path d='${path}' stroke='${color}' stroke-width='2'/>` +
+        dots(stars, 15, color, 0.25) +
+        dots(stars, 7, color) +
+        dots(stars, 3, art.isDark ? ink : art.base)
+    }
   })
 
   const bright = art.random('superbadges')
@@ -174,16 +193,20 @@ function nightSky(art) {
     const x = 30 + bright() * (CARD_WIDTH - 60)
     return { x, y, size: 9 + bright() * 7 }
   })
-  const glints =
-    sparkles.length === 0
-      ? ''
-      : dots(
-          sparkles.map(({ x, y }) => [x, y]),
-          22,
-          ink,
-          0.1
-        ) +
-        `<path stroke='none' fill='${ink}' d='${sparkles.map(({ x, y, size }) => sparkle(x, y, size)).join('')}'/>`
+  const glints = {
+    name: 'superbadges',
+    points: sparkles,
+    svg:
+      sparkles.length === 0
+        ? ''
+        : dots(
+            sparkles.map(({ x, y }) => [x, y]),
+            22,
+            ink,
+            0.1
+          ) +
+          `<path stroke='none' fill='${ink}' d='${sparkles.map(({ x, y, size }) => sparkle(x, y, size)).join('')}'/>`
+  }
 
   const falling = art.random('trails')
   const meteorCount = Math.min(
@@ -196,18 +219,24 @@ function nightSky(art) {
       40 + ((index + falling() * 0.6) / meteorCount) * (art.height - 40)
     )
     const length = Math.round(70 + falling() * 70)
-    return `<path d='M${x} ${y}l${-length} ${-Math.round(length * 0.42)}' stroke='url(#s)' stroke-width='2'/>`
+    return {
+      name: 'meteor',
+      svg: `<path d='M${x} ${y}l${-length} ${-Math.round(length * 0.42)}' stroke='url(#s)' stroke-width='2'/>`
+    }
   })
   defs.push(
     `<linearGradient id='s'><stop stop-color='${ink}' stop-opacity='0'/><stop offset='1' stop-color='${ink}'/></linearGradient>`
   )
 
   return [
-    svgImage(
-      `<defs>${defs.join('')}</defs>${clouds.join('')}<g fill='none' stroke-linecap='round'>${field.join('')}${meteors.join('')}${figures.join('')}${glints}</g>`,
-      art.height
-    ),
-    wash(art.tone(1, 0), '100% 0', 700, art.isDark ? 0.22 : 0.1)
+    drawing(defs, [
+      { parts: clouds },
+      {
+        attributes: `fill='none' stroke-linecap='round'`,
+        parts: [...field, ...meteors, ...figures, glints]
+      }
+    ]),
+    wash(art.tone(1, 0), { x: 1, y: 0 }, 700, art.isDark ? 0.22 : 0.1)
   ]
 }
 

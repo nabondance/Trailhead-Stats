@@ -1,0 +1,85 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`draws the same mountains background as before, dark 1`] = `
+{
+  "empty, 16000 px": "ff549f5a1b6130ce",
+  "empty, 2609 px": "315ab4b10685a1e6",
+  "empty, 280 px": "a089a7d70df57912",
+  "full, 16000 px": "b16fc11e6d6de2cb",
+  "full, 2609 px": "674472590b98a4b6",
+  "full, 280 px": "e108c783ca51acaf",
+  "generative, 16000 px": "bed8ae4ecd91e074",
+  "generative, 2609 px": "cb2be183e55003eb",
+  "generative, 280 px": "4c4a36d5b6852b93",
+}
+`;
+
+exports[`draws the same mountains background as before, light 1`] = `
+{
+  "empty, 16000 px": "d148df7202a24c2c",
+  "empty, 2609 px": "9013ce797ca5b056",
+  "empty, 280 px": "bbe3f82ace6d85d0",
+  "full, 16000 px": "80e8f02077e6c674",
+  "full, 2609 px": "94be6815cff9273e",
+  "full, 280 px": "04f5b6b780420ec4",
+  "generative, 16000 px": "7b69607cc7e0fdfb",
+  "generative, 2609 px": "25d5513d48dd2672",
+  "generative, 280 px": "9f411e28b59d31e0",
+}
+`;
+
+exports[`draws the same night-sky background as before, dark 1`] = `
+{
+  "empty, 16000 px": "26c0e7775d68e90b",
+  "empty, 2609 px": "a28088f235841c0e",
+  "empty, 280 px": "4a4a742a1f996cee",
+  "full, 16000 px": "ef7de46c9625669f",
+  "full, 2609 px": "0ed41e1f30a7dec8",
+  "full, 280 px": "50a93dfc8b46c42b",
+  "generative, 16000 px": "99bdd61f3c9e89d9",
+  "generative, 2609 px": "8cd09339ae6c4c24",
+  "generative, 280 px": "3d8a3557b279190f",
+}
+`;
+
+exports[`draws the same night-sky background as before, light 1`] = `
+{
+  "empty, 16000 px": "d8dbfdd83bea3d37",
+  "empty, 2609 px": "dbdd0d4631bb565d",
+  "empty, 280 px": "ff859a8caffce217",
+  "full, 16000 px": "90c0e813d5890c95",
+  "full, 2609 px": "4df032194effafeb",
+  "full, 280 px": "b04a3d171b5b713f",
+  "generative, 16000 px": "7e5e6bbdfa9d85bb",
+  "generative, 2609 px": "5cc0ab588b03bb01",
+  "generative, 280 px": "0006839620addd7d",
+}
+`;
+
+exports[`draws the same topographic background as before, dark 1`] = `
+{
+  "empty, 16000 px": "0d68ac7eafac14a1",
+  "empty, 2609 px": "726626de0c553c3f",
+  "empty, 280 px": "d98d5c28da08a9ba",
+  "full, 16000 px": "152c210b0e6f1914",
+  "full, 2609 px": "02581fb67f5d5f37",
+  "full, 280 px": "997f9aef47c0d55f",
+  "generative, 16000 px": "2de27cc24051ce6e",
+  "generative, 2609 px": "36707ccf039d639c",
+  "generative, 280 px": "00fed60afa1f12b5",
+}
+`;
+
+exports[`draws the same topographic background as before, light 1`] = `
+{
+  "empty, 16000 px": "d19ed7a60dcb5538",
+  "empty, 2609 px": "55a1f551becad7b5",
+  "empty, 280 px": "02bd63ede2a86bdb",
+  "full, 16000 px": "2b3ee588d896793b",
+  "full, 2609 px": "d8d8a86d8e2ac9c7",
+  "full, 280 px": "544c08039d071180",
+  "generative, 16000 px": "9f5fa34249ae2b4f",
+  "generative, 2609 px": "ac41c5aad9371133",
+  "generative, 280 px": "4c2ed207f57842be",
+}
+`;

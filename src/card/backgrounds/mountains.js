@@ -2,7 +2,7 @@
 // ridges, the rank makes them higher, badges are the trees, and each
 // certification family lights up a crest. Superbadges change nothing here.
 import { periodicNoise } from './random.js'
-import { CARD_WIDTH, svgImage, linePath, wash } from './svg.js'
+import { CARD_WIDTH, art as drawing, disc, linePath, wash } from './svg.js'
 import { alongCard, clamp } from './art.js'
 
 const STEP = 7
@@ -116,33 +116,37 @@ function mountains(art) {
     )
     return {
       ridge,
+      color: family.color,
+      points,
       svg: `<g fill='none' stroke='url(#f${index})' stroke-width='2.5' stroke-linejoin='round'><path id='g${index}' d='${linePath(points)}'/><use href='#g${index}' stroke-width='9' opacity='.25'/></g>`
     }
   })
 
-  const place = index => {
+  const parts = ridges.map(({ y }, index) => {
     const lit = lights.filter(light => light.ridge === index)
-    return `<g transform='translate(0 ${ridges[index].y})'><use href='#r${index}'/>${lit.map(light => light.svg).join('')}</g>`
-  }
+    return {
+      name: 'ridge',
+      index,
+      y,
+      lights: lit,
+      svg: `<g transform='translate(0 ${y})'><use href='#r${index}'/>${lit.map(light => light.svg).join('')}</g>`
+    }
+  })
 
-  return [
-    ...sun(art),
-    svgImage(
-      `<defs>${defs.join('')}${shapes.join('')}</defs>${ridges.map((_, index) => place(index)).join('')}`,
-      art.height
-    )
-  ]
+  return [...sun(art), drawing([...defs, ...shapes], [{ parts }])]
 }
 
 // In the corner that the header leaves free, on every card width: a white sun
 // on the light card, a pale moon on the dark one.
 function sun(art) {
   const random = art.random('sun')
-  const position = `calc(100% - ${Math.round(70 + random() * 90)}px) ${Math.round(58 + random() * 20)}px`
-  const disc = art.isDark ? art.tone(0.85, 0, 0.7) : art.base
+  const place = {
+    right: Math.round(70 + random() * 90),
+    top: Math.round(58 + random() * 20)
+  }
   return [
-    `radial-gradient(circle 32px at ${position}, ${disc} 29px, transparent 31px)`,
-    wash(art.tone(1, 8), position, 260, art.isDark ? 0.6 : 0.5)
+    disc(art.isDark ? art.tone(0.85, 0, 0.7) : art.base, place),
+    wash(art.tone(1, 8), place, 260, art.isDark ? 0.6 : 0.5)
   ]
 }
 

@@ -1,3 +1,4 @@
+import { createHash } from 'crypto'
 import { describe, expect, it, vi } from 'vitest'
 import {
   ART_STYLE_ID,
@@ -212,6 +213,27 @@ describe.each(CASES)('%s background, %s', (style, theme) => {
     expect(svg(css) + css).not.toContain('src=x')
     expect(css).not.toContain('</style')
   })
+})
+
+// The exact output, so a refactoring cannot change a card. Update these hashes
+// only for an intended change of a background.
+it.each(CASES)('draws the same %s background as before, %s', (style, theme) => {
+  const profiles = {
+    empty: emptyProfile,
+    full: fullProfile,
+    generative: generativeProfile
+  }
+  const hashes = {}
+  for (const [name, profile] of Object.entries(profiles)) {
+    for (const height of [280, 2609, 16000]) {
+      const css = render(style, theme, data(profile), undefined, height)
+      hashes[`${name}, ${height} px`] = createHash('sha256')
+        .update(css)
+        .digest('hex')
+        .slice(0, 16)
+    }
+  }
+  expect(hashes).toMatchSnapshot()
 })
 
 describe('art of a profile', () => {
