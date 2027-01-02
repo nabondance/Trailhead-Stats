@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.9.1](https://github.com/nabondance/Trailhead-Stats/compare/v3.9.0...v3.9.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **ui:** show what the limits do in the configurator ([#369](https://github.com/nabondance/Trailhead-Stats/issues/369)) ([39d9f03](https://github.com/nabondance/Trailhead-Stats/commit/39d9f0313c242968f0f5de076594acf91a9114da))
+
 ## [3.9.0](https://github.com/nabondance/Trailhead-Stats/compare/v3.8.0...v3.9.0) (2026-12-31)
 
 
