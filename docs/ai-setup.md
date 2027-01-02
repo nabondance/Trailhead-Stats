@@ -77,8 +77,10 @@ Without `gh`, give them this link, then ask them to press **Create repository**:
 
 ## Inputs
 
-All inputs are strings in YAML. Write the values exactly as listed. Omit an
-input to get its default. [Card options](card.md) has pictures of the values.
+All inputs are strings in YAML. Write the names and the values exactly as
+listed. The names have hyphens: `card-style`, never `cardStyle` or `card_style`,
+which are ignored. Omit an input to get its default. [Card options](card.md) has
+pictures of the values.
 
 | Input                            | Required | Default                             | Type and allowed values                                                 | Effect                                  |
 | -------------------------------- | -------- | ----------------------------------- | ----------------------------------------------------------------------- | --------------------------------------- |
@@ -533,6 +535,7 @@ jobs:
 | Message in the log                                                                                              | Fix                                                                                 |
 | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `Input required and not supplied: trailhead-username`                                                           | Set `trailhead-username`.                                                           |
+| `Unknown inputs, ignored: cardstyle (did you mean card-style?). ...` (a warning)                                | Use the name of the [inputs table](#inputs), with its hyphens.                      |
 | `Error updating README.md: Start or end tag not found in README.md`                                             | Add both markers to the display file.                                               |
 | `Error updating README.md: ENOENT: ...`                                                                         | Add `actions/checkout`, fix `display-file`, or create the file with both markers.   |
 | `Could not fetch Trailhead ... : the profile is private, make it public on Trailhead`                           | Make the Trailhead profile public.                                                  |

@@ -12,6 +12,7 @@ import {
   switchToBranch
 } from './updateFile.js'
 import { assertCardBranch, publishCards } from './cardBranch.js'
+import { reportUnknownInputs } from './unknownInputs.js'
 import { reportUnusedInputs } from './unusedInputs.js'
 import { cardFiles } from './cardGenerator.js'
 import {
@@ -59,6 +60,8 @@ async function run() {
   // Where the cards of a card-branch are drawn.
   let cardFolder = ''
   try {
+    // First: a misspelled name can be why the inputs are refused.
+    reportUnknownInputs()
     const inputs = new ActionInputs()
     reportUnusedInputs(inputs)
     core.debug(`Getting stats for ${inputs.trailheadUsername}`)

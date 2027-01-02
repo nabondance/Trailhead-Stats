@@ -401,4 +401,4 @@ class ActionInputs {
   }
 }
 
-export { ActionInputs }
+export { ActionInputs, REMOVED_INPUTS }

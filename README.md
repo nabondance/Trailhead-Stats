@@ -109,6 +109,10 @@ Only `trailhead-username` is required. The
 [configurator](https://nabondance.github.io/Trailhead-Stats/) sets the others
 for you.
 
+**Write the names exactly as below, with their hyphens:** `card-style`, not
+`cardStyle` or `card_style`. An input with another name is ignored, and a
+warning in the log of the run names it.
+
 ### Main inputs
 
 | Input                | Description                                                                                                                  | Default                            |
@@ -377,6 +381,8 @@ one. The most common problems:
 - **The stats do not update:** check that `<!--TH_Stats:start-->` and
   `<!--TH_Stats:end-->` are in your `display-file`, on the branch that gets the
   commit.
+- **An option does nothing:** check its name. It has hyphens, such as
+  `card-style`, not `cardStyle`. The log of the run names the unknown inputs.
 - **The stats are not yours, or the profile is not found:** check
   `trailhead-username`. It is the last part of the address of your profile, not
   your display name.
